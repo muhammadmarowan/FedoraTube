@@ -1141,7 +1141,10 @@ internal fun mergeWatchMetadata(
     video: Video,
     response: WatchMetadataResponse,
 ): Video? {
-    val uploadDate = response.uploadDate()?.takeIf { it.isNotBlank() } ?: return null
+    val uploadDate = response.uploadDate()?.takeIf { it.isNotBlank() }
+        ?: response.relativeUploadDate()?.takeIf { it.isNotBlank() }
+        ?: video.uploadDate.takeIf { it.isNotBlank() }
+        ?: return null
     // A publish time the card already knew exactly wins. Then the relative form: the absolute one is
     // a date with no time, so on its own it places every upload at midnight.
     val timestamp =

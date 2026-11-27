@@ -185,37 +185,46 @@ class HomeViewModel
                 try {
                     val region = runCatching { playerPreferences.trendingRegion.first() }.getOrDefault("US")
 
-                    // 1. User watched music from history
+                    // 1. User watched music & interests from history
                     val history = runCatching { viewHistory.getRecentVideoHistory(100, includeShorts = false) }.getOrDefault(emptyList())
                     val musicHistory = history.filter { it.isMusic || isMusicTitle(it.title) }
-                    val resumeMusic = musicHistory.take(6).map { it.toResumeVideo().copy(isMusic = true) }
-                    val topArtists = musicHistory.map { it.channelName }.filter { it.isNotBlank() }.distinct().take(3)
+
+                    // Personalized artist recommendations
+                    val topArtists = musicHistory.map { it.channelName }.filter { it.isNotBlank() }.distinct().take(4)
                     val artistSongs = topArtists.flatMap { artist ->
-                        runCatching { repository.searchVideos("$artist songs").first.take(4) }.getOrDefault(emptyList())
+                        runCatching { repository.searchVideos("$artist songs official video").first.take(5) }.getOrDefault(emptyList())
+                    }
+
+                    // Personalized song title / genre recommendations
+                    val songQueries = musicHistory.take(4).mapNotNull {
+                        cleanSongTitle(it.title).takeIf { t -> t.isNotBlank() }
+                    }.distinct()
+                    val relatedSongs = songQueries.flatMap { query ->
+                        runCatching { repository.searchVideos("$query official music video").first.take(4) }.getOrDefault(emptyList())
                     }
 
                     // 2. Region trending charts & regional trending songs
                     val chartResult = runCatching { YouTube.musicVideoChart(region) }.getOrNull()?.getOrNull()
                     val chartVideos = chartResult?.entries.orEmpty()
-                    val regionalTrending = runCatching { repository.searchVideos("trending songs $region").first.take(8) }.getOrDefault(emptyList())
+                    val regionalTrending = runCatching { repository.searchVideos("trending music songs $region official video").first.take(8) }.getOrDefault(emptyList())
 
-                    // 3. New release songs
+                    // 3. New release songs 2026
                     val newReleases = runCatching { repository.searchVideos("new release songs official video 2026").first.take(8) }.getOrDefault(emptyList())
 
                     // 4. Trending music songs with continuation
                     val (searchVideos, continuation) = runCatching {
-                        repository.searchVideos("trending music songs")
+                        repository.searchVideos("trending songs official music video")
                     }.getOrElse { emptyList<Video>() to null }
                     musicContinuation = continuation
 
-                    // 5. Interweave and apply exclusions (blocked channels)
+                    // 5. Interweave all sources and apply exclusions (blocked channels)
                     val exclusions = feedExclusions()
                     val interleaved = interleaveMusicLists(
                         listOf(
-                            resumeMusic,
+                            artistSongs,
+                            relatedSongs,
                             newReleases,
                             chartVideos,
-                            artistSongs,
                             regionalTrending,
                             searchVideos,
                         )
@@ -269,7 +278,7 @@ class HomeViewModel
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                 _musicUiState.update { it.copy(isLoadingMore = true, loadMoreFailed = false) }
                 try {
-                    val (nextVideos, nextCont) = repository.searchVideos("trending music songs", continuation = cont)
+                    val (nextVideos, nextCont) = repository.searchVideos("trending songs official music video", continuation = cont)
                     musicContinuation = nextCont
                     val exclusions = feedExclusions()
                     val filtered = nextVideos.filterNot { exclusions.hides(it) }
@@ -2012,6 +2021,13 @@ class HomeViewModel
             if (neighbourChannelIds.isNotEmpty()) viewModelScope.launch { neighbourChannels.noteShown(neighbourChannelIds) }
         }
     }
+
+private fun cleanSongTitle(title: String): String =
+    title
+        .replace(Regex("(?i)\\[.*?\\]|\\(.*?\\)"), "")
+        .replace(Regex("(?i)\\b(official|music|video|audio|lyric|lyrics|hd|4k|remix|feat|ft)\\b"), "")
+        .replace(Regex("[|/•\\-_]+"), " ")
+        .trim()
 
 private fun isMusicTitle(title: String): Boolean {
     val lower = title.lowercase()

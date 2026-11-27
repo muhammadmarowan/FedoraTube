@@ -200,7 +200,17 @@ private fun relativeString(
     val s = date?.trim().orEmpty()
     if (s.equals("live", ignoreCase = true)) return "LIVE"
     if (timestamp != null && timestamp > 0L) {
-        return formatYouTubeRelativeTime(timestamp, locale = locale)
+        val formatted = formatYouTubeRelativeTime(timestamp, locale = locale)
+        if (formatted.equals("now", ignoreCase = true) || formatted.equals("just now", ignoreCase = true)) {
+            val fromDate = formatTimeAgo(date, locale)
+            if (fromDate.isNotBlank() && !fromDate.equals("now", ignoreCase = true) && !fromDate.equals("just now", ignoreCase = true)) {
+                return fromDate
+            }
+            if (s.isBlank() || (!s.contains("now", ignoreCase = true) && !s.contains("sec", ignoreCase = true) && !s.contains("min", ignoreCase = true))) {
+                return fromDate.ifBlank { "" }
+            }
+        }
+        return formatted
     }
     return formatTimeAgo(date, locale)
 }

@@ -34,6 +34,7 @@ import com.fedoratube.org.utils.DateContext
 import com.fedoratube.org.utils.avatarImageIdentityKey
 import com.fedoratube.org.utils.formatSubscriberCount
 import com.fedoratube.org.utils.formatViewCount
+import java.util.Locale
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -206,17 +207,22 @@ internal fun VideoInfoSection(
                 }
 
                 if (!isUpcoming && !uploadDate.isNullOrBlank()) {
-                    Text(
-                        text =
-                            stringResource(
-                                R.string.duration_with_dot_template,
-                                dateSettings.format(uploadDate, DateContext.WATCH, video.timestamp, video.timestampIsExact),
-                            ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    val formattedDate = dateSettings.format(uploadDate, DateContext.WATCH, video.timestamp, video.timestampIsExact)
+                    val rawLower = uploadDate.lowercase(Locale.US)
+                    val isLegitRecent = rawLower.contains("just now") || rawLower.contains("sec") || rawLower.contains("min")
+                    if (formattedDate.isNotBlank() && (isLegitRecent || (!formattedDate.equals("now", ignoreCase = true) && !formattedDate.equals("just now", ignoreCase = true)))) {
+                        Text(
+                            text =
+                                stringResource(
+                                    R.string.duration_with_dot_template,
+                                    formattedDate,
+                                ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.width(4.dp))

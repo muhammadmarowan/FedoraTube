@@ -14,6 +14,7 @@ import com.fedoratube.org.player.stream.VideoQualityOptions
 import com.fedoratube.org.ui.screens.player.state.blankVideo
 import com.fedoratube.org.utils.OriginalTextPolicy
 import com.fedoratube.org.utils.ThumbnailUrlResolver
+import com.fedoratube.org.utils.parseToTimestamp
 import org.schabi.newpipe.extractor.stream.AudioStream
 import org.schabi.newpipe.extractor.stream.VideoStream
 
@@ -131,6 +132,13 @@ internal class PlaybackStreamPreparer(
                 ?.url
                 ?: cached?.thumbnailUrl ?: ThumbnailUrlResolver.normalizeVideoThumbnail(videoId, null)
         val known = blankVideo(videoId, cached)
+        val microformat = result.playerResponse.microformat?.playerMicroformatRenderer
+        val publishDate = microformat?.publishDate?.takeIf { it.isNotBlank() }
+            ?: microformat?.uploadDate?.takeIf { it.isNotBlank() }
+        val resolvedUploadDate = publishDate ?: known.uploadDate
+        val resolvedTimestamp = publishDate?.let { parseToTimestamp(it) }?.takeIf { it > 0L }
+            ?: known.timestamp.takeIf { it > 0L }
+            ?: 0L
         return StreamIdentity(
             enrichedVideo =
                 known.copy(
@@ -140,6 +148,8 @@ internal class PlaybackStreamPreparer(
                     channelId = channelId,
                     thumbnailUrl = thumbnail,
                     duration = durationSeconds.toInt(),
+                    uploadDate = resolvedUploadDate,
+                    timestamp = resolvedTimestamp,
                     tags = keywordTags(result, cached),
                     // Only when the winning client returned a microformat: WEB/MWEB do, VISIONOS does not.
                     category = microformatCategory(result) ?: cached?.category,

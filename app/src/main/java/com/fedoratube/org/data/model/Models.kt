@@ -21,7 +21,7 @@ data class Video(
     val viewCount: Long,
     val likeCount: Long = 0,
     val uploadDate: String,
-    val timestamp: Long = System.currentTimeMillis(),
+    val timestamp: Long = 0L,
     // True only when [timestamp] is a real publish time (RSS); list responses carry only "3 weeks ago".
     val timestampIsExact: Boolean = false,
     val description: String = "",
