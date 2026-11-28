@@ -24,7 +24,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavHostController
 import com.fedoratube.org.R
-import com.fedoratube.org.data.audio.eq.EqState
 import com.fedoratube.org.data.local.MiniBarSwipeAction
 import com.fedoratube.org.data.local.PlayerPreferences
 import com.fedoratube.org.data.model.Video
@@ -32,7 +31,6 @@ import com.fedoratube.org.data.feed.ShortsQueueSource
 import com.fedoratube.org.player.EnhancedMusicPlayerManager
 import com.fedoratube.org.player.EnhancedPlayerManager
 import com.fedoratube.org.player.GlobalPlayerState
-import com.fedoratube.org.ui.components.equalizer.LocalEqualizerState
 import com.fedoratube.org.ui.components.layout.FlowBottomInsets
 import com.fedoratube.org.ui.components.layout.LocalFlowBottomInsets
 import com.fedoratube.org.ui.components.music.sheet.LocalMusicMenus
@@ -193,7 +191,6 @@ internal fun FlowPlayerOverlays(
     containerHeight: Dp,
     miniBarBounds: MediaMiniBarBounds,
     musicMenus: MusicMenus,
-    equalizerState: StateFlow<EqState>,
     bottomInsets: FlowBottomInsets,
     openOrigins: MediaOpenOrigins,
     snackbarHostState: androidx.compose.material3.SnackbarHostState,
@@ -229,7 +226,6 @@ internal fun FlowPlayerOverlays(
         *mediaNavigationLocals(mediaNavigator),
         LocalMediaOpenOrigins provides openOrigins,
         LocalMusicMenus provides musicMenus,
-        LocalEqualizerState provides equalizerState,
         LocalFlowBottomInsets provides bottomInsets,
     ) {
         VideoPlayerHost(

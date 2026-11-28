@@ -8,7 +8,6 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import com.fedoratube.org.data.audio.eq.EqualizerRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -74,7 +73,5 @@ class AudioSessionRegistry
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface AudioEffectsEntryPoint {
-    fun equalizerRepository(): EqualizerRepository
-
     fun audioSessionRegistry(): AudioSessionRegistry
 }

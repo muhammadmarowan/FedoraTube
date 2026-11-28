@@ -1,6 +1,5 @@
 package com.fedoratube.org.sync.mapping
 
-import com.fedoratube.org.data.audio.eq.EqStateJson
 import com.fedoratube.org.data.local.SettingsBackup
 import com.fedoratube.org.sync.canonical.CanonicalSetting
 import kotlinx.serialization.json.JsonElement
@@ -73,7 +72,6 @@ object SettingsMapper {
             Entry("music_audio_quality", "music_audio_quality", Ty.STRING),
             Entry("preferred_audio_language", "preferred_audio_language", Ty.STRING),
             Entry("preferred_subtitle_language", "preferred_subtitle_language", Ty.STRING),
-            Entry("equalizer", EqStateJson.KEY, Ty.STRING),
         )
 
     private val byCanonical = WHITELIST.associateBy { it.canonical }

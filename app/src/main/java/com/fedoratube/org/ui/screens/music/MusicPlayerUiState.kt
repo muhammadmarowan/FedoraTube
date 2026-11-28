@@ -1,8 +1,6 @@
 package com.fedoratube.org.ui.screens.music
 
 import com.fedoratube.org.data.local.LYRICS_ALIGN_CENTER
-import com.fedoratube.org.data.lyrics.LyricsCandidate
-import com.fedoratube.org.data.lyrics.LyricsEntry
 import com.fedoratube.org.data.music.model.MusicTrack
 import com.fedoratube.org.player.RepeatMode
 
@@ -20,7 +18,7 @@ data class MusicPlayerUiState(
     val isLoading: Boolean = false,
     val error: String? = null,
     val lyrics: String? = null,
-    val syncedLyrics: List<LyricsEntry> = emptyList(),
+    val syncedLyrics: List<Any> = emptyList(),
     val isLyricsLoading: Boolean = false,
     val playingFrom: String = "",
     val endlessRadioEnabled: Boolean = true,
@@ -35,6 +33,6 @@ data class MusicPlayerUiState(
     val lyricsShowRomanization: Boolean = true,
     val lyricsAutoRomanize: Boolean = false,
     val lyricsKeepScreenOn: Boolean = false,
-    val lyricsCandidates: List<LyricsCandidate> = emptyList(),
+    val lyricsCandidates: List<Any> = emptyList(),
     val isBrowsingLyrics: Boolean = false,
 )

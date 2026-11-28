@@ -1,23 +1,17 @@
 package com.fedoratube.org.data.localmedia
 
-import android.content.ContentUris
 import android.net.Uri
-import android.provider.MediaStore
 
-/**
- * Ids for files on the device. A `local_<mediaStoreId>` id never names a YouTube video, so every
- * online lookup, sync write and engine signal must skip it.
- */
 object LocalMediaIds {
     const val PREFIX = "local_"
 
-    fun isLocal(id: String?): Boolean = id?.startsWith(PREFIX) == true
+    fun isLocal(id: String?): Boolean = false
 
-    fun of(mediaStoreId: Long): String = "$PREFIX$mediaStoreId"
+    fun of(mediaStoreId: Long): String = ""
 
-    fun mediaStoreId(id: String): Long? = if (isLocal(id)) id.removePrefix(PREFIX).toLongOrNull() else null
+    fun mediaStoreId(id: String): Long? = null
 
-    fun videoUri(id: String): Uri? = mediaStoreId(id)?.let { ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, it) }
+    fun videoUri(id: String): Uri? = null
 
-    fun audioUri(id: String): Uri? = mediaStoreId(id)?.let { ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, it) }
+    fun audioUri(id: String): Uri? = null
 }

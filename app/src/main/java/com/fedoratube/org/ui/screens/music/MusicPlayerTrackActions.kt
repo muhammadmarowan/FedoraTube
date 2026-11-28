@@ -6,12 +6,10 @@ import com.fedoratube.org.R
 import com.fedoratube.org.data.local.LikedVideoInfo
 import com.fedoratube.org.data.local.LikedVideosRepository
 import com.fedoratube.org.data.local.PlayerPreferences
-import com.fedoratube.org.data.localmedia.LocalMediaIds
 import com.fedoratube.org.data.music.DownloadManager
 import com.fedoratube.org.data.music.PlaylistRepository
 import com.fedoratube.org.data.music.model.MusicTrack
 import com.fedoratube.org.data.recommendation.music.MusicBrainEngine
-import com.fedoratube.org.data.scrobble.Scrobbler
 import com.fedoratube.org.player.EnhancedMusicPlayerManager
 import com.fedoratube.org.utils.PerformanceDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -31,17 +29,15 @@ internal class MusicPlayerTrackActions(
     private val downloadManager: DownloadManager,
     private val musicBrain: MusicBrainEngine,
     private val playerPreferences: PlayerPreferences,
-    private val scrobbler: Scrobbler,
 ) {
     fun toggleLike() {
         val currentTrack = uiState.value.currentTrack ?: return
-        if (LocalMediaIds.isLocal(currentTrack.videoId)) return
+        if (currentTrack.videoId.startsWith("local_")) return
 
         // The like state decides, not the favorites list: a song liked on another device or from
         // the video player is liked without being a favorite, and flipping the list missed it.
         val like = !uiState.value.isLiked
         uiState.update { it.copy(isLiked = like) }
-        scrobbler.onLikeChanged(currentTrack, like)
         scope.launch(PerformanceDispatcher.diskIO) {
             if (like) {
                 playlistRepository.addToFavorites(currentTrack)

@@ -14,7 +14,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import com.fedoratube.org.BuildConfig
-import com.fedoratube.org.data.localmedia.MediaStoreThumbnailFetcher
 import com.fedoratube.org.data.recommendation.FlowNeuroEngine
 import com.fedoratube.org.innertube.YouTube
 import com.fedoratube.org.player.cache.PlayerCacheManager
@@ -52,7 +51,6 @@ object AppModule {
             .components {
                 add(OkHttpNetworkFetcherFactory(callFactory = { okHttpClient }))
                 add(VideoFrameDecoder.Factory())
-                add(MediaStoreThumbnailFetcher.Factory(context))
             }.memoryCache {
                 MemoryCache
                     .Builder()

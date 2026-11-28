@@ -16,7 +16,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.fedoratube.org.R
 import com.fedoratube.org.player.EnhancedPlayerState
-import com.fedoratube.org.ui.components.equalizer.equalizerSummary
 import com.fedoratube.org.ui.components.shared.FlowNavRow
 import com.fedoratube.org.ui.components.shared.FlowRowGroup
 import com.fedoratube.org.ui.components.shared.FlowSwitchRow
@@ -56,10 +55,10 @@ internal fun PlayerSettingsMorePage(
     // loop, autoplay, PiP, sleep timer, equalizer, skip silence, stable voice and ambient mode.
     val sponsorBlockRows = if (sponsorBlockSegmentCount > 0) 1 else 0
     val noteRows = if (notePositionMs != null) 1 else 0
-    val rows = 8 + sponsorBlockRows + noteRows
+    val rows = 7 + sponsorBlockRows + noteRows
     val overlayIndex = 2 + sponsorBlockRows + noteRows
     val effectsIndex = overlayIndex + 2
-    val displayIndex = effectsIndex + 3
+    val displayIndex = effectsIndex + 2
 
     FlowRowGroup {
         FlowSwitchRow(
@@ -108,25 +107,18 @@ internal fun PlayerSettingsMorePage(
             shape = flowRowGroupShape(overlayIndex + 1, rows),
             onClick = onSleepTimerClick,
         )
-        FlowNavRow(
-            leadingIcon = Icons.Filled.Equalizer,
-            title = stringResource(R.string.equalizer),
-            trailingText = equalizerSummary(),
-            shape = flowRowGroupShape(effectsIndex, rows),
-            onClick = { onNavigateToPage(PlayerSettingsPage.Equalizer) },
-        )
         FlowSwitchRow(
             leadingIcon = Icons.Filled.GraphicEq,
             title = stringResource(R.string.player_settings_skip_silence),
             checked = playerState.isSkipSilenceEnabled,
-            shape = flowRowGroupShape(effectsIndex + 1, rows),
+            shape = flowRowGroupShape(effectsIndex, rows),
             onCheckedChange = onSkipSilenceToggle,
         )
         FlowSwitchRow(
             leadingIcon = Icons.AutoMirrored.Filled.VolumeUp,
             title = stringResource(R.string.player_settings_stable_voice),
             checked = playerState.isStableVolumeEnabled,
-            shape = flowRowGroupShape(effectsIndex + 2, rows),
+            shape = flowRowGroupShape(effectsIndex + 1, rows),
             onCheckedChange = onStableVolumeToggle,
         )
         FlowSwitchRow(

@@ -9,10 +9,9 @@ import com.fedoratube.org.data.local.PlayerOverlayPreferences
 import com.fedoratube.org.data.local.PlayerPreferences
 import com.fedoratube.org.data.local.PlayerRelatedCardStyle
 import com.fedoratube.org.data.local.SpeedSwipeSide
-import com.fedoratube.org.data.lyrics.LyricsProviderRegistry
 import com.fedoratube.org.player.stream.CaptionTrackResolver
 import com.fedoratube.org.ui.screens.settings.SettingsViewModel
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
@@ -30,7 +29,6 @@ class PlaybackSettingsViewModel
         private val preferences: PlayerPreferences,
     ) : SettingsViewModel() {
         private val overlay = PlayerOverlayPreferences()
-        private val lyricsRegistry = LyricsProviderRegistry.default()
 
         val backgroundPlay = preferences.backgroundPlayEnabled.asState(DEFAULT_BACKGROUND_PLAY_ENABLED)
         val autoplay = preferences.autoplayEnabled.asState(true)
@@ -109,10 +107,7 @@ class PlaybackSettingsViewModel
         val lyricsAutoRomanize = preferences.lyricsAutoRomanize.asState(false)
         val lyricsKeepScreenOn = preferences.lyricsKeepScreenOn.asState(false)
         val lyricsTextAlign = preferences.lyricsTextAlign.asState(LYRICS_ALIGN_CENTER)
-        val lyricsProviders =
-            combine(preferences.lyricsProviderOrder, preferences.allLyricsProviderEnabledStates()) { order, enabled ->
-                lyricsRegistry.getOrderedProviders(order).map { LyricsProviderState(it.name, enabled[it.name] ?: true) }
-            }.asState(lyricsRegistry.getOrderedProviders("").map { LyricsProviderState(it.name, true) })
+        val lyricsProviders = flowOf(emptyList<LyricsProviderState>()).asState(emptyList())
 
         fun setLyricsShowTranslation(value: Boolean) = write { preferences.setLyricsShowTranslation(value) }
 
@@ -262,7 +257,7 @@ class PlaybackSettingsViewModel
         ) = write { preferences.setLyricsProviderEnabled(name, enabled) }
 
         fun setLyricsProviderOrder(names: List<String>) =
-            write { preferences.setLyricsProviderOrder(lyricsRegistry.serializeProviderOrder(names)) }
+            write { preferences.setLyricsProviderOrder(names.joinToString(",")) }
 
         companion object {
             const val ORIGINAL_AUDIO = "original"

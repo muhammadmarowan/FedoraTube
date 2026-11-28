@@ -10,8 +10,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.fedoratube.org.data.localmedia.toMusicTrack
-import com.fedoratube.org.data.localmedia.toVideo
 import com.fedoratube.org.data.music.model.MusicTrack
 import com.fedoratube.org.data.music.model.toMusicTrack
 import com.fedoratube.org.data.music.model.toVideo
@@ -137,70 +135,6 @@ internal fun NavGraphBuilder.musicRoutes(
                 navController.navigate("youtube_browse/${item.endpoint.browseId}?params=$encodedParams")
             },
             onMoodsSeeAll = { navController.navigate("moodsAndGenres") },
-        )
-    }
-
-    // Music Recognition (Shazam) Screen
-    composable("musicRecognize") {
-        currentRoute.value = "musicRecognize"
-
-        val musicPlayerViewModel = sharedMusicPlayerViewModel()
-
-        fun playRecognized(result: com.fedoratube.org.data.recognition.RecognitionResult) {
-            val track =
-                com.fedoratube.org.ui.screens.recognition.RecognitionViewModel
-                    .toMusicTrack(result) ?: return
-            musicPlayerViewModel.loadAndPlayTrack(track, listOf(track), "Recognized")
-            onMusicStarted()
-        }
-
-        fun searchRecognized(
-            title: String,
-            artist: String,
-        ) {
-            val query =
-                com.fedoratube.org.ui.screens.recognition.RecognitionViewModel
-                    .searchQueryFor(title, artist)
-            navController.navigate("musicSearch?query=${android.net.Uri.encode(query)}")
-        }
-
-        com.fedoratube.org.ui.screens.recognition.RecognitionScreen(
-            onBackClick = { navController.popBackStack() },
-            onHistoryClick = { navController.navigate("recognitionHistory") },
-            onPlay = { result -> playRecognized(result) },
-            onSearch = { result -> searchRecognized(result.title, result.artist) },
-        )
-    }
-
-    // Music Recognition History Screen
-    composable("recognitionHistory") {
-        currentRoute.value = "recognitionHistory"
-
-        val musicPlayerViewModel = sharedMusicPlayerViewModel()
-
-        com.fedoratube.org.ui.screens.recognition.RecognitionHistoryScreen(
-            onBackClick = { navController.popBackStack() },
-            onItemClick = { item ->
-                val videoId = item.youtubeVideoId
-                if (!videoId.isNullOrBlank()) {
-                    val track =
-                        MusicTrack(
-                            videoId = videoId,
-                            title = item.title,
-                            artist = item.artist,
-                            thumbnailUrl = item.coverArtHqUrl ?: item.coverArtUrl ?: "",
-                            duration = 0,
-                            album = item.album.orEmpty(),
-                        )
-                    musicPlayerViewModel.loadAndPlayTrack(track, listOf(track), "Recognized")
-                    onMusicStarted()
-                } else {
-                    val query =
-                        com.fedoratube.org.ui.screens.recognition.RecognitionViewModel
-                            .searchQueryFor(item.title, item.artist)
-                    navController.navigate("musicSearch?query=${android.net.Uri.encode(query)}")
-                }
-            },
         )
     }
 

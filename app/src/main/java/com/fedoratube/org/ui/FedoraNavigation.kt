@@ -11,9 +11,6 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.fedoratube.org.data.local.PlaylistRepository
-import com.fedoratube.org.data.localmedia.LocalMediaIds
-import com.fedoratube.org.data.localmedia.toMusicTrack
-import com.fedoratube.org.data.localmedia.toVideo
 import com.fedoratube.org.data.model.Video
 import com.fedoratube.org.data.music.model.toMusicTrack
 import com.fedoratube.org.data.music.model.toVideo
@@ -25,7 +22,6 @@ import com.fedoratube.org.ui.components.settings.SettingsDestination
 import com.fedoratube.org.ui.components.settings.SettingsTarget
 import com.fedoratube.org.ui.components.videoplayer.PlayerDraggableState
 import com.fedoratube.org.ui.screens.channel.ChannelScreen
-import com.fedoratube.org.ui.screens.equalizer.EqualizerScreen
 import com.fedoratube.org.ui.screens.history.HistoryScreen
 import com.fedoratube.org.ui.screens.home.HomeScreen
 import com.fedoratube.org.ui.screens.home.HomeViewModel
@@ -37,9 +33,6 @@ import com.fedoratube.org.ui.screens.player.VideoPlayerViewModel
 import com.fedoratube.org.ui.screens.player.state.VideoPlayerUiState
 import com.fedoratube.org.ui.screens.playlists.PlaylistDetailScreen
 import com.fedoratube.org.ui.screens.playlists.PlaylistsScreen
-import com.fedoratube.org.ui.screens.recap.RecapRoutes
-import com.fedoratube.org.ui.screens.recap.RecapScreen
-import com.fedoratube.org.ui.screens.recap.story.RecapStoryScreen
 import com.fedoratube.org.ui.screens.search.SearchScreen
 import com.fedoratube.org.ui.screens.settings.SettingsHost
 import com.fedoratube.org.ui.screens.subscriptions.SubscriptionsScreen
@@ -176,7 +169,6 @@ fun NavGraphBuilder.flowAppGraph(
                 com.fedoratube.org.R.string.library_downloads_label,
             )
         LibraryScreen(
-            onOpenRecap = { period -> navController.navigate(period?.let { RecapRoutes.story(it) } ?: RecapRoutes.stats()) },
             onNavigateToHistory = {
                 navController.navigate("history")
             },
@@ -267,11 +259,6 @@ fun NavGraphBuilder.flowAppGraph(
         )
     }
 
-    composable(EQUALIZER_ROUTE) {
-        currentRoute.value = EQUALIZER_ROUTE
-        EqualizerScreen(onBack = { navController.popBackStack() })
-    }
-
     composable("categories") {
         currentRoute.value = "categories"
         com.fedoratube.org.ui.screens.categories.CategoriesScreen(
@@ -312,53 +299,8 @@ fun NavGraphBuilder.flowAppGraph(
         SettingsHost(
             start = SettingsTarget.decode(backStackEntry.arguments?.getString("target")),
             onExit = exitSettings,
-            onOpenRecap = { navController.navigate(RecapRoutes.stats()) },
             onOpenUpdate = { navController.navigate(UPDATE_ROUTE) },
         )
-    }
-
-    composable(
-        route = RecapRoutes.STATS,
-        arguments =
-            listOf(
-                navArgument(RecapRoutes.ARG_PERIOD) {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                },
-            ),
-    ) { backStackEntry ->
-        currentRoute.value = "recap"
-        RecapScreen(
-            onBack = { navController.popBackStack() },
-            onPlayStory = { period, source -> navController.navigate(RecapRoutes.story(period, source)) },
-            startAt = RecapRoutes.decode(backStackEntry.arguments?.getString(RecapRoutes.ARG_PERIOD)),
-        )
-    }
-
-    composable(
-        route = RecapRoutes.STORY,
-        arguments =
-            listOf(
-                navArgument(RecapRoutes.ARG_PERIOD) { type = NavType.StringType },
-                navArgument(RecapRoutes.ARG_SOURCE) {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                },
-            ),
-    ) { backStackEntry ->
-        currentRoute.value = "recap_story"
-        val period = RecapRoutes.decode(backStackEntry.arguments?.getString(RecapRoutes.ARG_PERIOD))
-        if (period == null) {
-            LaunchedEffect(Unit) { navController.popBackStack() }
-        } else {
-            RecapStoryScreen(
-                period = period,
-                source = RecapRoutes.decodeSource(backStackEntry.arguments?.getString(RecapRoutes.ARG_SOURCE)),
-                onClose = { navController.popBackStack() },
-            )
-        }
     }
 
     composable(
@@ -392,23 +334,7 @@ fun NavGraphBuilder.flowAppGraph(
         val musicPlayerViewModel = sharedMusicPlayerViewModel()
         HistoryScreen(
             onVideoClick = { track ->
-                val deviceFile = LocalMediaIds.videoUri(track.videoId)
-                if (deviceFile != null) {
-                    val video =
-                        com.fedoratube.org.data.model.Video(
-                            id = track.videoId,
-                            title = track.title,
-                            channelName = track.artist,
-                            channelId = "",
-                            thumbnailUrl = deviceFile.toString(),
-                            duration = track.duration,
-                            viewCount = 0,
-                            uploadDate = "",
-                        )
-                    playerViewModel.playLocalVideo(video, deviceFile.toString())
-                } else {
-                    playerViewModel.playVideo(track.toVideo())
-                }
+                playerViewModel.playVideo(track.toVideo())
             },
             onMusicClick = { track, queue ->
                 musicPlayerViewModel.loadAndPlayTrack(track, queue, "History")

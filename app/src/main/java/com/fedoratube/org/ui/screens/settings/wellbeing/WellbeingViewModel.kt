@@ -6,10 +6,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.fedoratube.org.data.local.LocalDataManager
 import com.fedoratube.org.data.local.ViewHistory
-import com.fedoratube.org.data.recommendation.music.MusicBrainEngine
-import com.fedoratube.org.data.recommendation.music.MusicStatsStorage
-import com.fedoratube.org.data.stats.RecapAggregates
-import com.fedoratube.org.data.stats.VideoStatsRecorder
 import com.fedoratube.org.notification.ReminderManager
 import com.fedoratube.org.ui.screens.settings.SettingsViewModel
 import kotlinx.coroutines.Dispatchers
@@ -30,25 +26,12 @@ class WellbeingViewModel
         @ApplicationContext private val context: Context,
         private val viewHistory: ViewHistory,
         private val localData: LocalDataManager,
-        private val videoStats: VideoStatsRecorder,
-        private val musicBrain: MusicBrainEngine,
     ) : SettingsViewModel() {
-        /**
-         * Measured once per visit. The recap ledgers' real watching time is used once they cover the
-         * whole week; until then the history estimate (last position on the last-watched day) stands in.
-         */
         val summary =
             flow {
                 val today = LocalDate.now()
-                val video = runCatching { videoStats.snapshot() }.getOrNull()
-                val ledger =
-                    video?.let {
-                        val music = runCatching { musicBrain.listeningStats() }.getOrDefault(MusicStatsStorage.SerializableStats())
-                        val days = RecapAggregates.dailyTime(it, music, today.minusDays((WEEK_DAYS - 1).toLong()), today)
-                        summarizeLedgerTime(days, RecapAggregates.videoLedgerStart(it), today)
-                    }
                 emit(
-                    ledger ?: summarizeWatchTime(
+                    summarizeWatchTime(
                         viewHistory.getAllHistory().first().map { WatchRecord(it.timestamp, it.position) },
                         today,
                         ZoneId.systemDefault(),

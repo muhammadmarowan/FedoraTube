@@ -1,8 +1,6 @@
 package com.fedoratube.org.ui.screens.onboarding
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.Animatable
@@ -40,8 +38,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.fedoratube.org.data.backup.BackupOperation
-import com.fedoratube.org.data.backup.ImportKind
 import com.fedoratube.org.ui.components.shared.FedoraThumbnailsWallpaper
 import com.fedoratube.org.ui.components.shared.FedoraWallpaperRowPitch
 import com.fedoratube.org.ui.components.shared.FlowMaxContentWidth
@@ -55,7 +51,6 @@ fun OnboardingScreen(
     viewModel: OnboardingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val importOperation by viewModel.importOperation.collectAsStateWithLifecycle()
     val newVideoAlerts by viewModel.newVideoAlerts.collectAsStateWithLifecycle()
     val isFocusMode by viewModel.isFocusMode.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
@@ -65,37 +60,6 @@ fun OnboardingScreen(
 
     LaunchedEffect(state.completed) { if (state.completed) onComplete() }
     BackHandler(enabled = state.step.index > 0) { viewModel.back() }
-
-    LaunchedEffect(importOperation) {
-        val message =
-            when (val operation = importOperation) {
-                is BackupOperation.Succeeded -> operation.message
-                is BackupOperation.Failed -> operation.message
-                else -> return@LaunchedEffect
-            }
-        viewModel.dismissImport()
-        // Dismissing changes this effect's key, which would cancel a snackbar shown from here.
-        scope.launch { snackbarHostState.showSnackbar(message) }
-    }
-
-    var pendingImport by rememberSaveable { mutableStateOf<ImportKind?>(null) }
-    val importPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            val kind = pendingImport
-            pendingImport = null
-            if (uri != null && kind != null) viewModel.startImport(kind, listOf(uri))
-        }
-    val multiImportPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-            val kind = pendingImport
-            pendingImport = null
-            if (uris.isNotEmpty() && kind != null) viewModel.startImport(kind, uris)
-        }
-
-    fun pick(kind: ImportKind) {
-        pendingImport = kind
-        if (kind.takesSeveralFiles) multiImportPicker.launch(kind.mimeTypes) else importPicker.launch(kind.mimeTypes)
-    }
 
     // The step the backdrop and hero last settled on; a new step morphs out of it.
     var shownStep by remember { mutableStateOf(state.step) }
@@ -180,14 +144,12 @@ fun OnboardingScreen(
                 OnboardingSteps(
                     state = state,
                     heroFrom = heroFrom,
-                    importOperation = importOperation,
                     newVideoAlerts = newVideoAlerts,
                     isFocusMode = isFocusMode,
                     interestsRevealed = interestsRevealed,
                     actions =
                         StepActions(
                             viewModel = viewModel,
-                            onPick = ::pick,
                             onTopicToggle = { topic ->
                                 val selecting = topic !in state.topics
                                 haptic.performHapticFeedback(if (selecting) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)

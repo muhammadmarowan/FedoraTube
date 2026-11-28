@@ -6,7 +6,6 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import com.fedoratube.org.data.backup.BackupCoordinator
 import com.fedoratube.org.data.local.PlayerPreferences
 import com.fedoratube.org.data.local.dao.WatchHistoryDao
 import com.fedoratube.org.data.recommendation.BlockedChannelNames
@@ -19,7 +18,6 @@ import com.fedoratube.org.data.recommendation.TimeBucket
 import com.fedoratube.org.data.recommendation.UserBrain
 import com.fedoratube.org.data.recommendation.music.MusicBrainEngine
 import com.fedoratube.org.data.recommendation.snapshot.HomeSnapshotStore
-import com.fedoratube.org.data.stats.VideoStatsRecorder
 import com.fedoratube.org.ui.components.shared.DeepFlowState
 import com.fedoratube.org.ui.screens.settings.SettingsViewModel
 import kotlinx.coroutines.Dispatchers
@@ -133,9 +131,7 @@ class TasteViewModel
     constructor(
         @ApplicationContext private val context: Context,
         private val musicBrain: MusicBrainEngine,
-        private val videoStats: VideoStatsRecorder,
         private val watchHistoryDao: WatchHistoryDao,
-        private val backup: BackupCoordinator,
         private val channelMemory: ChannelMemoryRepository,
         private val homeSnapshots: HomeSnapshotStore,
         private val neighbours: NeighbourChannelsRepository,
@@ -155,7 +151,6 @@ class TasteViewModel
             ) { active, activatedAt, expireHours ->
                 DeepFlowState(active = active, activatedAt = activatedAt, expireHours = expireHours)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), DeepFlowState())
-        val operation = backup.operation
 
         init {
             reload()
@@ -241,15 +236,15 @@ class TasteViewModel
 
         fun resetMusicProfile() = act { musicBrain.resetBrain() }
 
-        fun exportVideoProfile(uri: Uri) = backup.exportEngine(uri)
+        fun exportVideoProfile(uri: Uri): Boolean = false
 
-        fun importVideoProfile(uri: Uri) = backup.importEngine(uri)
+        fun importVideoProfile(uri: Uri): Boolean = false
 
-        fun exportMusicProfile(uri: Uri) = backup.exportMusicBrain(uri)
+        fun exportMusicProfile(uri: Uri): Boolean = false
 
-        fun importMusicProfile(uri: Uri) = backup.importMusicBrain(uri)
+        fun importMusicProfile(uri: Uri): Boolean = false
 
-        fun dismissOperation() = backup.dismiss()
+        fun dismissOperation() {}
 
         private fun act(block: suspend () -> Unit) {
             viewModelScope.launch {
@@ -329,18 +324,11 @@ class TasteViewModel
             )
         }
 
-        /** Channel names the device already knows: the recap ledger first, then watch history. */
         private suspend fun channelNames(): Map<String, String> {
             val names = HashMap<String, String>()
             runCatching { watchHistoryDao.getChannelVideoCounts(NAME_LOOKUP_LIMIT) }
                 .getOrDefault(emptyList())
                 .forEach { if (it.channelName.isNotBlank()) names[it.channelId] = it.channelName }
-            runCatching { videoStats.snapshot() }
-                .getOrNull()
-                ?.months
-                ?.toSortedMap()
-                ?.values
-                ?.forEach { names.putAll(it.channelNames) }
             return names
         }
 

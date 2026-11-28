@@ -40,7 +40,6 @@ import com.fedoratube.org.player.EnhancedMusicPlayerManager
 import com.fedoratube.org.player.EnhancedPlayerManager
 import com.fedoratube.org.player.GlobalPlayerState
 import com.fedoratube.org.player.SleepTimerManager
-import com.fedoratube.org.ui.components.equalizer.LocalEqualizerState
 import com.fedoratube.org.ui.components.layout.FlowBottomInsets
 import com.fedoratube.org.ui.components.layout.LocalFlowBottomInsets
 import com.fedoratube.org.ui.components.layout.LocalHideBottomBar
@@ -65,7 +64,6 @@ import com.fedoratube.org.ui.components.shared.MediaOpenOrigins
 import com.fedoratube.org.ui.components.shared.mediaMiniBarBounds
 import com.fedoratube.org.ui.components.videoplayer.PlayerSheetValue
 import com.fedoratube.org.ui.components.videoplayer.rememberPlayerDraggableState
-import com.fedoratube.org.ui.screens.equalizer.EqualizerViewModel
 import com.fedoratube.org.ui.screens.home.HomeViewModel
 import com.fedoratube.org.ui.screens.notifications.NotificationViewModel
 import com.fedoratube.org.ui.screens.player.VideoPlayerViewModel
@@ -105,7 +103,6 @@ fun FedoraApp(
     val playerViewModel: VideoPlayerViewModel = hiltViewModel(activity!!)
     // Activity-scoped so the unread badge has exactly one collector for the whole shell.
     val notificationViewModel: NotificationViewModel = hiltViewModel(activity)
-    val equalizerViewModel: EqualizerViewModel = hiltViewModel(activity)
     val playerUiStateResult = playerViewModel.uiState.collectAsStateWithLifecycle()
     val playerUiState by playerUiStateResult
 
@@ -509,7 +506,6 @@ fun FedoraApp(
                                     *mediaNavigationLocals(mediaNavigator),
                                     LocalMediaOpenOrigins provides mediaOpenOrigins,
                                     LocalMusicMenus provides musicMenus,
-                                    LocalEqualizerState provides equalizerViewModel.state,
                                     LocalFlowBottomInsets provides bottomInsets,
                                     LocalHideBottomBar provides hideBottomBarOverride,
                                     LocalStatusBarHero provides statusBarHero,
@@ -575,7 +571,6 @@ fun FedoraApp(
             containerHeight = with(density) { screenHeightPx.toDp() },
             miniBarBounds = miniPlayerBounds,
             musicMenus = musicMenus,
-            equalizerState = equalizerViewModel.state,
             bottomInsets = bottomInsets,
             openOrigins = mediaOpenOrigins,
             snackbarHostState = snackbarHostState,

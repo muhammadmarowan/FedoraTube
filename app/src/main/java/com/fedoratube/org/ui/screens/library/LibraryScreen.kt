@@ -92,7 +92,6 @@ import com.fedoratube.org.data.model.PlaylistInfo
 import com.fedoratube.org.data.model.Video
 import com.fedoratube.org.data.music.DownloadedTrack
 import com.fedoratube.org.data.music.model.MusicTrack
-import com.fedoratube.org.data.stats.RecapPeriod
 import com.fedoratube.org.data.video.DownloadedVideo
 import com.fedoratube.org.ui.OnTabReselected
 import com.fedoratube.org.ui.components.PlaylistCard
@@ -116,7 +115,6 @@ import com.fedoratube.org.ui.components.shared.FlowSectionHeader
 import com.fedoratube.org.ui.components.shared.FlowSelectionAction
 import com.fedoratube.org.ui.components.shared.FlowSelectionToolbar
 import com.fedoratube.org.ui.components.shared.MediaKind
-import com.fedoratube.org.ui.components.stats.RecapEntryCard
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -136,7 +134,6 @@ fun LibraryScreen(
     onNavigateToDownloads: () -> Unit = {},
     onManageData: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
-    onOpenRecap: (RecapPeriod?) -> Unit,
     onVideoClick: (Video) -> Unit,
     onMusicClick: (MusicTrack, List<MusicTrack>, String) -> Unit,
     onPlaylistClick: (String) -> Unit = {},

@@ -44,17 +44,14 @@ import dagger.hilt.android.AndroidEntryPoint
 import com.fedoratube.org.MainActivity
 import com.fedoratube.org.R
 import com.fedoratube.org.notification.NotificationHelper
-import com.fedoratube.org.data.audio.eq.EqualizerRepository
 import com.fedoratube.org.data.download.DownloadUtil
 import com.fedoratube.org.data.download.LegacySongDownloads
 import com.fedoratube.org.data.local.PlayerPreferences
 import com.fedoratube.org.data.local.QueuePersistence
-import com.fedoratube.org.data.localmedia.LocalMediaIds
 import com.fedoratube.org.data.music.YouTubeMusicService
 import com.fedoratube.org.data.music.model.MusicTrack
 import com.fedoratube.org.data.newmusic.InnertubeMusicService
 import com.fedoratube.org.data.recommendation.music.MusicBrainEngine
-import com.fedoratube.org.data.scrobble.ScrobbleRules
 import com.fedoratube.org.extensions.setOffloadEnabled
 import com.fedoratube.org.innertube.YouTube
 import com.fedoratube.org.innertube.models.WatchEndpoint
@@ -65,7 +62,6 @@ import com.fedoratube.org.player.MusicPlaybackRecoveryPlanner
 import com.fedoratube.org.player.MusicQueuePlanner
 import com.fedoratube.org.player.MusicRadioPlanner
 import com.fedoratube.org.player.audio.AudioSessionRegistry
-import com.fedoratube.org.player.audio.eq.EqualizerAudioProcessor
 import com.fedoratube.org.player.audio.shouldHandleAudioFocus
 import com.fedoratube.org.player.datasource.YouTubeHttpDataSource
 import com.fedoratube.org.player.error.PlayerDiagnostics
@@ -146,7 +142,6 @@ class Media3MusicService : MediaLibraryService() {
 
     private lateinit var mediaLibrarySession: MediaLibrarySession
     private lateinit var player: ExoPlayer
-    private val equalizer = EqualizerAudioProcessor()
     private val musicAudioAttributes =
         AudioAttributes
             .Builder()
@@ -213,15 +208,9 @@ class Media3MusicService : MediaLibraryService() {
     lateinit var musicBrain: MusicBrainEngine
 
     @Inject
-    lateinit var scrobbler: com.fedoratube.org.data.scrobble.Scrobbler
-
-    @Inject
     lateinit var videoSwitch: MusicVideoSwitch
 
     private val prefs by lazy { PlayerPreferences(this) }
-
-    @Inject
-    lateinit var equalizerRepository: EqualizerRepository
 
     @Inject
     lateinit var audioSessions: AudioSessionRegistry
@@ -304,7 +293,6 @@ class Media3MusicService : MediaLibraryService() {
 
         initializePlayer()
         initializeSession()
-        observeEqualizer()
         // The service, not a saved queue, owns repeat: it outlives the app's process and is saved
         // the moment it changes, so a restart or a new song keeps it.
         lifecycleScope.launch { player.repeatMode = prefs.musicRepeatMode.first() }
@@ -322,7 +310,7 @@ class Media3MusicService : MediaLibraryService() {
         val mediaId = player.currentMediaItem?.mediaId
         val gainDb =
             mediaId
-                ?.takeIf { loudnessNormalizationEnabled && !LocalMediaIds.isLocal(it) }
+                ?.takeIf { loudnessNormalizationEnabled && !it.startsWith("local_") }
                 ?.let(MusicPlayerUtils::cachedLoudnessGainDb)
         player.volume = if (gainDb == null) 1f else 10.0.pow(gainDb / 20.0).toFloat()
     }
@@ -365,17 +353,6 @@ class Media3MusicService : MediaLibraryService() {
         }
     }
 
-    /**
-     * Offloaded audio bypasses every audio processor, so offload stays on only while the equalizer
-     * leaves the sound untouched. Compare does not count: toggling offload reselects tracks.
-     */
-    private fun observeEqualizer() {
-        lifecycleScope.launch { equalizerRepository.processingSpec.collect(equalizer::setSpec) }
-        lifecycleScope.launch {
-            equalizerRepository.needsProcessing.collect { processing -> player.setOffloadEnabled(!processing) }
-        }
-    }
-
     private fun initializePlayer() {
         val mediaSourceFactory =
             MusicMediaSourceFactory(
@@ -387,17 +364,8 @@ class Media3MusicService : MediaLibraryService() {
             )
 
         val renderersFactory =
-            object : androidx.media3.exoplayer.DefaultRenderersFactory(this) {
-                override fun buildAudioSink(
-                    context: android.content.Context,
-                    enableFloatOutput: Boolean,
-                    enableAudioTrackPlaybackParams: Boolean,
-                ): androidx.media3.exoplayer.audio.AudioSink? =
-                    androidx.media3.exoplayer.audio.DefaultAudioSink
-                        .Builder(context)
-                        .setAudioProcessors(arrayOf(equalizer))
-                        .build()
-            }.setExtensionRendererMode(androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+            androidx.media3.exoplayer.DefaultRenderersFactory(this)
+                .setExtensionRendererMode(androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
 
         val loadControl = LoadControlFactory.forMusic()
 
@@ -421,7 +389,7 @@ class Media3MusicService : MediaLibraryService() {
         Log.i(TAG, "Audio session initialized - Session ID: $currentAudioSessionId")
         audioSessions.open(player.audioSessionId, AudioEffect.CONTENT_TYPE_MUSIC)
 
-        player.setOffloadEnabled(!equalizerRepository.needsProcessing.value)
+        player.setOffloadEnabled(true)
         setVideoDecoding(false)
 
         player.addListener(
@@ -458,10 +426,7 @@ class Media3MusicService : MediaLibraryService() {
 
                     mediaItem?.let { item ->
                         val videoId = item.mediaId
-                        val title = item.mediaMetadata.title?.toString()
-                        val artist = item.mediaMetadata.artist?.toString()
-
-                        if (!videoId.isNullOrBlank() && !LocalMediaIds.isLocal(videoId)) {
+                        if (!videoId.isNullOrBlank() && !videoId.startsWith("local_")) {
                             // Desktop radio semantics: only a genuinely NEW queue seeds a
                             // fresh radio. In-app skips also arrive as PLAYLIST_CHANGED
                             // (playTrack rebuilds the playlist), so the discriminator is
@@ -470,20 +435,6 @@ class Media3MusicService : MediaLibraryService() {
                                 onQueueContextChanged(videoId)
                             } else {
                                 maybeExtendRadio()
-                            }
-                        }
-
-                        if (!versionSwap && !videoId.isNullOrBlank() && !title.isNullOrBlank() && !artist.isNullOrBlank()) {
-                            lifecycleScope.launch(Dispatchers.IO) {
-                                try {
-                                    Log.d(TAG, "Pre-warming lyrics cache in background for: $videoId - \"$title\"")
-                                    val helper =
-                                        com.fedoratube.org.data.lyrics
-                                            .LyricsHelper(this@Media3MusicService)
-                                    helper.getLyrics(videoId, title, artist, 180, null, this@Media3MusicService)
-                                } catch (e: Exception) {
-                                    Log.w(TAG, "Lyrics pre-warm background task encountered error: ${e.message}")
-                                }
                             }
                         }
                     }
@@ -532,7 +483,6 @@ class Media3MusicService : MediaLibraryService() {
                     }
                     if (playbackState == Player.STATE_READY) {
                         refreshLearnDuration()
-                        if (player.isPlaying) scheduleScrobbleCheck()
                         applyLoudnessGain()
                         player.currentMediaItem?.mediaId?.let { mediaId ->
                             val lastErrorAt = lastPlaybackErrorAtMap[mediaId] ?: 0L
@@ -591,8 +541,6 @@ class Media3MusicService : MediaLibraryService() {
                         if (learnTrack?.videoId != learnMediaId) learnTrack = listenTrack(playingId)
                         refreshLearnDuration()
                         learnPlayingSinceMs = android.os.SystemClock.elapsedRealtime()
-                        announceNowPlaying()
-                        scheduleScrobbleCheck()
                     } else {
                         closePlayingSegment()
                     }
@@ -621,51 +569,14 @@ class Media3MusicService : MediaLibraryService() {
     }
 
     // ── Listen-session accounting (feeds MusicBrainEngine) ──
-    // Hand-rolled instead of Media3's PlaybackStatsListener, whose internal state
-    // machine throws IllegalArgumentException on some transition orders (seen on
-    // device with our seekTo(0)-on-transition). Wall-clock time while isPlaying is
-    // pause-free and seek-immune; a repeat loop finalizes and restarts a session,
-    // so relistens still count once each.
-
     private var learnMediaId: String? = null
     private var learnTrack: MusicTrack? = null
     private var learnGenre: String? = null
     private var learnDurationMs = 0L
     private var learnPlayedMs = 0L
     private var learnPlayingSinceMs = -1L
-    private var learnStartedAtMs = 0L
-    private var learnAnnounced = false
-    private var learnScrobbled = false
-    private var scrobbleCheck: Job? = null
-
-    /** Queues the scrobble the moment the listen counts, so a process killed later in the song cannot lose it. */
-    private fun scheduleScrobbleCheck() {
-        scrobbleCheck?.cancel()
-        if (learnScrobbled || learnPlayingSinceMs < 0) return
-        val track = learnTrack?.takeIf { it.videoId == learnMediaId } ?: return
-        val durationMs = if (track.duration > 0) track.duration.toLong() * 1000 else learnDurationMs
-        val thresholdMs = ScrobbleRules.thresholdMs(durationMs) ?: return
-        val playedMs = learnPlayedMs + (android.os.SystemClock.elapsedRealtime() - learnPlayingSinceMs)
-        scrobbleCheck =
-            lifecycleScope.launch {
-                delay((thresholdMs - playedMs).coerceAtLeast(0L))
-                if (learnMediaId != track.videoId || learnScrobbled) return@launch
-                learnScrobbled = true
-                scrobbler.onListened(track, durationMs, thresholdMs, learnStartedAtMs)
-            }
-    }
-
-    /** Once per listen, when it really starts playing rather than when the item merely loads. */
-    private fun announceNowPlaying() {
-        val track = learnTrack?.takeIf { it.videoId == learnMediaId } ?: return
-        if (learnAnnounced) return
-        learnAnnounced = true
-        val durationMs = if (track.duration > 0) track.duration.toLong() * 1000 else learnDurationMs
-        scrobbler.onNowPlaying(track, durationMs)
-    }
 
     private fun closePlayingSegment() {
-        scrobbleCheck?.cancel()
         if (learnPlayingSinceMs >= 0) {
             learnPlayedMs += android.os.SystemClock.elapsedRealtime() - learnPlayingSinceMs
             learnPlayingSinceMs = -1L
@@ -705,25 +616,15 @@ class Media3MusicService : MediaLibraryService() {
 
     private fun startListenSession(mediaId: String?) {
         learnMediaId = mediaId?.let(videoSwitch::listenId)
-        // Pin the track now: by finalize time a new playlist may have replaced the
-        // queue and the outgoing track would no longer resolve.
         learnTrack = listenTrack(mediaId)
-        // Pin the genre context too — it belongs to the queue this track started in.
         learnGenre =
             com.fedoratube.org.player.EnhancedMusicPlayerManager
                 .playContextGenre
         learnDurationMs = 0L
         learnPlayedMs = 0L
-        learnStartedAtMs = System.currentTimeMillis()
-        learnAnnounced = false
-        learnScrobbled = false
         learnPlayingSinceMs =
             if (::player.isInitialized && player.isPlaying) android.os.SystemClock.elapsedRealtime() else -1L
         refreshLearnDuration()
-        if (learnPlayingSinceMs >= 0) {
-            announceNowPlaying()
-            scheduleScrobbleCheck()
-        }
     }
 
     private fun finalizeListenSession() {
@@ -733,9 +634,6 @@ class Media3MusicService : MediaLibraryService() {
         val pinnedDurationMs = learnDurationMs
         val playedMs = learnPlayedMs
         val pinnedGenre = learnGenre
-        val startedAtMs = learnStartedAtMs
-        val alreadyScrobbled = learnScrobbled
-        learnScrobbled = false
         learnMediaId = null
         learnTrack = null
         learnGenre = null
@@ -758,10 +656,7 @@ class Media3MusicService : MediaLibraryService() {
         }
 
         Log.d(TAG, "listen finalize: $mediaId playedMs=$playedMs pct=${playedMs.toDouble() / durationMs}")
-        // Engine-scoped, NOT lifecycleScope: the finalize from onDestroy runs after
-        // this service's scope is already cancelled, and the session must still land.
         musicBrain.onListenSessionAsync(track, playedMs.toDouble() / durationMs, pinnedGenre, playedMs)
-        if (!alreadyScrobbled) scrobbler.onListened(track, durationMs, playedMs, startedAtMs)
     }
 
     /**
@@ -1473,7 +1368,7 @@ class Media3MusicService : MediaLibraryService() {
         if (manager.shuffleEnabled.value && !ended) return
         if (manager.currentTrack.value
                 ?.videoId
-                .let(LocalMediaIds::isLocal)
+                ?.startsWith("local_") == true
         ) {
             return
         }
@@ -1523,7 +1418,7 @@ class Media3MusicService : MediaLibraryService() {
                                     ?.also { usedRadioAnchors = usedRadioAnchors + it }
                                     ?: (manager.automixItems.value.lastOrNull() ?: manager.queue.value.lastOrNull())
                                         ?.videoId
-                                        ?.takeUnless(LocalMediaIds::isLocal)
+                                        ?.takeUnless { it.startsWith("local_") }
                                     ?: return@launch
                             YouTube.next(WatchEndpoint(playlistId = "RDAMVM$anchorId")).getOrNull()
                         }
@@ -1723,8 +1618,7 @@ class Media3MusicService : MediaLibraryService() {
                 if (::player.isInitialized) {
                     updateNotification()
                 }
-                if (currentTrack != null && !com.fedoratube.org.data.localmedia.LocalMediaIds.isLocal(currentTrack.videoId)) {
-                    scrobbler.onLikeChanged(currentTrack, newLike)
+                if (currentTrack != null && !currentTrack.videoId.startsWith("local_")) {
                     lifecycleScope.launch(com.fedoratube.org.utils.PerformanceDispatcher.diskIO) {
                         val likedRepo = com.fedoratube.org.data.local.LikedVideosRepository.getInstance(this@Media3MusicService)
                         if (newLike) {

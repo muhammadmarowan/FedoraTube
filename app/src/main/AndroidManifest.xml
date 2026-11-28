@@ -36,7 +36,6 @@
     <application
         android:name=".FedoraApplication"
         android:allowBackup="true"
-        android:backupAgent=".data.backup.FedoraBackupAgent"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:fullBackupOnly="true"
@@ -72,19 +71,6 @@
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
-
-        <activity
-            android:name=".TvActivity"
-            android:banner="@drawable/tv_banner"
-            android:exported="true"
-            android:launchMode="singleTop"
-            android:screenOrientation="landscape"
-            android:theme="@style/Theme.Flow.Starting">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity>
 
         <!-- singleTask: a share or link from another app must reach this instance through
              onNewIntent, not start a second one inside the sharing app's task (#1121). -->

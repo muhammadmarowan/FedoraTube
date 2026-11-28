@@ -35,7 +35,6 @@ internal fun SettingsListScope.playbackSections(
 
     // 2. Audio & Effects (Equalizer, Skip silence, Stable voice)
     group(key = "playback.sound", header = R.string.eq_settings_section) {
-        nav(DestinationIndex.entry(SettingsDestination.EQUALIZER), onClick = { onNavigate(SettingsTarget(SettingsDestination.EQUALIZER)) })
         switch(PlaybackIndex.skipSilence, viewModel.skipSilence, viewModel::setSkipSilence)
         switch(PlaybackIndex.stableVoice, viewModel.stableVolume, viewModel::setStableVolume)
     }

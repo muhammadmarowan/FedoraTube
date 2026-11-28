@@ -164,146 +164,6 @@ class HomeViewModel
                     initialValue = _uiState.value.withUniqueLazyContent(),
                 )
 
-        private val _musicUiState = MutableStateFlow(HomeUiState(isLoading = true))
-        val musicUiState: StateFlow<HomeUiState> =
-            _musicUiState
-                .map(HomeUiState::withUniqueLazyContent)
-                .stateIn(
-                    scope = viewModelScope,
-                    started = SharingStarted.WhileSubscribed(UI_STATE_SUBSCRIPTION_TIMEOUT_MS),
-                    initialValue = _musicUiState.value.withUniqueLazyContent(),
-                )
-        private var musicContinuation: String? = null
-        private var musicJob: Job? = null
-
-        fun loadMusicFeed(force: Boolean = false) {
-            if (musicJob?.isActive == true && !force) return
-            if (!force && _musicUiState.value.videos.isNotEmpty()) return
-            musicJob?.cancel()
-            musicJob = viewModelScope.launch(PerformanceDispatcher.networkIO) {
-                _musicUiState.update { it.copy(isLoading = it.videos.isEmpty(), isRefreshing = force, error = null) }
-                try {
-                    val region = runCatching { playerPreferences.trendingRegion.first() }.getOrDefault("US")
-
-                    // 1. User watched music & interests from history
-                    val history = runCatching { viewHistory.getRecentVideoHistory(100, includeShorts = false) }.getOrDefault(emptyList())
-                    val musicHistory = history.filter { it.isMusic || isMusicTitle(it.title) }
-
-                    // Personalized artist recommendations
-                    val topArtists = musicHistory.map { it.channelName }.filter { it.isNotBlank() }.distinct().take(4)
-                    val artistSongs = topArtists.flatMap { artist ->
-                        runCatching { repository.searchVideos("$artist songs official video").first.take(5) }.getOrDefault(emptyList())
-                    }
-
-                    // Personalized song title / genre recommendations
-                    val songQueries = musicHistory.take(4).mapNotNull {
-                        cleanSongTitle(it.title).takeIf { t -> t.isNotBlank() }
-                    }.distinct()
-                    val relatedSongs = songQueries.flatMap { query ->
-                        runCatching { repository.searchVideos("$query official music video").first.take(4) }.getOrDefault(emptyList())
-                    }
-
-                    // 2. Region trending charts & regional trending songs
-                    val chartResult = runCatching { YouTube.musicVideoChart(region) }.getOrNull()?.getOrNull()
-                    val chartVideos = chartResult?.entries.orEmpty()
-                    val regionalTrending = runCatching { repository.searchVideos("trending music songs $region official video").first.take(8) }.getOrDefault(emptyList())
-
-                    // 3. New release songs 2026
-                    val newReleases = runCatching { repository.searchVideos("new release songs official video 2026").first.take(8) }.getOrDefault(emptyList())
-
-                    // 4. Trending music songs with continuation
-                    val (searchVideos, continuation) = runCatching {
-                        repository.searchVideos("trending songs official music video")
-                    }.getOrElse { emptyList<Video>() to null }
-                    musicContinuation = continuation
-
-                    // 5. Interweave all sources and apply exclusions (blocked channels)
-                    val exclusions = feedExclusions()
-                    val interleaved = interleaveMusicLists(
-                        listOf(
-                            artistSongs,
-                            relatedSongs,
-                            newReleases,
-                            chartVideos,
-                            regionalTrending,
-                            searchVideos,
-                        )
-                    )
-
-                    val combined = interleaved
-                        .distinctBy { it.id }
-                        .filter { !it.isShort }
-                        .filterNot { exclusions.hides(it) }
-                        .map { it.copy(isMusic = true) }
-
-                    if (combined.isNotEmpty()) {
-                        val enriched = runCatching { repository.enrichVideosWithAvatars(combined) }.getOrDefault(combined)
-                        _musicUiState.update {
-                            it.copy(
-                                videos = enriched,
-                                isLoading = false,
-                                isRefreshing = false,
-                                error = null,
-                                hasMorePages = musicContinuation != null,
-                            )
-                        }
-                    } else {
-                        _musicUiState.update {
-                            it.copy(
-                                isLoading = false,
-                                isRefreshing = false,
-                                error = "Failed to load music",
-                            )
-                        }
-                    }
-                } catch (e: Exception) {
-                    _musicUiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            error = e.message ?: "Failed to load music",
-                        )
-                    }
-                }
-            }
-        }
-
-        fun refreshMusicFeed() {
-            loadMusicFeed(force = true)
-        }
-
-        fun loadMoreMusicFeed() {
-            val cont = musicContinuation ?: return
-            if (_musicUiState.value.isLoadingMore) return
-            viewModelScope.launch(PerformanceDispatcher.networkIO) {
-                _musicUiState.update { it.copy(isLoadingMore = true, loadMoreFailed = false) }
-                try {
-                    val (nextVideos, nextCont) = repository.searchVideos("trending songs official music video", continuation = cont)
-                    musicContinuation = nextCont
-                    val exclusions = feedExclusions()
-                    val filtered = nextVideos.filterNot { exclusions.hides(it) }
-                    val enriched = runCatching { repository.enrichVideosWithAvatars(filtered) }.getOrDefault(filtered)
-                    _musicUiState.update { state ->
-                        val merged = (state.videos + enriched)
-                            .distinctBy { it.id }
-                            .filter { !it.isShort }
-                            .map { it.copy(isMusic = true) }
-                        state.copy(
-                            videos = merged,
-                            isLoadingMore = false,
-                            hasMorePages = nextCont != null,
-                        )
-                    }
-                } catch (e: Exception) {
-                    _musicUiState.update { it.copy(isLoadingMore = false, loadMoreFailed = true) }
-                }
-            }
-        }
-
-        fun retryMusicLoadMore() {
-            loadMoreMusicFeed()
-        }
-
         private var isInitialized = false
         private val homePrefetchQueue =
             FeedPrefetchQueue(
@@ -380,7 +240,6 @@ class HomeViewModel
                 hydratePersistentHomeFeed()
                 loadFlowFeed(forceRefresh = true)
             }
-            loadMusicFeed()
         }
 
         fun initialize(context: Context) {
@@ -646,12 +505,6 @@ class HomeViewModel
                     shorts = state.shorts.filter { it.id != videoId && it.channelId != channelId },
                 )
             }
-            _musicUiState.update { state ->
-                state.copy(
-                    videos = state.videos.filter { it.id != videoId && it.channelId != channelId },
-                )
-            }
-
         }
 
         private suspend fun subscriptionScope(): HomeSubscriptionScope =
@@ -2021,34 +1874,3 @@ class HomeViewModel
             if (neighbourChannelIds.isNotEmpty()) viewModelScope.launch { neighbourChannels.noteShown(neighbourChannelIds) }
         }
     }
-
-private fun cleanSongTitle(title: String): String =
-    title
-        .replace(Regex("(?i)\\[.*?\\]|\\(.*?\\)"), "")
-        .replace(Regex("(?i)\\b(official|music|video|audio|lyric|lyrics|hd|4k|remix|feat|ft)\\b"), "")
-        .replace(Regex("[|/•\\-_]+"), " ")
-        .trim()
-
-private fun isMusicTitle(title: String): Boolean {
-    val lower = title.lowercase()
-    return lower.contains("song") || lower.contains("music") || lower.contains("official video") ||
-        lower.contains("official audio") || lower.contains("lyrics") || lower.contains("remix") ||
-        lower.contains("ft.") || lower.contains("feat.") || lower.contains("soundtrack") ||
-        lower.contains("ost") || lower.contains("album")
-}
-
-private fun <T> interleaveMusicLists(lists: List<List<T>>): List<T> {
-    val result = mutableListOf<T>()
-    val iterators = lists.map { it.iterator() }
-    var hasMore = true
-    while (hasMore) {
-        hasMore = false
-        for (it in iterators) {
-            if (it.hasNext()) {
-                result.add(it.next())
-                hasMore = true
-            }
-        }
-    }
-    return result
-}

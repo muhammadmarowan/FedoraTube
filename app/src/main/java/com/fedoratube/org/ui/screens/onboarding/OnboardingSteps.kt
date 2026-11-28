@@ -25,8 +25,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.fedoratube.org.data.backup.BackupOperation
-import com.fedoratube.org.data.backup.ImportKind
 import com.fedoratube.org.ui.components.shared.FlowMaxContentWidth
 import com.fedoratube.org.ui.utils.LocalWindowSizeClass
 import com.fedoratube.org.ui.utils.isExpandedWidth
@@ -39,7 +37,6 @@ private val PanePadding = PaddingValues(horizontal = 40.dp, vertical = 8.dp)
 /** What a step needs from the screen besides its state. */
 internal class StepActions(
     val viewModel: OnboardingViewModel,
-    val onPick: (ImportKind) -> Unit,
     val onTopicToggle: (String) -> Unit,
     val onInterestsRevealed: () -> Unit,
 )
@@ -52,7 +49,6 @@ internal class StepActions(
 internal fun SharedTransitionScope.OnboardingSteps(
     state: OnboardingUiState,
     heroFrom: OnboardingStep,
-    importOperation: BackupOperation,
     newVideoAlerts: Boolean,
     isFocusMode: Boolean,
     interestsRevealed: Boolean,
@@ -106,7 +102,7 @@ internal fun SharedTransitionScope.OnboardingSteps(
                 Row(Modifier.fillMaxSize()) {
                     StepSidePane(hero, copy, Modifier.weight(SIDE_PANE_WEIGHT).fillMaxHeight())
                     Box(Modifier.weight(1f - SIDE_PANE_WEIGHT).fillMaxHeight()) {
-                        Readable { StepBody(step, state, importOperation, newVideoAlerts, isFocusMode, interestsRevealed, actions, {}, PanePadding) }
+                        Readable { StepBody(step, state, newVideoAlerts, isFocusMode, interestsRevealed, actions, {}, PanePadding) }
                     }
                 }
             }
@@ -116,7 +112,6 @@ internal fun SharedTransitionScope.OnboardingSteps(
                 StepBody(
                     step,
                     state,
-                    importOperation,
                     newVideoAlerts,
                     isFocusMode,
                     interestsRevealed,
@@ -133,7 +128,6 @@ internal fun SharedTransitionScope.OnboardingSteps(
 private fun StepBody(
     step: OnboardingStep,
     state: OnboardingUiState,
-    importOperation: BackupOperation,
     newVideoAlerts: Boolean,
     isFocusMode: Boolean,
     interestsRevealed: Boolean,

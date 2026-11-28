@@ -42,7 +42,6 @@ import com.fedoratube.org.player.analytics.PlaybackAnalyticsLogger
 import com.fedoratube.org.player.analytics.RenderedFirstFrameListener
 import com.fedoratube.org.player.audio.AudioEffectsEntryPoint
 import com.fedoratube.org.player.audio.AudioFeaturesManager
-import com.fedoratube.org.player.audio.eq.EqualizerAudioProcessor
 import com.fedoratube.org.player.cache.PlayerCacheManager
 import com.fedoratube.org.player.config.PlayerConfig
 import com.fedoratube.org.player.config.VideoSizeCap
@@ -138,8 +137,6 @@ class EnhancedPlayerManager private constructor() {
     private var player: ExoPlayer? = null
     private var trackSelector: DefaultTrackSelector? = null
     private var bandwidthMeter: DefaultBandwidthMeter? = null
-    private var videoEqualizer: EqualizerAudioProcessor? = null
-    private var eqObserver: Job? = null
     private var audioEffects: AudioEffectsEntryPoint? = null
     private var announcedAudioSession = 0
 
@@ -690,19 +687,7 @@ class EnhancedPlayerManager private constructor() {
                 .fromApplication(context.applicationContext, AudioEffectsEntryPoint::class.java)
                 .also { audioEffects = it }
         val loadControl = playerFactory.createLoadControl(context)
-        // Fresh processor per player instance — a sink must never share one with a live player.
-        val equalizer =
-            EqualizerAudioProcessor().also {
-                it.setSpec(effects.equalizerRepository().processingSpec.value)
-            }
-        videoEqualizer = equalizer
-        if (eqObserver == null) {
-            eqObserver =
-                scope.launch {
-                    effects.equalizerRepository().processingSpec.collect { spec -> videoEqualizer?.setSpec(spec) }
-                }
-        }
-        val renderersFactory = playerFactory.createRenderersFactory(context, arrayOf(equalizer), subtitleDelay)
+        val renderersFactory = playerFactory.createRenderersFactory(context, emptyArray(), subtitleDelay)
 
         player =
             playerFactory.createPlayer(

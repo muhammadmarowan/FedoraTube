@@ -39,7 +39,7 @@ internal fun visibleChips(
     hasMixSeeds: Boolean,
     hasWatched: Boolean,
     selected: String,
-): List<HomeChip> = listOf(HomeChip.All, HomeChip.Subscriptions, HomeChip.Music)
+): List<HomeChip> = listOf(HomeChip.All, HomeChip.Subscriptions)
 
 private val CategorySearchVariants =
     mapOf(

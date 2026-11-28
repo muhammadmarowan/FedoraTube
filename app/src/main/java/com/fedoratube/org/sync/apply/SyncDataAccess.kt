@@ -2,8 +2,6 @@ package com.fedoratube.org.sync.apply
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
-import com.fedoratube.org.data.audio.eq.EqStateJson
-import com.fedoratube.org.data.audio.eq.EqualizerRepository
 import com.fedoratube.org.data.local.LikedVideosRepository
 import com.fedoratube.org.data.local.PlayerPreferences
 import com.fedoratube.org.data.local.SubscriptionRepository
@@ -13,7 +11,6 @@ import com.fedoratube.org.data.local.dao.VideoDao
 import com.fedoratube.org.data.local.dao.WatchHistoryDao
 import com.fedoratube.org.data.local.entity.NoteEntity
 import com.fedoratube.org.data.local.readHistory
-import com.fedoratube.org.data.localmedia.LocalMediaIds
 import com.fedoratube.org.sync.canonical.CanonicalLike
 import com.fedoratube.org.sync.canonical.CanonicalNote
 import com.fedoratube.org.sync.canonical.CanonicalPlaylist
@@ -50,7 +47,6 @@ class SyncDataAccess
         private val subscriptionGroupDao: SubscriptionGroupDao,
         private val noteDao: com.fedoratube.org.data.local.dao.NoteDao,
         private val subscriptions: SubscriptionRepository,
-        private val equalizer: EqualizerRepository,
     ) {
         private val likedVideos: LikedVideosRepository by lazy { LikedVideosRepository.getInstance(context) }
         private val playerPrefs: PlayerPreferences by lazy { PlayerPreferences(context) }
@@ -74,7 +70,7 @@ class SyncDataAccess
             likedVideos
                 .getAllLikedVideos()
                 .first()
-                .filterNot { LocalMediaIds.isLocal(it.videoId) }
+                .filterNot { it.videoId.startsWith("local_") }
                 .map { LikesMapper.likedToCanonical(it, node) }
 
         suspend fun writeLikes(merged: List<CanonicalLike>) {
@@ -91,14 +87,12 @@ class SyncDataAccess
 
         suspend fun readSettings(hlc: String): List<CanonicalSetting> {
             val settings = playerPrefs.getExportData()
-            val withEqualizer = settings.copy(strings = settings.strings + (EqStateJson.KEY to equalizer.exportJson()))
-            return SettingsMapper.exportToCanonical(withEqualizer, hlc)
+            return SettingsMapper.exportToCanonical(settings, hlc)
         }
 
         suspend fun writeSettings(merged: List<CanonicalSetting>) {
             val settings = SettingsMapper.applyToBackup(merged)
-            settings.strings[EqStateJson.KEY]?.let { equalizer.importJson(it) }
-            playerPrefs.restoreData(settings.copy(strings = settings.strings - EqStateJson.KEY))
+            playerPrefs.restoreData(settings)
         }
 
         // --- subscribed channels ---

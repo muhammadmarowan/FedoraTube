@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.min
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.fedoratube.org.R
 import com.fedoratube.org.data.local.MusicPlayerBackgroundStyle
-import com.fedoratube.org.data.localmedia.LocalMediaIds
 import com.fedoratube.org.data.music.model.MusicTrack
 import com.fedoratube.org.player.EnhancedMusicPlayerManager
 import com.fedoratube.org.player.SleepTimerManager
@@ -57,9 +56,6 @@ import com.fedoratube.org.ui.components.musicplayer.common.PlayerBackdropColors
 import com.fedoratube.org.ui.components.musicplayer.common.SkipDirection
 import com.fedoratube.org.ui.components.musicplayer.controls.PlayerPlaybackControls
 import com.fedoratube.org.ui.components.musicplayer.controls.PlayerProgressSlider
-import com.fedoratube.org.ui.components.musicplayer.lyrics.DEFAULT_LYRICS_TEXT_SIZE
-import com.fedoratube.org.ui.components.musicplayer.lyrics.LARGE_LYRICS_TEXT_SIZE
-import com.fedoratube.org.ui.components.musicplayer.lyrics.lyricsBackdrop
 import com.fedoratube.org.ui.components.musicplayer.queue.QueueActions
 import com.fedoratube.org.ui.components.musicplayer.queue.QueueList
 import com.fedoratube.org.ui.components.musicplayer.queue.QueuePullUpSheet
@@ -242,7 +238,7 @@ internal fun FullMusicPlayerContent(
         animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
         label = "artwork_flip",
     )
-    val cardLyricsBackdrop = remember(palette.base) { lyricsBackdrop(palette.base) }
+    val cardLyricsBackdrop = palette.base
 
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize(),
@@ -388,7 +384,7 @@ internal fun FullMusicPlayerContent(
                                     ?.let(navigator::openArtist)
                             },
                             animateTitle = isPlayerSheetExpanded,
-                            showLibraryActions = !LocalMediaIds.isLocal(uiState.currentTrack?.videoId),
+                            showLibraryActions = uiState.currentTrack?.videoId?.startsWith("local_") != true,
                             isLiked = uiState.isLiked,
                             isDownloaded = uiState.downloadedTrackIds.contains(uiState.currentTrack?.videoId),
                             onLikeClick = { viewModel.toggleLike() },
@@ -475,7 +471,7 @@ internal fun FullMusicPlayerContent(
             }
 
             MusicPlayerLayout.WIDE -> {
-                val paneLyricsBackdrop = remember(palette.base) { lyricsBackdrop(palette.base) }
+                val paneLyricsBackdrop = palette.base
                 WidePlayerLayout(slots, panes, immersive = immersiveBackground) { modifier ->
                     PlayerSidePane(
                         tab = sidePaneTab,
@@ -546,14 +542,7 @@ internal fun FullMusicPlayerContent(
             fallbackArtist = track.artist,
             artworkUrl = thumbnailUrl,
             positionState = positionState,
-            baseTextSize =
-                if (layout == MusicPlayerLayout.WIDE ||
-                    layout == MusicPlayerLayout.PORTRAIT_LARGE
-                ) {
-                    LARGE_LYRICS_TEXT_SIZE
-                } else {
-                    DEFAULT_LYRICS_TEXT_SIZE
-                },
+            baseTextSize = 22f,
             onDismiss = { showLyricsSheet = false },
         )
 

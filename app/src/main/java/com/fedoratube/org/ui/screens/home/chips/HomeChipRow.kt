@@ -234,7 +234,6 @@ private fun HomeChip.label(): String =
     when (this) {
         HomeChip.All -> stringResource(R.string.home_chip_all)
         HomeChip.Subscriptions -> "Subs"
-        HomeChip.Music -> "Music"
         is HomeChip.Interest -> interest.category?.let(::themeLabel)?.let { stringResource(it) } ?: interest.label
         HomeChip.NewToYou -> stringResource(R.string.home_chip_new_to_you)
         HomeChip.RecentlyUploaded -> stringResource(R.string.home_chip_recently_uploaded)

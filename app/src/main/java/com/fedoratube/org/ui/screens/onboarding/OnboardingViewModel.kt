@@ -5,10 +5,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import com.fedoratube.org.data.backup.BackupCoordinator
-import com.fedoratube.org.data.backup.BackupOperation
-import com.fedoratube.org.data.backup.ImportKind
-import com.fedoratube.org.data.backup.ImportSource
 import com.fedoratube.org.data.local.ChannelSubscription
 import com.fedoratube.org.data.local.PlayerPreferences
 import com.fedoratube.org.data.local.SubscriptionRepository
@@ -50,7 +46,6 @@ class OnboardingViewModel
     constructor(
         private val savedState: SavedStateHandle,
         private val subscriptions: SubscriptionRepository,
-        private val backup: BackupCoordinator,
         private val channelSearch: ChannelSearch,
         private val completer: OnboardingCompleter,
         private val preferences: PlayerPreferences,
@@ -59,8 +54,6 @@ class OnboardingViewModel
     ) : ViewModel() {
         private val _state = MutableStateFlow(restore())
         val state: StateFlow<OnboardingUiState> = _state.asStateFlow()
-
-        val importOperation: StateFlow<BackupOperation> = backup.operation
 
         /** Picks are saved as they are made, the same as in Settings, so nothing waits for Done. */
         val artists = FavouriteArtistPicker(viewModelScope, favouriteArtists, artistCatalog)
@@ -81,7 +74,6 @@ class OnboardingViewModel
 
         private var searchJob: Job? = null
         private var completion: Job? = null
-        private var pendingSource: ImportSource? = null
 
         /** The battery-exemption dialog is opened once per onboarding: stepping back and
          *  returning to the alerts page must not nag with it again. */
@@ -89,17 +81,6 @@ class OnboardingViewModel
 
         init {
             if (_state.value.query.isNotBlank()) search(_state.value.query)
-            viewModelScope.launch {
-                backup.operation.collect { operation ->
-                    val source = pendingSource
-                    if (operation is BackupOperation.Succeeded && source != null) {
-                        pendingSource = null
-                        edit { it.copy(importedSources = it.importedSources + source) }
-                    } else if (operation is BackupOperation.Failed) {
-                        pendingSource = null
-                    }
-                }
-            }
         }
 
         fun next() {
@@ -181,16 +162,6 @@ class OnboardingViewModel
             viewModelScope.launch { preferences.setFocusModeEnabled(enabled) }
         }
 
-        fun startImport(
-            kind: ImportKind,
-            uris: List<Uri>,
-        ) {
-            pendingSource = ImportSource.entries.firstOrNull { kind in it.kinds }
-            if (!kind.start(backup, uris)) pendingSource = null
-        }
-
-        fun dismissImport() = backup.dismiss()
-
         /** Seeds the engine once; a second tap while it runs does nothing. */
         fun complete() {
             if (completion != null) return
@@ -209,7 +180,7 @@ class OnboardingViewModel
             savedState[KEY_SUB_IDS] = ArrayList(state.subscribed.map { it.id })
             savedState[KEY_SUB_NAMES] = ArrayList(state.subscribed.map { it.name })
             savedState[KEY_SUB_THUMBS] = ArrayList(state.subscribed.map { it.thumbnailUrl })
-            savedState[KEY_IMPORTED] = ArrayList(state.importedSources.map { it.name })
+            savedState[KEY_IMPORTED] = ArrayList(state.importedSources)
             savedState[KEY_NOTIFYING] = ArrayList(state.notifying)
         }
 
@@ -239,7 +210,6 @@ class OnboardingViewModel
                     savedState
                         .get<ArrayList<String>>(KEY_IMPORTED)
                         .orEmpty()
-                        .mapNotNull { name -> ImportSource.entries.firstOrNull { it.name == name } }
                         .toSet(),
             )
         }

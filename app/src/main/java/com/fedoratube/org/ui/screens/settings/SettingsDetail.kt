@@ -3,7 +3,6 @@ package com.fedoratube.org.ui.screens.settings
 import androidx.compose.runtime.Composable
 import com.fedoratube.org.ui.components.settings.SettingsDestination
 import com.fedoratube.org.ui.components.settings.SettingsTarget
-import com.fedoratube.org.ui.screens.equalizer.EqualizerScreen
 import com.fedoratube.org.ui.screens.settings.about.AboutScreen
 import com.fedoratube.org.ui.screens.settings.appearance.AppearanceScreen
 import com.fedoratube.org.ui.screens.settings.appearance.DateTimeScreen
@@ -13,21 +12,19 @@ import com.fedoratube.org.ui.screens.settings.appearance.player.PlayerAppearance
 import com.fedoratube.org.ui.screens.settings.appearance.theme.CustomThemeEditorScreen
 import com.fedoratube.org.ui.screens.settings.appearance.theme.CustomThemesScreen
 import com.fedoratube.org.ui.screens.settings.appearance.theme.ThemeScreen
-import com.fedoratube.org.ui.screens.settings.backup.BackupScreen
 import com.fedoratube.org.ui.screens.settings.content.ContentSettingsScreen
 import com.fedoratube.org.ui.screens.settings.content.LibrarySettingsScreen
 import com.fedoratube.org.ui.screens.settings.diagnostics.DiagnosticsScreen
 import com.fedoratube.org.ui.screens.settings.downloads.DownloadSettingsScreen
 import com.fedoratube.org.ui.screens.settings.history.HistorySettingsScreen
 import com.fedoratube.org.ui.screens.settings.integrations.IntegrationsScreen
-import com.fedoratube.org.ui.screens.settings.localmedia.LocalMediaSettingsScreen
 import com.fedoratube.org.ui.screens.settings.network.NetworkSettingsScreen
 import com.fedoratube.org.ui.screens.settings.notifications.NotificationSettingsScreen
 import com.fedoratube.org.ui.screens.settings.playback.BufferSettingsScreen
 import com.fedoratube.org.ui.screens.settings.playback.PlaybackSettingsScreen
 import com.fedoratube.org.ui.screens.settings.quality.QualitySettingsScreen
 import com.fedoratube.org.ui.screens.settings.region.LanguageRegionScreen
-import com.fedoratube.org.ui.screens.settings.scrobbling.ScrobblingScreen
+
 import com.fedoratube.org.ui.screens.settings.taste.DiscoverChannelsScreen
 import com.fedoratube.org.ui.screens.settings.taste.FavouriteArtistsScreen
 import com.fedoratube.org.ui.screens.settings.taste.HiddenContentScreen
@@ -45,7 +42,7 @@ internal fun SettingsDetail(
     target: SettingsTarget,
     onBack: (() -> Unit)?,
     onNavigate: (SettingsTarget) -> Unit,
-    onOpenRecap: () -> Unit,
+    onOpenRecap: () -> Unit = {},
     onOpenUpdate: () -> Unit = {},
 ) {
     when (target.destination) {
@@ -134,7 +131,7 @@ internal fun SettingsDetail(
         }
 
         SettingsDestination.EQUALIZER -> {
-            EqualizerScreen(onBack = onBack, inSettings = true)
+            // Equalizer removed
         }
 
         SettingsDestination.QUALITY -> {
@@ -150,11 +147,11 @@ internal fun SettingsDetail(
         }
 
         SettingsDestination.SCROBBLING -> {
-            ScrobblingScreen(onBack = onBack, highlight = target.highlight)
+            // Scrobbling removed
         }
 
         SettingsDestination.BACKUP -> {
-            BackupScreen(onBack = onBack, highlight = target.highlight, tab = target.tab)
+            // Backup removed
         }
 
         SettingsDestination.SYNC -> {
@@ -170,7 +167,7 @@ internal fun SettingsDetail(
         }
 
         SettingsDestination.LOCAL_MEDIA -> {
-            LocalMediaSettingsScreen(onBack = onBack, highlight = target.highlight)
+            // Local media removed
         }
 
         SettingsDestination.NOTIFICATIONS -> {

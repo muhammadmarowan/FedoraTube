@@ -4,7 +4,6 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import com.fedoratube.org.data.backup.BackupCoordinator
 import com.fedoratube.org.data.engagement.FeedInvalidationBus
 import com.fedoratube.org.data.innertube.SubscriptionRefreshStage
 import com.fedoratube.org.data.local.ChannelSubscription
@@ -62,7 +61,6 @@ class SubscriptionsViewModel
         private val subscriptionGroupDao: SubscriptionGroupDao,
         private val subscriptionWatchedVideos: SubscriptionWatchedVideos,
         private val neuroEngine: FlowNeuroEngine,
-        private val backupCoordinator: BackupCoordinator,
     ) : ViewModel() {
         companion object {
             private const val TAG = "SubsViewModel"
@@ -479,14 +477,6 @@ class SubscriptionsViewModel
             viewModelScope.launch(PerformanceDispatcher.diskIO) { subscriptionGroupDao.moveGroup(fromIndex, toIndex) }
         }
 
-        private val _importMessages = EventChannel<String>(EventChannel.BUFFERED)
-        val importMessages = _importMessages.receiveAsFlow()
-
-        fun importNewPipeBackup(uri: android.net.Uri) {
-            viewModelScope.launch {
-                backupCoordinator.importNewPipeForResult(uri).takeIf { it.isNotEmpty() }?.let { _importMessages.send(it) }
-            }
-        }
 
         fun selectChannel(channelId: String?) {
             val newChannelId = if (_uiState.value.selectedChannelId == channelId) null else channelId

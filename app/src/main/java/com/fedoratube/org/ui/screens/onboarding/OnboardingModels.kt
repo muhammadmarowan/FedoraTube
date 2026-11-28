@@ -3,7 +3,6 @@ package com.fedoratube.org.ui.screens.onboarding
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.fedoratube.org.R
-import com.fedoratube.org.data.backup.ImportSource
 import com.fedoratube.org.data.model.Channel
 
 internal const val MIN_TOPICS = 3
@@ -38,7 +37,7 @@ data class OnboardingUiState(
     val searching: Boolean = false,
     val subscribed: List<Channel> = emptyList(),
     val notifying: Set<String> = emptySet(),
-    val importedSources: Set<ImportSource> = emptySet(),
+    val importedSources: Set<String> = emptySet(),
     val completed: Boolean = false,
 ) {
     val topicsLeft: Int get() = (MIN_TOPICS - topics.size).coerceAtLeast(0)

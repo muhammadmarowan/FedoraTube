@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fedoratube.org.R
-import com.fedoratube.org.data.backup.BackupOperation
 import com.fedoratube.org.ui.components.settings.SettingsDestination
 import com.fedoratube.org.ui.components.settings.SettingsPage
 import com.fedoratube.org.ui.components.settings.SettingsTarget
@@ -42,31 +41,17 @@ internal fun TasteScreen(
     onBack: (() -> Unit)?,
     highlight: String?,
     onNavigate: (SettingsTarget) -> Unit,
-    onOpenRecap: () -> Unit,
+    onOpenRecap: () -> Unit = {},
     viewModel: TasteViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val deepFlow by viewModel.deepFlow.collectAsStateWithLifecycle()
-    val operation by viewModel.operation.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     var confirmReset by rememberSaveable { mutableStateOf<ResetKind?>(null) }
     val resetDone = stringResource(R.string.taste_reset_done)
     val busy = stringResource(R.string.backup_busy)
     var notice by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(operation) {
-        val message =
-            when (val current = operation) {
-                is BackupOperation.Succeeded -> current.message
-                is BackupOperation.Failed -> current.message
-                else -> return@LaunchedEffect
-            }
-        viewModel.dismissOperation()
-        viewModel.reload()
-        // Dismissing changes this effect's key, which would cancel a snackbar shown from here.
-        scope.launch { snackbarHostState.showSnackbar(message) }
-    }
     LaunchedEffect(notice) {
         notice?.let {
             snackbarHostState.showSnackbar(it)

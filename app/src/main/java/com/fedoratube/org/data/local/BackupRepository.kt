@@ -13,11 +13,6 @@ import com.google.gson.stream.JsonReader
 import dagger.hilt.android.EntryPointAccessors
 import com.fedoratube.org.BuildConfig
 import com.fedoratube.org.R
-import com.fedoratube.org.data.audio.eq.EqStateJson
-import com.fedoratube.org.data.backup.NewPipeChannelRef
-import com.fedoratube.org.data.backup.NewPipeSubscriptionCodec
-import com.fedoratube.org.data.backup.NewPipeSubscriptionEntry
-import com.fedoratube.org.data.backup.NewPipeSubscriptionExport
 import com.fedoratube.org.data.local.entity.NoteEntity
 import com.fedoratube.org.data.local.entity.PlaylistEntity
 import com.fedoratube.org.data.local.entity.PlaylistVideoCrossRef
@@ -27,7 +22,6 @@ import com.fedoratube.org.data.model.Video
 import com.fedoratube.org.data.recommendation.FlowNeuroEngine
 import com.fedoratube.org.innertube.YouTube
 import com.fedoratube.org.platform.AppIconEntryPoint
-import com.fedoratube.org.player.audio.AudioEffectsEntryPoint
 import com.fedoratube.org.util.AppIcons
 import com.fedoratube.org.utils.ThumbnailUrlResolver
 import kotlinx.coroutines.Dispatchers
@@ -147,11 +141,6 @@ class BackupRepository(
     private val context: Context,
 ) {
     private val playerPreferences = PlayerPreferences(context)
-    private val equalizer by lazy {
-        EntryPointAccessors
-            .fromApplication(context.applicationContext, AudioEffectsEntryPoint::class.java)
-            .equalizerRepository()
-    }
     private val appIconController by lazy {
         EntryPointAccessors
             .fromApplication(context.applicationContext, AppIconEntryPoint::class.java)
@@ -206,17 +195,15 @@ class BackupRepository(
         val searchSettings = searchHistoryRepo.getSettingsBackup()
         val fontSettings = appFontPreferences.getSettingsBackup()
         val activeIconSuffix = detectActiveIconSuffix()
-        val equalizerSettings = mapOf(EqStateJson.KEY to equalizer.exportJson())
         val exportedStrings =
             if (activeIconSuffix != null) {
                 playerSettings.strings +
                     mapOf("app_icon_suffix" to activeIconSuffix) +
                     localSettings.strings +
                     searchSettings.strings +
-                    fontSettings.strings +
-                    equalizerSettings
+                    fontSettings.strings
             } else {
-                playerSettings.strings + localSettings.strings + searchSettings.strings + fontSettings.strings + equalizerSettings
+                playerSettings.strings + localSettings.strings + searchSettings.strings + fontSettings.strings
             }
         return SettingsBackup(
             strings = exportedStrings,
@@ -373,27 +360,6 @@ class BackupRepository(
             }
         }
 
-    suspend fun exportSubscriptionsAsNewPipe(uri: Uri): Result<NewPipeSubscriptionExport> =
-        withContext(Dispatchers.IO) {
-            try {
-                val export =
-                    NewPipeSubscriptionCodec.encode(
-                        subscriptionRepo.getAllSubscriptions().first(),
-                        appVersion = BuildConfig.VERSION_NAME,
-                        appVersionInt = BuildConfig.VERSION_CODE,
-                    )
-                context.contentResolver.openOutputStream(uri, "wt")?.use { outputStream ->
-                    OutputStreamWriter(outputStream, Charsets.UTF_8).use { writer ->
-                        writer.write(export.json)
-                    }
-                } ?: return@withContext Result.failure(Exception("Could not open output stream"))
-
-                Result.success(export)
-            } catch (e: Exception) {
-                Result.failure(e)
-            }
-        }
-
     suspend fun exportWatchHistory(uri: Uri): Result<Unit> =
         withContext(Dispatchers.IO) {
             try {
@@ -435,77 +401,6 @@ class BackupRepository(
                 Result.failure(e)
             }
         }
-
-    suspend fun importNewPipe(
-        uri: Uri,
-        onProgress: ((current: Int, total: Int) -> Unit)? = null,
-    ): Result<Int> =
-        withContext(Dispatchers.IO) {
-            try {
-                val json =
-                    context.contentResolver.openInputStream(uri)?.use { it.bufferedReader().readText() }
-                        ?: return@withContext Result.failure(Exception("Could not read file"))
-                val entries =
-                    NewPipeSubscriptionCodec.decode(json).getOrElse {
-                        return@withContext Result.failure(Exception("invalid_format", it))
-                    }
-
-                val semaphore = Semaphore(5)
-                val completedCount = AtomicInteger(0)
-                onProgress?.invoke(0, entries.size)
-                val resolved = mutableListOf<ChannelSubscription>()
-                supervisorScope {
-                    entries.chunked(25).forEach { batch ->
-                        resolved +=
-                            batch
-                                .map { entry ->
-                                    async(Dispatchers.IO) {
-                                        semaphore.withPermit {
-                                            resolveNewPipeEntry(entry).also {
-                                                onProgress?.invoke(completedCount.incrementAndGet(), entries.size)
-                                            }
-                                        }
-                                    }
-                                }.awaitAll()
-                                .filterNotNull()
-                    }
-                }
-                val subscriptions = resolved.distinctBy { it.channelId }
-                subscriptionRepo.subscribeAll(subscriptions)
-
-                // V9.2: Seed recommendation engine from imported subscriptions
-                val channelNames = subscriptions.map { it.channelName }.filter { it.isNotEmpty() }
-                if (channelNames.isNotEmpty()) {
-                    try {
-                        FlowNeuroEngine.bootstrapFromSubscriptions(context, channelNames)
-                    } catch (e: Exception) {
-                    }
-                }
-
-                Result.success(subscriptions.size)
-            } catch (e: Exception) {
-                Result.failure(e)
-            }
-        }
-
-    /**
-     * Browse only opens channel ids, so links are resolved first. A handle that does not resolve is
-     * kept as `@handle` so it still exports; a `/user/` or `/c/` link that does not is dropped.
-     */
-    private suspend fun resolveNewPipeEntry(entry: NewPipeSubscriptionEntry): ChannelSubscription? {
-        val channelId =
-            when (val ref = entry.ref) {
-                is NewPipeChannelRef.Id -> ref.channelId
-                is NewPipeChannelRef.Handle -> YouTube.resolveChannelId(ref.url).getOrElse { "@${ref.handle}" }
-                is NewPipeChannelRef.Legacy -> YouTube.resolveChannelId(ref.url).getOrNull() ?: return null
-            }
-        val header = if (channelId.startsWith("UC")) YouTube.channelLanding(channelId).getOrNull()?.header else null
-        return ChannelSubscription(
-            channelId = channelId,
-            channelName = entry.name.ifBlank { header?.title.orEmpty() }.ifBlank { channelId },
-            channelThumbnail = header?.avatarUrl.orEmpty(),
-        )
-    }
 
     suspend fun importYouTube(
         uri: Uri,
@@ -1928,9 +1823,7 @@ class BackupRepository(
                 )
             }
         }
-        backupData.settings?.let { backedUp ->
-            backedUp.strings[EqStateJson.KEY]?.let { equalizer.importJson(it) }
-            val settings = backedUp.copy(strings = backedUp.strings - EqStateJson.KEY)
+        backupData.settings?.let { settings ->
             playerPreferences.restoreData(settings)
             localDataManager.restoreData(settings)
             searchHistoryRepo.restoreSettings(settings)

@@ -2,6 +2,14 @@ package com.fedoratube.org.data.stats
 
 import kotlinx.serialization.Serializable
 
+/** The album a played track belongs to, as the local music graph knows it. */
+data class TrackAlbum(
+    val id: String,
+    val title: String,
+    val artist: String,
+    val imageUrl: String,
+)
+
 /** How a video was watched. Local files and music are never in this ledger. */
 enum class ViewFormat { LONG, SHORT, LIVE }
 

@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 fun SettingsHost(
     start: SettingsTarget?,
     onExit: () -> Unit,
-    onOpenRecap: () -> Unit,
+    onOpenRecap: () -> Unit = {},
     onOpenUpdate: () -> Unit,
 ) {
     val navigator = rememberListDetailPaneScaffoldNavigator<String>(scaffoldDirective = rememberFlowPaneScaffoldDirective())

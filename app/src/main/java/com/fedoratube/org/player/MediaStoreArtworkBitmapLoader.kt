@@ -17,7 +17,6 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.ListeningExecutorService
 import com.google.common.util.concurrent.MoreExecutors
-import com.fedoratube.org.data.localmedia.MediaStoreThumbnails
 import java.io.IOException
 import java.util.concurrent.Executors
 
@@ -35,31 +34,28 @@ internal class MediaStoreArtworkBitmapLoader(
     private val executor: ListeningExecutorService = MoreExecutors.listeningDecorator(Executors.newFixedThreadPool(4))
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> {
-        if (!MediaStoreThumbnails.isMediaStoreUri(uri)) {
-            return executor.submit<Bitmap> {
-                try {
-                    val request = ImageRequest.Builder(context)
-                        .data(uri.toString())
-                        .size(sizePx, sizePx)
-                        .scale(Scale.FIT)
-                        .precision(Precision.INEXACT)
-                        .allowHardware(false)
-                        .build()
-                    val result = kotlinx.coroutines.runBlocking {
-                        SingletonImageLoader.get(context).execute(request)
-                    }
-                    val bitmap = (result as? SuccessResult)?.image?.toBitmap()
-                    if (bitmap != null) return@submit bitmap
-                } catch (_: Exception) {}
-
-                try {
-                    delegate.loadBitmap(uri).get()
-                } catch (e: Exception) {
-                    throw IOException("No artwork for $uri", e)
+        return executor.submit<Bitmap> {
+            try {
+                val request = ImageRequest.Builder(context)
+                    .data(uri.toString())
+                    .size(sizePx, sizePx)
+                    .scale(Scale.FIT)
+                    .precision(Precision.INEXACT)
+                    .allowHardware(false)
+                    .build()
+                val result = kotlinx.coroutines.runBlocking {
+                    SingletonImageLoader.get(context).execute(request)
                 }
+                val bitmap = (result as? SuccessResult)?.image?.toBitmap()
+                if (bitmap != null) return@submit bitmap
+            } catch (_: Exception) {}
+
+            try {
+                delegate.loadBitmap(uri).get()
+            } catch (e: Exception) {
+                throw IOException("No artwork for $uri", e)
             }
         }
-        return executor.submit<Bitmap> { MediaStoreThumbnails.load(context, uri, sizePx) ?: throw IOException("No artwork for $uri") }
     }
 
     override fun loadBitmapFromMetadata(metadata: MediaMetadata): ListenableFuture<Bitmap>? {

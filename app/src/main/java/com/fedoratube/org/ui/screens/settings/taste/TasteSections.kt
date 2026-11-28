@@ -46,7 +46,7 @@ internal class TasteActions(
     val onOpenHidden: () -> Unit,
     val onOpenFavouriteArtists: () -> Unit,
     val onOpenDiscoverChannels: () -> Unit,
-    val onOpenRecap: () -> Unit,
+    val onOpenRecap: () -> Unit = {},
     val onExportVideo: () -> Unit,
     val onImportVideo: () -> Unit,
     val onResetVideo: () -> Unit,

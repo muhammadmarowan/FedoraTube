@@ -24,8 +24,6 @@ import androidx.compose.ui.unit.dp
 import com.fedoratube.org.R
 import com.fedoratube.org.player.EnhancedPlayerState
 import com.fedoratube.org.player.QualityOption
-import com.fedoratube.org.ui.components.equalizer.EqQuickPanel
-import com.fedoratube.org.ui.components.layout.navigation.LocalMediaNavigator
 import com.fedoratube.org.ui.components.shared.FlowCenteredPopupDialog
 import com.fedoratube.org.ui.components.shared.FlowSheetHeader
 import com.fedoratube.org.ui.components.videoplayer.subtitle.SubtitleCustomizer
@@ -83,7 +81,6 @@ fun SettingsMenuDialog(
             PlayerSettingsPage.Audio -> stringResource(R.string.audio_track)
             PlayerSettingsPage.Subtitles -> stringResource(R.string.filter_subtitles)
             PlayerSettingsPage.SubtitleStyle -> stringResource(R.string.subtitle_style)
-            PlayerSettingsPage.Equalizer -> stringResource(R.string.equalizer)
         }
     val backPage =
         when (currentPage) {
@@ -183,17 +180,6 @@ fun SettingsMenuDialog(
                     )
                 }
 
-                PlayerSettingsPage.Equalizer -> {
-                    val navigator = LocalMediaNavigator.current
-                    EqQuickPanel(
-                        onEdit = {
-                            onDismiss()
-                            navigator.openEqualizer()
-                        },
-                        modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
-                    )
-                }
-
                 PlayerSettingsPage.Subtitles -> {
                     PlayerSettingsSubtitlesPage(
                         availableSubtitles = playerState.availableSubtitles,
@@ -279,7 +265,6 @@ enum class PlayerSettingsPage {
     Audio,
     Subtitles,
     SubtitleStyle,
-    Equalizer,
 }
 
 private val SheetContentVerticalPadding = 12.dp

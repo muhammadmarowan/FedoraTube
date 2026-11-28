@@ -9,7 +9,6 @@ import androidx.media3.datasource.cache.SimpleCache
 import coil3.ImageLoader
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
-import com.fedoratube.org.data.lyrics.LyricsCacheManager
 import com.fedoratube.org.di.MusicCache
 import com.fedoratube.org.di.PlayerCache
 import com.fedoratube.org.innertube.YouTube
@@ -69,8 +68,7 @@ class MediaCacheRepository
                     artwork = safely { imageLoader.get().diskCache?.size ?: 0L },
                     other =
                         safely { okHttpClient.cache?.size() ?: 0L } +
-                            safely { youTube.cacheDirectory?.contentSize() ?: 0L } +
-                            LyricsCacheManager.cacheSizeBytes(context),
+                            safely { youTube.cacheDirectory?.contentSize() ?: 0L },
                 )
             }
 
@@ -99,7 +97,6 @@ class MediaCacheRepository
                     MediaCacheType.OTHER -> {
                         runCatching { okHttpClient.cache?.evictAll() }.onFailure { Log.w(TAG, "Could not clear the network cache", it) }
                         youTube.cacheDirectory?.listFiles()?.forEach { it.deleteRecursively() }
-                        LyricsCacheManager.clearAllCache(context)
                     }
                 }
             }

@@ -97,7 +97,6 @@ import com.fedoratube.org.ui.startup.splashTone
 import com.fedoratube.org.ui.startup.themeSettings
 import com.fedoratube.org.ui.theme.FlowFontFamily
 import com.fedoratube.org.ui.theme.FlowTheme
-import com.fedoratube.org.ui.tv.FlowTvApp
 import com.fedoratube.org.ui.utils.ProvideWindowSizeClass
 import com.fedoratube.org.utils.AppLanguageManager
 import com.fedoratube.org.utils.FlowCrashHandler
@@ -349,30 +348,21 @@ class MainActivity : ComponentActivity() {
                                 val openMusicLyricsRequest by links.musicLyricsRequest
                                 val pendingRoute by links.route
 
-                                if (appUiRoot == AppUiRoot.TV) {
-                                    SideEffect { splashController.contentReady = true }
-                                    FlowTvApp(
+                                ProvideChannelGroupLabels {
+                                    FlowApp(
+                                        currentTheme = theme.themeMode,
+                                        themeVariant = theme.themeVariant,
+                                        systemLightThemeMode = theme.systemLightThemeMode,
+                                        systemDarkThemeMode = theme.systemDarkThemeMode,
                                         deeplinkVideoId = deeplinkVideoId,
-                                        isShort = isDeeplinkShort,
+                                        isSharedLink = isDeeplinkShared,
+                                        openMusicPlayerRequest = openMusicPlayerRequest,
+                                        openMusicLyricsRequest = openMusicLyricsRequest,
                                         onDeeplinkConsumed = links::consumeVideo,
+                                        pendingRoute = pendingRoute,
+                                        onPendingRouteConsumed = links::consumeRoute,
+                                        onStartDestinationKnown = { splashController.contentReady = true },
                                     )
-                                } else {
-                                    ProvideChannelGroupLabels {
-                                        FlowApp(
-                                            currentTheme = theme.themeMode,
-                                            themeVariant = theme.themeVariant,
-                                            systemLightThemeMode = theme.systemLightThemeMode,
-                                            systemDarkThemeMode = theme.systemDarkThemeMode,
-                                            deeplinkVideoId = deeplinkVideoId,
-                                            isSharedLink = isDeeplinkShared,
-                                            openMusicPlayerRequest = openMusicPlayerRequest,
-                                            openMusicLyricsRequest = openMusicLyricsRequest,
-                                            onDeeplinkConsumed = links::consumeVideo,
-                                            pendingRoute = pendingRoute,
-                                            onPendingRouteConsumed = links::consumeRoute,
-                                            onStartDestinationKnown = { splashController.contentReady = true },
-                                        )
-                                    }
                                 }
 
                                 // YouTube-style Minimal Centered Emblem Splash Overlay

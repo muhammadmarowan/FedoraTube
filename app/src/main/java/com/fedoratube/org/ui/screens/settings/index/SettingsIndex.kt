@@ -10,7 +10,6 @@ internal object SettingsIndex {
             LanguageRegionIndex.all +
             QualityIndex.all +
             TopicsIndex.all +
-            BackupIndex.all +
             NotificationsIndex.all +
             HistoryIndex.all +
             WellbeingIndex.all

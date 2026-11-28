@@ -121,7 +121,6 @@ internal fun SettingsListScope.homeContent(
         page(SettingsDestination.QUALITY)
     }
     group(key = "home.data", header = R.string.settings_group_data) {
-        page(SettingsDestination.BACKUP)
         page(SettingsDestination.HISTORY)
         row("home.data.auto_clear_cache") { shape ->
             FlowNavRow(

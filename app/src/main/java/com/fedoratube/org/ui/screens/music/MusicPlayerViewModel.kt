@@ -12,10 +12,6 @@ import com.fedoratube.org.R
 import com.fedoratube.org.data.local.LikedVideosRepository
 import com.fedoratube.org.data.local.PlayerPreferences
 import com.fedoratube.org.data.local.ViewHistory
-import com.fedoratube.org.data.localmedia.LocalLyricsReader
-import com.fedoratube.org.data.localmedia.LocalMediaIds
-import com.fedoratube.org.data.lyrics.LyricsCandidate
-import com.fedoratube.org.data.lyrics.LyricsHelper
 import com.fedoratube.org.data.music.DownloadManager
 import com.fedoratube.org.data.music.PlaylistRepository
 import com.fedoratube.org.data.music.YouTubeMusicService
@@ -24,7 +20,6 @@ import com.fedoratube.org.data.music.model.MusicTrack
 import com.fedoratube.org.data.newmusic.InnertubeMusicService
 import com.fedoratube.org.data.recommendation.music.MusicBrainEngine
 import com.fedoratube.org.data.recommendation.music.onRepeatShelf
-import com.fedoratube.org.data.scrobble.Scrobbler
 import com.fedoratube.org.player.EnhancedMusicPlayerManager
 import com.fedoratube.org.utils.PerformanceDispatcher
 import kotlinx.coroutines.Job
@@ -49,8 +44,6 @@ class MusicPlayerViewModel
         private val likedVideosRepository: LikedVideosRepository,
         private val viewHistory: ViewHistory,
         private val musicBrain: MusicBrainEngine,
-        private val scrobbler: Scrobbler,
-        localLyrics: LocalLyricsReader,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(MusicPlayerUiState())
         val uiState: StateFlow<MusicPlayerUiState> = _uiState.asStateFlow()
@@ -63,7 +56,6 @@ class MusicPlayerViewModel
         private val _currentPositionMs = MutableStateFlow(0L)
         val currentPositionMs: StateFlow<Long> = _currentPositionMs.asStateFlow()
 
-        private val lyricsHelper = LyricsHelper(context)
         private val playerPreferences = PlayerPreferences(context)
 
         private var isInitialized = false
@@ -76,10 +68,7 @@ class MusicPlayerViewModel
                 context,
                 viewModelScope,
                 _uiState,
-                lyricsHelper,
                 playerPreferences,
-                localLyrics,
-                downloadManager::getDownloadedTrackPath,
             )
         private val trackActions =
             MusicPlayerTrackActions(
@@ -91,7 +80,6 @@ class MusicPlayerViewModel
                 downloadManager,
                 musicBrain,
                 playerPreferences,
-                scrobbler,
             )
 
         init {
@@ -282,7 +270,7 @@ class MusicPlayerViewModel
                 }
         }
 
-        private fun isLocalMediaId(id: String?): Boolean = LocalMediaIds.isLocal(id)
+        private fun isLocalMediaId(id: String?): Boolean = id?.startsWith("local_") == true
 
         private fun isLoadedInPlayer(videoId: String): Boolean {
             val player = EnhancedMusicPlayerManager.player ?: return false
@@ -304,8 +292,6 @@ class MusicPlayerViewModel
                 return
             }
             if (isLocalMediaId(track.videoId)) {
-                val localUris = (queue + track).mapNotNull { t -> LocalMediaIds.audioUri(t.videoId)?.let { t.videoId to it } }.toMap()
-                playLocalMusic(track, queue.filter { isLocalMediaId(it.videoId) }, localUris)
                 return
             }
             loadTrackJob?.cancel()
@@ -604,7 +590,7 @@ class MusicPlayerViewModel
 
         fun cancelLyricsBrowse() = lyrics.cancelBrowse()
 
-        fun applyLyricsCandidate(candidate: LyricsCandidate) = lyrics.applyCandidate(candidate)
+        fun applyLyricsCandidate(candidate: Any) = lyrics.applyCandidate(candidate)
 
         fun applyEditedLyrics(text: String) = lyrics.applyEdited(text)
 

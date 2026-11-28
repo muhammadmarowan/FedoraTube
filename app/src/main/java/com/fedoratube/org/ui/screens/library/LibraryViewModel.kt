@@ -12,8 +12,6 @@ import com.fedoratube.org.data.notes.Note
 import com.fedoratube.org.data.notes.NotesRepository
 import com.fedoratube.org.data.playlist.sortedFor
 import com.fedoratube.org.data.feed.ShortsContentFilter
-import com.fedoratube.org.data.stats.RecapPeriod
-import com.fedoratube.org.data.stats.RecapReadiness
 import com.fedoratube.org.data.video.VideoDownloadManager
 import com.fedoratube.org.ui.components.library.LIBRARY_SHELF_ITEM_LIMIT
 import com.fedoratube.org.ui.components.library.LibraryMediaItem
@@ -69,7 +67,6 @@ class LibraryViewModel
         private val musicDownloadManager: MusicDownloadManager,
         shortsContentFilter: ShortsContentFilter,
         playerPreferences: PlayerPreferences,
-        private val recapReadiness: RecapReadiness,
         private val notesRepository: NotesRepository,
     ) : ViewModel() {
         private val sharing = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000L)
@@ -79,22 +76,6 @@ class LibraryViewModel
             combine(playerPreferences.notesEnabled, notesRepository.observeCount()) { enabled, count -> count.takeIf { enabled } }
                 .distinctUntilChanged()
                 .stateIn(viewModelScope, sharing, null)
-
-        private val _recapReady = MutableStateFlow<RecapPeriod?>(null)
-
-        /** A month or year that just closed with a recap waiting; checked once each time Library is created. */
-        val recapReady: StateFlow<RecapPeriod?> = _recapReady.asStateFlow()
-
-        init {
-            viewModelScope.launch { _recapReady.value = runCatching { recapReadiness.readyPeriod() }.getOrNull() }
-        }
-
-        /** The waiting recap was opened or dismissed; it is not offered again. */
-        fun onRecapHandled() {
-            val period = _recapReady.value ?: return
-            _recapReady.value = null
-            viewModelScope.launch { recapReadiness.markShown(period) }
-        }
 
         private fun <T> Flow<T>.shared(): StateFlow<T?> {
             val upstream: Flow<T?> = this

@@ -192,11 +192,6 @@ internal fun DownloadSettingsScreen(
             switch(DownloadsIndex.subtitleFile, viewModel.subtitleFile, viewModel::setSubtitleFile)
         }
         group(key = "downloads.library", header = R.string.local_section_library) {
-            nav(
-                DestinationIndex.entry(SettingsDestination.LOCAL_MEDIA),
-                icon = Icons.Outlined.PermMedia,
-                onClick = { onNavigate(SettingsTarget(SettingsDestination.LOCAL_MEDIA)) },
-            )
             info(DownloadsIndex.retag, value = retagValue)
             nav(
                 DownloadsIndex.findEarlier,
