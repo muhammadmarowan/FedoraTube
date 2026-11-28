@@ -66,6 +66,16 @@ internal fun HomeFeedGrid(
             )
         }
 
+    // Stop feed player instantly as soon as scrolling starts
+    LaunchedEffect(gridState) {
+        androidx.compose.runtime.snapshotFlow { gridState.isScrollInProgress }
+            .collect { scrolling ->
+                if (scrolling) {
+                    FeedPlaybackManager.stop()
+                }
+            }
+    }
+
     val isScrollInProgress = gridState.isScrollInProgress
     LaunchedEffect(isScrollInProgress, isFeedPlaybackEnabled, rows) {
         if (!isFeedPlaybackEnabled) {
@@ -76,14 +86,39 @@ internal fun HomeFeedGrid(
         if (isScrollInProgress) {
             FeedPlaybackManager.stop()
         } else {
-            delay(900)
-            val visibleItems = gridState.layoutInfo.visibleItemsInfo
-            val firstVideoRow = visibleItems.firstOrNull { item ->
+            delay(800)
+            val layoutInfo = gridState.layoutInfo
+            val visibleItems = layoutInfo.visibleItemsInfo
+            val viewportTop = layoutInfo.viewportStartOffset
+            val viewportBottom = layoutInfo.viewportEndOffset
+            val viewportCenter = (viewportTop + viewportBottom) / 2
+
+            val candidateVideoRows = visibleItems.filter { item ->
                 item.index in rows.indices && rows[item.index] is HomeFeedRow.VideoCard
             }
-            if (firstVideoRow != null) {
-                val videoCard = rows[firstVideoRow.index] as HomeFeedRow.VideoCard
-                FeedPlaybackManager.play(videoCard.video, context)
+
+            val bestVideoRow = candidateVideoRows.maxByOrNull { item ->
+                val itemTop = item.offset.y
+                val itemBottom = itemTop + item.size.height
+                val visibleTop = maxOf(itemTop, viewportTop)
+                val visibleBottom = minOf(itemBottom, viewportBottom)
+                val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
+                val itemCenter = (itemTop + itemBottom) / 2
+                val distToCenter = kotlin.math.abs(itemCenter - viewportCenter)
+                visibleHeight - distToCenter * 0.4f
+            }
+
+            if (bestVideoRow != null) {
+                val itemTop = bestVideoRow.offset.y
+                val itemBottom = itemTop + bestVideoRow.size.height
+                val visibleTop = maxOf(itemTop, viewportTop)
+                val visibleBottom = minOf(itemBottom, viewportBottom)
+                val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
+
+                if (visibleHeight > 160 && visibleHeight >= bestVideoRow.size.height * 0.25f) {
+                    val videoCard = rows[bestVideoRow.index] as HomeFeedRow.VideoCard
+                    FeedPlaybackManager.play(videoCard.video, context)
+                }
             }
         }
     }
@@ -129,6 +164,7 @@ internal fun HomeFeedGrid(
                         useInternalPadding = false,
                         reason = channelMemoryReason.takeIf { uiState.origins[row.video.id]?.kind == HomeCardOrigin.Kind.CHANNEL_MEMORY },
                         whyShown = uiState.origins[row.video.id]?.label(),
+                        enableFeedPlayback = true,
                         modifier = Modifier.testTag("home_video_card"),
                     )
                 }

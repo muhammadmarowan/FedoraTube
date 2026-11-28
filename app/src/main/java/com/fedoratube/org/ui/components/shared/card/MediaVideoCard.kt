@@ -50,6 +50,7 @@ fun MediaVideoCard(
     thumbnailWidth: Dp = VideoCardDefaults.RowThumbnailWidth,
     reason: String? = null,
     whyShown: String? = null,
+    enableFeedPlayback: Boolean = false,
 ) {
     when (layout) {
         VideoCardLayout.Stacked -> {
@@ -61,6 +62,7 @@ fun MediaVideoCard(
                 reason = reason,
                 whyShown = whyShown,
                 modifier = modifier,
+                enableFeedPlayback = enableFeedPlayback,
             )
         }
 

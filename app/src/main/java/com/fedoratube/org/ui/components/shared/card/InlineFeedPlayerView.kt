@@ -3,40 +3,60 @@ package com.fedoratube.org.ui.components.shared.card
 import android.view.ViewGroup
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.fedoratube.org.player.feed.FeedPlaybackManager
+import kotlin.math.roundToInt
+
+private fun formatTime(ms: Long): String {
+    val totalSeconds = (ms / 1000).coerceAtLeast(0)
+    val minutes = totalSeconds / 60
+    val seconds = totalSeconds % 60
+    return "%02d:%02d".format(minutes, seconds)
+}
 
 /**
- * Inline video player overlay for home feed cards (YouTube style).
+ * Inline video player overlay for home feed cards (YouTube style) with interactive timeline scrubber.
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -49,9 +69,15 @@ internal fun InlineFeedPlayerView(
     val currentPositionMs by FeedPlaybackManager.currentPositionMs.collectAsState()
     val durationMs by FeedPlaybackManager.durationMs.collectAsState()
 
-    val progress = if (durationMs > 0) {
+    var isScrubbing by remember { mutableStateOf(false) }
+    var scrubFraction by remember { mutableFloatStateOf(0f) }
+
+    val naturalFraction = if (durationMs > 0) {
         (currentPositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
     } else 0f
+
+    val effectiveFraction = if (isScrubbing) scrubFraction else naturalFraction
+    val scrubPositionMs = (effectiveFraction * durationMs).toLong()
 
     Box(modifier = modifier.fillMaxSize()) {
         AndroidView(
@@ -75,58 +101,132 @@ internal fun InlineFeedPlayerView(
             modifier = Modifier.fillMaxSize(),
         )
 
-        // Top right controls: Mute button and +10s Forward button
-        Column(
+        // Top right controls: Mute button only (forward +10s button removed as timeline scrubber is present)
+        IconButton(
+            onClick = { FeedPlaybackManager.toggleMute() },
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(8.dp)
+                .size(34.dp),
+            colors = IconButtonDefaults.iconButtonColors(
+                containerColor = Color.Black.copy(alpha = 0.65f),
+                contentColor = Color.White,
+            ),
         ) {
-            // Mute toggle button
-            IconButton(
-                onClick = { FeedPlaybackManager.toggleMute() },
-                modifier = Modifier.size(34.dp),
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = Color.Black.copy(alpha = 0.65f),
-                    contentColor = Color.White,
-                ),
-            ) {
-                Icon(
-                    imageVector = if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                    contentDescription = if (isMuted) "Unmute" else "Mute",
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-
-            // +10s forward button
-            IconButton(
-                onClick = { FeedPlaybackManager.seekForward10s() },
-                modifier = Modifier.size(34.dp),
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = Color.Black.copy(alpha = 0.65f),
-                    contentColor = Color.White,
-                ),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Forward10,
-                    contentDescription = "Forward 10 seconds",
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            Icon(
+                imageVector = if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                contentDescription = if (isMuted) "Unmute" else "Mute",
+                modifier = Modifier.size(18.dp),
+            )
         }
 
-        // Bottom slim progress line
-        if (progress > 0f) {
-            LinearProgressIndicator(
-                progress = { progress },
+        // Bottom interactive timeline / scrubber
+        if (durationMs > 0) {
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(2.5.dp)
-                    .align(Alignment.BottomCenter),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = Color.White.copy(alpha = 0.25f),
-            )
+                    .align(Alignment.BottomCenter)
+                    .height(28.dp)
+                    .pointerInput(durationMs) {
+                        detectTapGestures { offset ->
+                            if (size.width > 0 && durationMs > 0) {
+                                val frac = (offset.x / size.width).coerceIn(0f, 1f)
+                                val target = (frac * durationMs).toLong()
+                                FeedPlaybackManager.seekTo(target)
+                            }
+                        }
+                    }
+                    .pointerInput(durationMs) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { offset ->
+                                isScrubbing = true
+                                if (size.width > 0) {
+                                    scrubFraction = (offset.x / size.width).coerceIn(0f, 1f)
+                                }
+                            },
+                            onDragEnd = {
+                                if (durationMs > 0) {
+                                    val target = (scrubFraction * durationMs).toLong()
+                                    FeedPlaybackManager.seekTo(target)
+                                }
+                                isScrubbing = false
+                            },
+                            onDragCancel = {
+                                isScrubbing = false
+                            },
+                            onHorizontalDrag = { change, _ ->
+                                change.consume()
+                                if (size.width > 0) {
+                                    scrubFraction = (change.position.x / size.width).coerceIn(0f, 1f)
+                                }
+                            },
+                        )
+                    },
+                contentAlignment = Alignment.BottomStart,
+            ) {
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val trackWidthPx = constraints.maxWidth.toFloat()
+                val trackHeight = if (isScrubbing) 5.dp else 2.5.dp
+                val primaryColor = MaterialTheme.colorScheme.primary
+
+                // Floating timestamp badge while scrubbing: "01:23 / 05:40"
+                if (isScrubbing) {
+                    val bubbleOffsetXPx = with(density) {
+                        (scrubFraction * trackWidthPx - 50.dp.toPx()).coerceIn(
+                            8.dp.toPx(),
+                            (trackWidthPx - 108.dp.toPx()).coerceAtLeast(8.dp.toPx()),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(bubbleOffsetXPx.roundToInt(), with(density) { -36.dp.roundToPx() }) }
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color.Black.copy(alpha = 0.85f))
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = "${formatTime(scrubPositionMs)} / ${formatTime(durationMs)}",
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+
+                // Background track
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(trackHeight)
+                        .background(Color.White.copy(alpha = 0.3f)),
+                )
+
+                // Played / Scrubbed track
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction = effectiveFraction.coerceIn(0f, 1f))
+                        .height(trackHeight)
+                        .background(primaryColor),
+                )
+
+                // Scrubber thumb circle while dragging
+                if (isScrubbing) {
+                    val thumbSize = 12.dp
+                    val thumbOffsetXPx = with(density) {
+                        (effectiveFraction * trackWidthPx - thumbSize.toPx() / 2f)
+                            .coerceIn(0f, trackWidthPx - thumbSize.toPx())
+                    }
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(thumbOffsetXPx.roundToInt(), 0) }
+                            .align(Alignment.BottomStart)
+                            .size(thumbSize)
+                            .shadow(2.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(Color.White),
+                    )
+                }
+            }
         }
     }
 }

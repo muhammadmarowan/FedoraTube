@@ -11,13 +11,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -150,105 +153,118 @@ fun ChannelScreen(
 
     var showCollapsedChannelTitle by remember(channelUrl) { mutableStateOf(false) }
     val collapsedChannelTitle = uiState.header?.title.orEmpty()
-    Box(
+    Column(
         modifier =
             modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background),
     ) {
-        when {
-            uiState.isLoading -> {
-                FlowLoadingIndicator()
-            }
+        Spacer(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsTopHeight(WindowInsets.statusBars)
+                .background(Color.Black),
+        )
 
-            uiState.error != null -> {
-                FlowErrorState(
-                    error = uiState.error ?: stringResource(R.string.failed_to_load_channel),
-                    onRetry = { viewModel.loadChannel(channelUrl) },
-                    modifier = Modifier.align(Alignment.Center),
-                )
-            }
-
-            uiState.header != null -> {
-                ChannelContent(
-                    uiState = uiState,
-                    tabStates = tabStates,
-                    onFilterSelected = viewModel::selectTabFilter,
-                    subscribedChannelIds = subscribedChannelIds,
-                    channelNote = null,
-                    onEditNote = null,
-                    onSubscribeChannel = viewModel::setChannelSubscription,
-                    onVideoClick = onVideoClick,
-                    onChannelClick = onChannelClick,
-                    onPlaylistClick = onPlaylistClick,
-                    onSubscribeClick = { viewModel.toggleSubscription() },
-                    onUnsubscribeClick = { viewModel.unsubscribe() },
-                    onNotificationChange = { viewModel.setNotificationState(it) },
-                    onManageGroups = { showGroupSheet = true },
-                    onTabSelected = { viewModel.selectTab(it) },
-                    initialScrollIndex = viewModel.listScrollIndex,
-                    initialScrollOffset = viewModel.listScrollOffset,
-                    onScrollChanged = { idx, off -> viewModel.saveScrollPosition(idx, off) },
-                    onCollapsedTitleVisibilityChange = { showCollapsedChannelTitle = it },
-                )
-            }
-        }
-
-        // When collapsed (scrolled past header) or in loading/error states, show the standard top bar
-        androidx.compose.animation.AnimatedVisibility(
-            visible = (showCollapsedChannelTitle && collapsedChannelTitle.isNotBlank()) || uiState.isLoading || uiState.error != null,
-            enter = androidx.compose.animation.fadeIn(),
-            exit = androidx.compose.animation.fadeOut(),
-            modifier = Modifier.align(Alignment.TopCenter),
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
         ) {
-            FlowTopBar(
-                title = {
-                    Text(
-                        text = collapsedChannelTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+            when {
+                uiState.isLoading -> {
+                    FlowLoadingIndicator()
+                }
+
+                uiState.error != null -> {
+                    FlowErrorState(
+                        error = uiState.error ?: stringResource(R.string.failed_to_load_channel),
+                        onRetry = { viewModel.loadChannel(channelUrl) },
+                        modifier = Modifier.align(Alignment.Center),
                     )
-                },
-                onBack = onBackClick,
-                actions = {},
-            )
-        }
+                }
 
-        // When at top viewing banner, overlay modern translucent back button
-        androidx.compose.animation.AnimatedVisibility(
-            visible = (!showCollapsedChannelTitle || collapsedChannelTitle.isBlank()) && uiState.header != null && !uiState.isLoading && uiState.error == null,
-            enter = androidx.compose.animation.fadeIn(),
-            exit = androidx.compose.animation.fadeOut(),
-            modifier = Modifier.align(Alignment.TopStart),
-        ) {
-            Surface(
-                onClick = onBackClick,
-                shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.45f),
-                contentColor = Color.White,
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
-                shadowElevation = 4.dp,
-                modifier =
-                    Modifier
-                        .padding(start = 12.dp, top = 8.dp)
-                        .size(38.dp),
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.btn_back),
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp),
+                uiState.header != null -> {
+                    ChannelContent(
+                        uiState = uiState,
+                        tabStates = tabStates,
+                        onFilterSelected = viewModel::selectTabFilter,
+                        subscribedChannelIds = subscribedChannelIds,
+                        channelNote = null,
+                        onEditNote = null,
+                        onSubscribeChannel = viewModel::setChannelSubscription,
+                        onVideoClick = onVideoClick,
+                        onChannelClick = onChannelClick,
+                        onPlaylistClick = onPlaylistClick,
+                        onSubscribeClick = { viewModel.toggleSubscription() },
+                        onUnsubscribeClick = { viewModel.unsubscribe() },
+                        onNotificationChange = { viewModel.setNotificationState(it) },
+                        onManageGroups = { showGroupSheet = true },
+                        onTabSelected = { viewModel.selectTab(it) },
+                        initialScrollIndex = viewModel.listScrollIndex,
+                        initialScrollOffset = viewModel.listScrollOffset,
+                        onScrollChanged = { idx, off -> viewModel.saveScrollPosition(idx, off) },
+                        onCollapsedTitleVisibilityChange = { showCollapsedChannelTitle = it },
                     )
                 }
             }
-        }
 
+            // When collapsed (scrolled past header) or in loading/error states, show the standard top bar
+            androidx.compose.animation.AnimatedVisibility(
+                visible = (showCollapsedChannelTitle && collapsedChannelTitle.isNotBlank()) || uiState.isLoading || uiState.error != null,
+                enter = androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.fadeOut(),
+                modifier = Modifier.align(Alignment.TopCenter),
+            ) {
+                FlowTopBar(
+                    title = {
+                        Text(
+                            text = collapsedChannelTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    onBack = onBackClick,
+                    actions = {},
+                    windowInsets = WindowInsets(0.dp),
+                )
+            }
+
+            // When at top viewing banner, overlay modern translucent back button
+            androidx.compose.animation.AnimatedVisibility(
+                visible = (!showCollapsedChannelTitle || collapsedChannelTitle.isBlank()) && uiState.header != null && !uiState.isLoading && uiState.error == null,
+                enter = androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.fadeOut(),
+                modifier = Modifier.align(Alignment.TopStart),
+            ) {
+                Surface(
+                    onClick = onBackClick,
+                    shape = CircleShape,
+                    color = Color.Black.copy(alpha = 0.45f),
+                    contentColor = Color.White,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
+                    shadowElevation = 4.dp,
+                    modifier =
+                        Modifier
+                            .padding(start = 12.dp, top = 8.dp)
+                            .size(38.dp),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.btn_back),
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
     }
 
     val channelId = uiState.header?.id.orEmpty()

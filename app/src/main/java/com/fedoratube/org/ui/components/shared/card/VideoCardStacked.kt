@@ -34,6 +34,7 @@ internal fun VideoCardStacked(
     reason: String?,
     whyShown: String?,
     modifier: Modifier = Modifier,
+    enableFeedPlayback: Boolean = false,
 ) {
     val state = rememberVideoCardState(video)
     val cardPreferences = LocalVideoCardPreferences.current
@@ -51,6 +52,7 @@ internal fun VideoCardStacked(
             isUpcoming = video.isUpcoming,
             shape = RectangleShape,
             modifier = Modifier.fillMaxWidth(),
+            enableFeedPlayback = enableFeedPlayback,
         )
 
         // Modern YouTube card details layout: 36 dp avatar, 12 dp margin, sleek 14.5 sp typography,

@@ -28,8 +28,8 @@ object FlowTopBarDefaults {
     @Composable
     internal fun colors(): TopAppBarColors =
         TopAppBarDefaults.topAppBarColors(
-            containerColor = Color(0xD90F0F12),
-            scrolledContainerColor = Color(0xD90F0F12),
+            containerColor = Color.Black,
+            scrolledContainerColor = Color.Black,
             titleContentColor = MaterialTheme.colorScheme.onBackground,
             navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,

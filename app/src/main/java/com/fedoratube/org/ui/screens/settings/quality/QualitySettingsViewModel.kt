@@ -17,6 +17,7 @@ class QualitySettingsViewModel
     ) : SettingsViewModel() {
         val videoWifi = preferences.defaultQualityWifi.asState(VideoQuality.Q_1080P)
         val videoMobile = preferences.defaultQualityCellular.asState(VideoQuality.Q_480P)
+        val feedPlaybackQuality = preferences.feedPlaybackQuality.asState(VideoQuality.Q_480P)
         val shortsWifi = preferences.shortsQualityWifi.asState(VideoQuality.Q_720P)
         val shortsMobile = preferences.shortsQualityCellular.asState(VideoQuality.Q_480P)
         val music = preferences.musicAudioQuality.asState(MusicAudioQuality.AUTO)
@@ -28,6 +29,8 @@ class QualitySettingsViewModel
         fun setVideoWifi(value: VideoQuality) = write { preferences.setDefaultQualityWifi(value) }
 
         fun setVideoMobile(value: VideoQuality) = write { preferences.setDefaultQualityCellular(value) }
+
+        fun setFeedPlaybackQuality(value: VideoQuality) = write { preferences.setFeedPlaybackQuality(value) }
 
         fun setShortsWifi(value: VideoQuality) = write { preferences.setShortsQualityWifi(value) }
 

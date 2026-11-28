@@ -28,6 +28,8 @@ internal object QualityIndex {
     val videoWifi = entry("video.wifi", R.string.settings_quality_wifi, SettingsTabs.QUALITY_VIDEO, R.string.settings_quality_tab_video)
     val videoMobile =
         entry("video.mobile", R.string.settings_quality_mobile, SettingsTabs.QUALITY_VIDEO, R.string.settings_quality_tab_video)
+    val feedPlayback =
+        entry("feed.playback", R.string.feed_playback_quality_title, SettingsTabs.QUALITY_VIDEO, R.string.settings_quality_tab_video)
     val codec =
         entry(
             "video.codec",
@@ -63,5 +65,5 @@ internal object QualityIndex {
         )
     val music = entry("music", R.string.music_quality_header, SettingsTabs.QUALITY_MUSIC, R.string.settings_quality_tab_music)
 
-    val all = listOf(videoWifi, videoMobile, codec, fallbackCodec, thumbnailsWifi, thumbnailsMobile)
+    val all = listOf(videoWifi, videoMobile, feedPlayback, codec, fallbackCodec, thumbnailsWifi, thumbnailsMobile)
 }

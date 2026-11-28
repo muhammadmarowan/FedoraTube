@@ -24,6 +24,7 @@ import com.fedoratube.org.ui.screens.settings.index.QualityIndex
 private enum class QualityPicker {
     VIDEO_WIFI,
     VIDEO_MOBILE,
+    FEED_PLAYBACK,
     CODEC,
     FALLBACK_CODEC,
     THUMBNAILS_WIFI,
@@ -40,6 +41,7 @@ internal fun QualitySettingsScreen(
 ) {
     val videoWifi by viewModel.videoWifi.collectAsStateWithLifecycle()
     val videoMobile by viewModel.videoMobile.collectAsStateWithLifecycle()
+    val feedPlaybackQuality by viewModel.feedPlaybackQuality.collectAsStateWithLifecycle()
     val shortsWifi by viewModel.shortsWifi.collectAsStateWithLifecycle()
     val shortsMobile by viewModel.shortsMobile.collectAsStateWithLifecycle()
     val codec by viewModel.codec.collectAsStateWithLifecycle()
@@ -50,6 +52,7 @@ internal fun QualitySettingsScreen(
 
     val videoWifiLabel = stringResource(videoQualityLabel(videoWifi))
     val videoMobileLabel = stringResource(videoQualityLabel(videoMobile))
+    val feedPlaybackLabel = stringResource(videoQualityLabel(feedPlaybackQuality))
     val codecLabel = codecLabel(codec)
     val fallbackLabel = codecLabel(fallbackCodec)
     val thumbnailsWifiLabel = stringResource(thumbnailQualityLabel(thumbnailsWifi))
@@ -69,6 +72,9 @@ internal fun QualitySettingsScreen(
             )
             nav(QualityIndex.videoMobile, value = videoMobileLabel, showChevron = false, onClick = {
                 picker = QualityPicker.VIDEO_MOBILE
+            })
+            nav(QualityIndex.feedPlayback, value = feedPlaybackLabel, showChevron = false, onClick = {
+                picker = QualityPicker.FEED_PLAYBACK
             })
         }
         group(key = "quality.video.codec", header = R.string.settings_section_codec) {
@@ -97,6 +103,7 @@ internal fun QualitySettingsScreen(
                 QualityPickerState(
                     videoWifi,
                     videoMobile,
+                    feedPlaybackQuality,
                     shortsWifi,
                     shortsMobile,
                     codec,
@@ -113,6 +120,7 @@ internal fun QualitySettingsScreen(
 private data class QualityPickerState(
     val videoWifi: VideoQuality,
     val videoMobile: VideoQuality,
+    val feedPlaybackQuality: VideoQuality,
     val shortsWifi: VideoQuality,
     val shortsMobile: VideoQuality,
     val codec: VideoCodec,
@@ -165,6 +173,10 @@ private fun QualityPickerDialog(
 
         QualityPicker.VIDEO_MOBILE -> {
             resolution(R.string.settings_quality_mobile, VideoQualities, state.videoMobile, viewModel::setVideoMobile)
+        }
+
+        QualityPicker.FEED_PLAYBACK -> {
+            resolution(R.string.feed_playback_quality_title, VideoQualities, state.feedPlaybackQuality, viewModel::setFeedPlaybackQuality)
         }
 
         QualityPicker.THUMBNAILS_WIFI -> {

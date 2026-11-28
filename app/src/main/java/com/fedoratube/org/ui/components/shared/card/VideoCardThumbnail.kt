@@ -29,6 +29,7 @@ internal fun VideoCardThumbnail(
     shape: Shape,
     modifier: Modifier = Modifier,
     width: Dp = Dp.Unspecified,
+    enableFeedPlayback: Boolean = false,
 ) {
     val video = state.video
     MediaThumbnail(
@@ -37,6 +38,7 @@ internal fun VideoCardThumbnail(
         width = width,
         shape = shape,
         showWatchProgress = LocalVideoCardPreferences.current.showWatchProgress,
+        enableFeedPlayback = enableFeedPlayback,
         modifier = modifier,
     ) {
         val badgeModifier = Modifier.padding(MediaThumbnailDefaults.BadgePadding)

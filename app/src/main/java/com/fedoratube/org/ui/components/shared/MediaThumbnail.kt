@@ -47,6 +47,7 @@ fun MediaThumbnail(
     durationSeconds: Int? = null,
     showWatchProgress: Boolean = false,
     placeholder: ImageVector? = null,
+    enableFeedPlayback: Boolean = false,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     val openOrigin = rememberMediaOpenOrigin(videoId, shape)
@@ -83,7 +84,7 @@ fun MediaThumbnail(
         )
 
         val activeFeedVideoId by FeedPlaybackManager.activeVideoId.collectAsState()
-        if (activeFeedVideoId == videoId) {
+        if (enableFeedPlayback && activeFeedVideoId == videoId) {
             InlineFeedPlayerView(modifier = Modifier.fillMaxSize())
         }
 

@@ -1430,6 +1430,7 @@
     <string name="video_quality_warning">Higher quality uses more data</string>
     <string name="video_quality_wifi_header">Wi-Fi Quality</string>
     <string name="video_quality_cellular_header">Cellular Quality</string>
+    <string name="feed_playback_quality_title">Feed Playback Quality</string>
     <string name="music_quality_header">Music Audio Quality</string>
     <string name="music_quality_auto">Auto</string>
     <string name="music_quality_high">High</string>

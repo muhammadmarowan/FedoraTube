@@ -73,6 +73,7 @@ class PlayerPreferences(
         val DEFAULT_QUALITY_WIFI = stringPreferencesKey("default_quality_wifi")
         val DEFAULT_QUALITY_CELLULAR = stringPreferencesKey("default_quality_cellular")
         val FEED_PLAYBACK_ENABLED = booleanPreferencesKey("feed_playback_enabled")
+        val FEED_PLAYBACK_QUALITY = stringPreferencesKey("feed_playback_quality")
         val DEFAULT_VIDEO_CODEC = stringPreferencesKey("default_video_codec")
         val FALLBACK_VIDEO_CODEC = stringPreferencesKey("fallback_video_codec")
         val BACKGROUND_PLAY_ENABLED = booleanPreferencesKey("background_play_enabled")
@@ -1521,6 +1522,18 @@ class PlayerPreferences(
     suspend fun setDefaultQualityCellular(quality: VideoQuality) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.DEFAULT_QUALITY_CELLULAR] = quality.label
+        }
+    }
+
+    val feedPlaybackQuality: Flow<VideoQuality> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                VideoQuality.fromString(preferences[Keys.FEED_PLAYBACK_QUALITY] ?: "480p")
+            }
+
+    suspend fun setFeedPlaybackQuality(quality: VideoQuality) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.FEED_PLAYBACK_QUALITY] = quality.label
         }
     }
 

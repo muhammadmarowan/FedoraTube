@@ -317,7 +317,7 @@ fun HomeScreen(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .background(Color(0xD90F0F12)),
+                        .background(Color.Black),
             ) {
                 // Fixed translucent status bar scrim that never scrolls away
                 Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))

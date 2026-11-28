@@ -140,7 +140,7 @@ internal fun ChannelContent(
     var headerOffsetPx by rememberSaveable { mutableFloatStateOf(0f) }
 
     val density = LocalDensity.current
-    val topBarHeightDp = 64.dp
+    val topBarHeightDp = 48.dp
     val topBarHeightPx = with(density) { topBarHeightDp.toPx() }
     val collapseTitleThresholdPx = with(density) { 6.dp.toPx() }
     val visibleHeaderHeightDp =
