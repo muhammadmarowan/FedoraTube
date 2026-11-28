@@ -2,10 +2,15 @@ package com.fedoratube.org.player.feed
 
 import android.content.Context
 import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.MergingMediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import com.fedoratube.org.data.model.Video
 import com.fedoratube.org.player.stream.InnerTubeVideoStreamExtractor
 import kotlinx.coroutines.CoroutineScope
@@ -45,22 +50,30 @@ object FeedPlaybackManager {
     val durationMs: StateFlow<Long> = _durationMs.asStateFlow()
 
     fun getPlayer(context: Context): ExoPlayer {
-        return exoPlayer ?: ExoPlayer.Builder(context.applicationContext).build().apply {
-            volume = if (_isMuted.value) 0f else 1f
-            repeatMode = Player.REPEAT_MODE_ALL
-            playWhenReady = true
-            addListener(object : Player.Listener {
-                override fun onIsPlayingChanged(playing: Boolean) {
-                    _isPlaying.value = playing
-                }
-                override fun onPlaybackStateChanged(playbackState: Int) {
-                    if (playbackState == Player.STATE_READY) {
-                        _durationMs.value = duration.coerceAtLeast(0L)
+        return exoPlayer ?: ExoPlayer.Builder(context.applicationContext)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build(),
+                /* handleAudioFocus = */ true,
+            )
+            .build().apply {
+                volume = if (_isMuted.value) 0f else 1f
+                repeatMode = Player.REPEAT_MODE_ALL
+                playWhenReady = true
+                addListener(object : Player.Listener {
+                    override fun onIsPlayingChanged(playing: Boolean) {
+                        _isPlaying.value = playing
                     }
-                }
-            })
-            exoPlayer = this
-        }
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (playbackState == Player.STATE_READY) {
+                            _durationMs.value = duration.coerceAtLeast(0L)
+                        }
+                    }
+                })
+                exoPlayer = this
+            }
     }
 
     fun play(video: Video, context: Context) {
@@ -72,6 +85,7 @@ object FeedPlaybackManager {
         _durationMs.value = (video.duration * 1000L).coerceAtLeast(0L)
 
         val player = getPlayer(context)
+        player.volume = if (_isMuted.value) 0f else 1f
 
         loadJob = scope.launch {
             try {
@@ -81,14 +95,31 @@ object FeedPlaybackManager {
 
                 if (_activeVideoId.value != video.id) return@launch
 
-                val candidateFormat = extraction.videoFormats.firstOrNull { 
+                val videoCandidate = extraction.videoFormats.firstOrNull { 
                     it.url != null && !it.url.isNullOrEmpty()
                 } ?: extraction.videoFormats.firstOrNull()
 
-                val streamUrl = candidateFormat?.url
-                if (streamUrl != null) {
-                    val mediaItem = MediaItem.fromUri(streamUrl)
-                    player.setMediaItem(mediaItem)
+                val audioCandidate = extraction.audioFormats.firstOrNull {
+                    it.url != null && !it.url.isNullOrEmpty()
+                } ?: extraction.audioFormats.firstOrNull()
+
+                val videoUrl = videoCandidate?.url
+                val audioUrl = audioCandidate?.url
+
+                if (videoUrl != null) {
+                    val dataSourceFactory = DefaultDataSource.Factory(context.applicationContext)
+                    val mediaSource = if (audioUrl != null) {
+                        val videoSource = ProgressiveMediaSource.Factory(dataSourceFactory)
+                            .createMediaSource(MediaItem.fromUri(videoUrl))
+                        val audioSource = ProgressiveMediaSource.Factory(dataSourceFactory)
+                            .createMediaSource(MediaItem.fromUri(audioUrl))
+                        MergingMediaSource(true, true, videoSource, audioSource)
+                    } else {
+                        ProgressiveMediaSource.Factory(dataSourceFactory)
+                            .createMediaSource(MediaItem.fromUri(videoUrl))
+                    }
+
+                    player.setMediaSource(mediaSource)
                     player.prepare()
                     player.play()
 

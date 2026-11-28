@@ -41,8 +41,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -98,22 +100,20 @@ internal fun FedoraNavigationBar(
     }
 
     var isDragging by remember { mutableStateOf(false) }
-    var dragIndex by remember { mutableFloatStateOf(0f) }
+    val coroutineScope = rememberCoroutineScope()
+    val indicatorOffset = remember { Animatable(selectedIndex.toFloat()) }
 
-    val targetIndex = if (isDragging) dragIndex else selectedIndex.toFloat()
-
-    val animatedIndex by animateFloatAsState(
-        targetValue = targetIndex,
-        animationSpec = if (isDragging) {
-            spring(dampingRatio = 1f, stiffness = Spring.StiffnessHigh)
-        } else {
-            spring(
-                dampingRatio = Spring.DampingRatioLowBouncy,
-                stiffness = Spring.StiffnessMediumLow,
+    LaunchedEffect(selectedIndex) {
+        if (!isDragging) {
+            indicatorOffset.animateTo(
+                targetValue = selectedIndex.toFloat(),
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
             )
-        },
-        label = "nav_indicator_slide",
-    )
+        }
+    }
 
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
@@ -158,7 +158,6 @@ internal fun FedoraNavigationBar(
                             var hasDragged = false
                             val touchSlop = viewConfiguration.touchSlop
                             var currentSlot = (startX / tabWidthPx).toInt().coerceIn(0, totalTabsCount - 1)
-                            dragIndex = (startX / tabWidthPx).coerceIn(0f, (totalTabsCount - 1).toFloat())
 
                             try {
                                 while (true) {
@@ -166,7 +165,16 @@ internal fun FedoraNavigationBar(
                                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
                                     if (!change.pressed) {
                                         if (hasDragged) {
-                                            val finalSlot = (currentX / tabWidthPx).roundToInt().coerceIn(0, totalTabsCount - 1)
+                                            val finalSlot = ((currentX - tabWidthPx / 2f) / tabWidthPx).roundToInt().coerceIn(0, totalTabsCount - 1)
+                                            coroutineScope.launch {
+                                                indicatorOffset.animateTo(
+                                                    targetValue = finalSlot.toFloat(),
+                                                    animationSpec = spring(
+                                                        dampingRatio = Spring.DampingRatioLowBouncy,
+                                                        stiffness = Spring.StiffnessMediumLow,
+                                                    ),
+                                                )
+                                            }
                                             if (finalSlot < currentBarTabs.size) {
                                                 currentOnTabSelected(currentBarTabs[finalSlot])
                                             } else if (currentOverflowTabs.isNotEmpty()) {
@@ -175,6 +183,15 @@ internal fun FedoraNavigationBar(
                                         } else {
                                             val tapSlot = (startX / tabWidthPx).toInt().coerceIn(0, totalTabsCount - 1)
                                             haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                            coroutineScope.launch {
+                                                indicatorOffset.animateTo(
+                                                    targetValue = tapSlot.toFloat(),
+                                                    animationSpec = spring(
+                                                        dampingRatio = Spring.DampingRatioLowBouncy,
+                                                        stiffness = Spring.StiffnessMediumLow,
+                                                    ),
+                                                )
+                                            }
                                             if (tapSlot < currentBarTabs.size) {
                                                 currentOnTabSelected(currentBarTabs[tapSlot])
                                             } else if (currentOverflowTabs.isNotEmpty()) {
@@ -193,8 +210,12 @@ internal fun FedoraNavigationBar(
 
                                     if (hasDragged) {
                                         change.consume()
-                                        val newIndex = (currentX / tabWidthPx).coerceIn(0f, (totalTabsCount - 1).toFloat())
-                                        dragIndex = newIndex
+                                        val newPillLeftPx = currentX - tabWidthPx / 2f
+                                        val newIndex = (newPillLeftPx / tabWidthPx).coerceIn(0f, (totalTabsCount - 1).toFloat())
+                                        coroutineScope.launch {
+                                            indicatorOffset.snapTo(newIndex)
+                                        }
+
                                         val newSlot = newIndex.roundToInt().coerceIn(0, totalTabsCount - 1)
                                         if (newSlot != currentSlot) {
                                             currentSlot = newSlot
@@ -212,7 +233,7 @@ internal fun FedoraNavigationBar(
                 // Sliding indicator pill - concentric with outer capsule border (3dp padding all around)
                 Box(
                     modifier = Modifier
-                        .offset { IntOffset(x = (animatedIndex * tabWidthPx).roundToInt(), y = 0) }
+                        .offset { IntOffset(x = (indicatorOffset.value * tabWidthPx).roundToInt(), y = 0) }
                         .width(TabWidth)
                         .fillMaxHeight()
                         .clip(CircleShape)

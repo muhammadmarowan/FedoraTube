@@ -21,13 +21,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -92,6 +95,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -298,65 +302,80 @@ fun HomeScreen(
         topBar = {
             val density = LocalDensity.current
             val baseBarHeight = 48.dp
-            val totalHeightPx = with(density) { baseBarHeight.toPx() }
+            val baseBarHeightPx = with(density) { baseBarHeight.toPx() }
 
             SideEffect {
-                if (scrollBehavior.state.heightOffsetLimit != -totalHeightPx) {
-                    scrollBehavior.state.heightOffsetLimit = -totalHeightPx
+                if (scrollBehavior.state.heightOffsetLimit != -baseBarHeightPx) {
+                    scrollBehavior.state.heightOffsetLimit = -baseBarHeightPx
                 }
             }
 
             val currentOffsetPx = scrollBehavior.state.heightOffset.roundToInt()
+            val currentBarHeightDp = with(density) { (baseBarHeightPx + currentOffsetPx).coerceIn(0f, baseBarHeightPx).toDp() }
 
-            Box(
+            Column(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .wrapContentHeight()
-                        .clipToBounds()
-                        .layout { measurable, constraints ->
-                            val placeable = measurable.measure(constraints)
-                            val layoutHeight = (placeable.height + currentOffsetPx).coerceAtLeast(0)
-                            layout(placeable.width, layoutHeight) {
-                                placeable.place(0, currentOffsetPx)
-                            }
-                        },
+                        .background(Color(0xD90F0F12)),
             ) {
-                Column(
+                // Fixed translucent status bar scrim that never scrolls away
+                Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+
+                // Collapsible 48dp App Bar
+                Box(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .background(Color(0xD90F0F12)),
+                            .height(currentBarHeightDp)
+                            .clipToBounds(),
                 ) {
-                    FlowTopBar(
-                        title = {
-                            if (!isFocusModeEnabled) {
-                                FedoraBrandWordmark(
-                                    isDeepFlowActive = false,
-                                    onLongPress = null,
-                                )
-                            }
-                        },
-                        leading = null,
-                        actions = {
-                            if (!isFocusModeEnabled) {
-                                IconButton(onClick = onNotificationClick) {
-                                    Icon(
-                                        Icons.Outlined.Notifications,
-                                        contentDescription = stringResource(R.string.notifications),
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(baseBarHeight)
+                                .offset { IntOffset(0, currentOffsetPx) },
+                    ) {
+                        FlowTopBar(
+                            title = {
+                                if (!isFocusModeEnabled) {
+                                    FedoraBrandWordmark(
+                                        isDeepFlowActive = false,
+                                        onLongPress = null,
                                     )
                                 }
-                                IconButton(onClick = onSearchClick) {
-                                    Icon(
-                                        Icons.Outlined.Search,
-                                        contentDescription = stringResource(R.string.search),
-                                    )
+                            },
+                            leading = null,
+                            actions = {
+                                if (!isFocusModeEnabled) {
+                                    IconButton(onClick = onNotificationClick) {
+                                        Icon(
+                                            Icons.Outlined.Notifications,
+                                            contentDescription = stringResource(R.string.notifications),
+                                        )
+                                    }
+                                    IconButton(onClick = onSearchClick) {
+                                        Icon(
+                                            Icons.Outlined.Search,
+                                            contentDescription = stringResource(R.string.search),
+                                        )
+                                    }
                                 }
-                            }
-                        },
-                        globalActions = FlowGlobalActionsMode.None,
-                        scrollBehavior = null,
-                    )
+                            },
+                            globalActions = FlowGlobalActionsMode.None,
+                            windowInsets = WindowInsets(0.dp),
+                            scrollBehavior = null,
+                            colors =
+                                TopAppBarDefaults.topAppBarColors(
+                                    containerColor = Color.Transparent,
+                                    scrolledContainerColor = Color.Transparent,
+                                    titleContentColor = MaterialTheme.colorScheme.onBackground,
+                                    navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                        )
+                    }
                 }
             }
         },
@@ -370,11 +389,12 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize().padding(padding),
             )
         } else {
+            val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val topContentPadding = statusBarTop + 48.dp
             Box(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .padding(padding)
                         .background(MaterialTheme.colorScheme.background),
             ) {
                 ResettableHomePullToRefreshBox(
@@ -388,7 +408,7 @@ fun HomeScreen(
 
                         when {
                             !homeFeedEnabled -> {
-                                HomeFeedDisabledState(modifier = Modifier.fillMaxSize())
+                                HomeFeedDisabledState(modifier = Modifier.fillMaxSize().padding(top = topContentPadding))
                             }
 
                             uiState.isLoading && uiState.videos.isEmpty() -> {
@@ -398,7 +418,8 @@ fun HomeScreen(
                                     stackedInset = false,
                                     placeholderCount = SKELETON_CARD_COUNT,
                                     compactRowSpacing = 16.dp,
-                                    )
+                                    modifier = Modifier.fillMaxSize().padding(top = topContentPadding),
+                                )
                             }
 
                             uiState.error != null && uiState.videos.isEmpty() -> {

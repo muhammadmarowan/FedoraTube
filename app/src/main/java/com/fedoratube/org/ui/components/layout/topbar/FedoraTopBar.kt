@@ -125,7 +125,11 @@ fun FedoraTopBar(
             }
         }
 
-    val barModifier = modifier.height(currentBarHeight).clipToBounds()
+    val statusBarTop = windowInsets.getTop(density)
+    val statusBarTopDp = with(density) { statusBarTop.toDp() }
+    val totalBarHeight = statusBarTopDp + currentBarHeight
+
+    val barModifier = modifier.height(totalBarHeight).clipToBounds()
 
     if (centeredTitle) {
         CenterAlignedTopAppBar(

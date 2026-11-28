@@ -2,7 +2,10 @@ package com.fedoratube.org.ui.screens.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -98,7 +101,11 @@ internal fun HomeFeedGrid(
                 .fillMaxSize()
                 .testTag("home_feed"),
         state = gridState,
-        contentPadding = PaddingValues(top = FeedTopPadding, bottom = flowBottomContentPadding()),
+        contentPadding =
+            PaddingValues(
+                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 48.dp + FeedTopPadding,
+                bottom = flowBottomContentPadding(),
+            ),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         itemsIndexed(
