@@ -72,12 +72,16 @@ class SearchViewModel
         )
 
         private val _searchKey = MutableStateFlow<SearchKey?>(null)
+        private val invalidationTrigger = MutableStateFlow(0L)
 
         init {
             viewModelScope.launch {
                 FeedInvalidationBus.events.collect { event ->
-                    if (event is FeedInvalidationBus.Event.ChannelBlocked || event is FeedInvalidationBus.Event.NotInterested) {
-                        _searchKey.value = _searchKey.value?.copy()
+                    if (event is FeedInvalidationBus.Event.ChannelBlocked ||
+                        event is FeedInvalidationBus.Event.ChannelUnblocked ||
+                        event is FeedInvalidationBus.Event.NotInterested
+                    ) {
+                        invalidationTrigger.value = System.currentTimeMillis()
                     }
                 }
             }
@@ -88,6 +92,7 @@ class SearchViewModel
                 .filterNotNull()
                 .filter { it.query.isNotBlank() }
                 .combine(shortsContentFilter.enabled) { key, shortsEnabled -> key to shortsEnabled }
+                .combine(invalidationTrigger) { pair, _ -> pair }
                 .flatMapLatest { (key, shortsEnabled) ->
                     Pager(
                         config =

@@ -3988,17 +3988,17 @@
     <string name="taste_item_actions">More options for %1$s</string>
     <string name="taste_music_header">Music taste</string>
     <string name="taste_music_stage">Learning stage</string>
-    <string name="taste_hidden_title">Hidden from you</string>
-    <string name="taste_hidden_summary">Blocked topics, channels and artists</string>
+    <string name="taste_hidden_title">Blocked channels</string>
+    <string name="taste_hidden_summary">View and unblock blocked channels</string>
     <plurals name="taste_hidden_count">
         <item quantity="one">%d item hidden</item>
         <item quantity="other">%d items hidden</item>
     </plurals>
     <string name="taste_hidden_none">Nothing hidden</string>
-    <string name="taste_hidden_empty_title">Nothing is hidden</string>
-    <string name="taste_hidden_empty_body">Topics, channels and artists you block show up here.</string>
+    <string name="taste_hidden_empty_title">No blocked channels</string>
+    <string name="taste_hidden_empty_body">Channels you block show up here.</string>
     <string name="taste_hidden_topics">Topics</string>
-    <string name="taste_hidden_channels">Channels</string>
+    <string name="taste_hidden_channels">Blocked channels</string>
     <string name="taste_hidden_artists">Artists</string>
     <string name="taste_unblock">Unblock</string>
     <string name="taste_unblock_item">Unblock %1$s</string>

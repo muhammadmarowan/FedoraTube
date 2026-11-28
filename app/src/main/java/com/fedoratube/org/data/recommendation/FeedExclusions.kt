@@ -26,8 +26,19 @@ class FeedExclusions(
     fun hides(video: Video): Boolean = video.id in suppressedVideoIds || hidesChannel(video.channelId, video.channelName)
 
     fun hidesChannel(channelId: String, channelName: String = ""): Boolean {
-        if (channelId.isNotBlank() && channelId in blockedChannelIds) return true
-        if (channelName.isNotBlank() && blockedChannelNames.any { it.equals(channelName, ignoreCase = true) }) return true
+        if (channelId.isNotBlank()) {
+            if (channelId in blockedChannelIds || blockedChannelIds.any { it.equals(channelId, ignoreCase = true) }) {
+                return true
+            }
+        }
+        val cleanName = channelName.trim().removePrefix("@")
+        if (cleanName.isNotBlank()) {
+            if (blockedChannelNames.any {
+                it.trim().removePrefix("@").equals(cleanName, ignoreCase = true)
+            }) {
+                return true
+            }
+        }
         return false
     }
 

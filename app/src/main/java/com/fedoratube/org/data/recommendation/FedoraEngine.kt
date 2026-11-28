@@ -1892,12 +1892,14 @@ class FedoraEngine internal constructor(
         val matchers by lazy {
             NeuroScoring.buildBlockedMatchers(brain.blockedTopics, NeuroTopicCatalog.TOPIC_CATEGORIES, tokenizer::keyOf)
         }
-        val knownNames = runCatching {
-            BlockedChannelNameStore(appContext).names().values.toSet()
-        }.getOrDefault(emptySet())
+        val storeMap = runCatching {
+            BlockedChannelNameStore(appContext).names()
+        }.getOrDefault(emptyMap())
+        val knownNames = storeMap.values.filter { it.isNotBlank() }.toSet()
+        val allBlockedIds = brain.blockedChannels + storeMap.keys
         return FeedExclusions(
             suppressedVideoIds = brain.suppressedVideoIds.keys,
-            blockedChannelIds = brain.blockedChannels,
+            blockedChannelIds = allBlockedIds,
             suppressedChannelIds = brain.suppressedChannels.filterValues { it > channelCutoff }.keys,
             blockedChannelNames = knownNames,
             blockedText = { title, channelName ->

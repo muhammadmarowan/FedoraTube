@@ -14,6 +14,11 @@ object FeedInvalidationBus {
         data class ChannelBlocked(
             val channelId: String,
             val videoId: String,
+            val channelName: String = "",
+        ) : Event()
+
+        data class ChannelUnblocked(
+            val channelId: String,
         ) : Event()
 
         data class NotInterested(

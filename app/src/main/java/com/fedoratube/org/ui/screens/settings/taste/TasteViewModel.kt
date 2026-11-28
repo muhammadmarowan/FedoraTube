@@ -6,6 +6,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import com.fedoratube.org.data.engagement.FeedInvalidationBus
 import com.fedoratube.org.data.local.PlayerPreferences
 import com.fedoratube.org.data.local.dao.WatchHistoryDao
 import com.fedoratube.org.data.recommendation.BlockedChannelNames
@@ -185,6 +186,7 @@ class TasteViewModel
             act {
                 FlowNeuroEngine.unblockChannel(context, channelId)
                 blockedNames.forget(channelId)
+                FeedInvalidationBus.emit(FeedInvalidationBus.Event.ChannelUnblocked(channelId))
             }
 
         /**

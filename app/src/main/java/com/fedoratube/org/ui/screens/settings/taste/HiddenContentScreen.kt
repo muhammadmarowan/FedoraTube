@@ -47,14 +47,18 @@ internal fun HiddenContentScreen(
             }
             return@SettingsPage
         }
-        hiddenGroup(
-            "hidden.topics",
-            R.string.taste_hidden_topics,
-            hidden.topics.map { NamedItem(it, it.readableTopic()) },
-            viewModel::unblockTopic,
-        )
+        if (hidden.topics.isNotEmpty()) {
+            hiddenGroup(
+                "hidden.topics",
+                R.string.taste_hidden_topics,
+                hidden.topics.map { NamedItem(it, it.readableTopic()) },
+                viewModel::unblockTopic,
+            )
+        }
         hiddenChannels(hidden.channels, hidden.resolvingNames, viewModel::unblockChannel)
-        hiddenGroup("hidden.artists", R.string.taste_hidden_artists, hidden.artists, viewModel::unblockArtist)
+        if (hidden.artists.isNotEmpty()) {
+            hiddenGroup("hidden.artists", R.string.taste_hidden_artists, hidden.artists, viewModel::unblockArtist)
+        }
     }
 }
 

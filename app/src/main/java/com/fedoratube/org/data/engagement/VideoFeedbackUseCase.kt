@@ -65,17 +65,24 @@ class VideoFeedbackUseCase
             val channelId = metadata?.channelId.orEmpty().ifBlank { video.channelId }.ifBlank { "ch_${video.id}" }
             val channelName = metadata?.channelName.orEmpty().ifBlank { video.channelName }
             FlowNeuroEngine.blockChannel(context, channelId)
+            if (video.channelId.isNotBlank() && video.channelId != channelId) {
+                FlowNeuroEngine.blockChannel(context, video.channelId)
+                if (channelName.isNotBlank()) {
+                    blockedNames.remember(video.channelId, channelName)
+                }
+            }
             if (channelName.isNotBlank()) {
                 blockedNames.remember(channelId, channelName)
             }
             videoStats.onAction(LedgerAction.BLOCK_CHANNEL)
-            FeedInvalidationBus.emit(FeedInvalidationBus.Event.ChannelBlocked(channelId, video.id))
+            FeedInvalidationBus.emit(FeedInvalidationBus.Event.ChannelBlocked(channelId, video.id, channelName))
             return BlockedChannel(channelId, channelName)
         }
 
         suspend fun unblockChannel(channelId: String) {
             FlowNeuroEngine.unblockChannel(context, channelId)
             blockedNames.forget(channelId)
+            FeedInvalidationBus.emit(FeedInvalidationBus.Event.ChannelUnblocked(channelId))
         }
 
         suspend fun markNotInterested(video: Video) {

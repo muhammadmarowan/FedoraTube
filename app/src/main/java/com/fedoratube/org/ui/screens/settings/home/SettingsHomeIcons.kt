@@ -3,6 +3,7 @@ package com.fedoratube.org.ui.screens.settings.home
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ManageSearch
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.CloudUpload
@@ -33,8 +34,11 @@ import com.fedoratube.org.ui.components.settings.SettingsDestination
 
 /** One distinct icon per settings page, used on its row in the settings list. */
 internal fun destinationIcon(destination: SettingsDestination): ImageVector =
-    when (destination.root) {
-        SettingsDestination.HOME -> Icons.Outlined.Settings
+    if (destination == SettingsDestination.HIDDEN_CONTENT) {
+        Icons.Outlined.Block
+    } else {
+        when (destination.root) {
+            SettingsDestination.HOME -> Icons.Outlined.Settings
         SettingsDestination.TASTE -> Icons.Outlined.AutoAwesome
         SettingsDestination.APPEARANCE -> Icons.Outlined.Palette
         SettingsDestination.LANGUAGE_REGION -> Icons.Outlined.Language
@@ -55,6 +59,7 @@ internal fun destinationIcon(destination: SettingsDestination): ImageVector =
         SettingsDestination.DIAGNOSTICS -> Icons.Outlined.BugReport
         else -> Icons.Outlined.Settings
     }
+}
 
 internal object HomeRowIcons {
     val DeepFlow: ImageVector = Icons.Outlined.VisibilityOff

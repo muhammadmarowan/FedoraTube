@@ -287,11 +287,15 @@ class HomeViewModel
                 FeedInvalidationBus.events.collect { event ->
                     when (event) {
                         is FeedInvalidationBus.Event.ChannelBlocked -> {
-                            dropChannelFromFeed(event.channelId, event.videoId)
+                            dropChannelFromFeed(event.channelId, event.videoId, event.channelName)
                         }
 
                         is FeedInvalidationBus.Event.ChannelUnsubscribed -> {
                             dropChannelFromFeed(event.channelId)
+                        }
+
+                        is FeedInvalidationBus.Event.ChannelUnblocked -> {
+                            // Channel was unblocked in settings
                         }
 
                         is FeedInvalidationBus.Event.NotInterested -> {
@@ -492,17 +496,29 @@ class HomeViewModel
         private fun dropChannelFromFeed(
             channelId: String,
             videoId: String? = null,
+            channelName: String? = null,
         ) {
             HomeFeedCache.filterOut(channelId = channelId, videoId = videoId)
-            subsBacklog = subsBacklog.filter { it.channelId != channelId }
+            subsBacklog = subsBacklog.filter {
+                it.channelId != channelId &&
+                    (channelName.isNullOrBlank() || !it.channelName.equals(channelName, ignoreCase = true))
+            }
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                 persistentHomeFeedCache.deleteChannel(channelId)
                 videoId?.let { persistentHomeFeedCache.deleteVideo(it) }
             }
             _uiState.update { state ->
                 state.copy(
-                    videos = state.videos.filter { it.id != videoId && it.channelId != channelId },
-                    shorts = state.shorts.filter { it.id != videoId && it.channelId != channelId },
+                    videos = state.videos.filter {
+                        it.id != videoId &&
+                            it.channelId != channelId &&
+                            (channelName.isNullOrBlank() || !it.channelName.equals(channelName, ignoreCase = true))
+                    },
+                    shorts = state.shorts.filter {
+                        it.id != videoId &&
+                            it.channelId != channelId &&
+                            (channelName.isNullOrBlank() || !it.channelName.equals(channelName, ignoreCase = true))
+                    },
                 )
             }
         }

@@ -14,8 +14,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
@@ -126,9 +124,6 @@ fun MediaDownloadDialogCompact(
     var title by remember(video.id) { mutableStateOf(video.title) }
     var threads by remember(defaultThreads) { mutableStateOf(defaultThreads.coerceIn(MIN_THREADS, MAX_THREADS)) }
 
-    var isAudioMode by remember(lastType, hasVideo, hasAudio) {
-        mutableStateOf((lastType == "AUDIO" && hasAudio) || !hasVideo)
-    }
     var selectedHeight by remember(heights, lastHeight) {
         mutableStateOf(
             heights.firstOrNull { it == lastHeight }
@@ -150,35 +145,12 @@ fun MediaDownloadDialogCompact(
                 ?: codecsForHeight.firstOrNull() ?: "",
         )
     }
-    var selectedAudioIndex by remember(audioStreams, lastAudioLabel) {
-        mutableStateOf(
-            audioStreams.indexOfFirst { audioOptionLabel(it, audioLabelStrings) == lastAudioLabel }.takeIf { it >= 0 }
-                ?: audioStreams.indices.maxByOrNull { DownloadStreamPolicy.audioBitrateKbps(audioStreams[it]) }
-                ?: 0,
-        )
-    }
 
     val selectedSizeText = approxDownloadSizeLabel(streamSizes[VideoCodecUtils.streamSizeKey(selectedHeight, selectedCodec)])
 
     fun confirmDownload() {
         val finalTitle = title.trim().ifBlank { video.title }
         val taggedVideo = video.copy(title = finalTitle)
-        if (isAudioMode) {
-            val stream = audioStreams.getOrNull(selectedAudioIndex) ?: return
-            if (!DownloadLauncher.startAudioOnlyDownload(context, taggedVideo, stream, threads)) return
-            Toast
-                .makeText(
-                    context,
-                    context.getString(R.string.downloading_template, audioOptionLabel(stream, audioLabelStrings)),
-                    Toast.LENGTH_SHORT,
-                ).show()
-            downloadPrefsScope.launch {
-                prefs.setLastDownloadAudioChoice(audioOptionLabel(stream, audioLabelStrings))
-                prefs.setDownloadThreads(threads)
-            }
-            onDismiss()
-            return
-        }
 
         val stream =
             videoStreams.firstOrNull {
@@ -241,28 +213,7 @@ fun MediaDownloadDialogCompact(
 
                 Spacer(Modifier.height(16.dp))
 
-                if (hasVideo && hasAudio) {
-                    FlowConnectedToggleGroup(
-                        options =
-                            listOf(
-                                FlowToggleOption(
-                                    value = false,
-                                    label = stringResource(R.string.video),
-                                    icon = Icons.Outlined.VideoLibrary,
-                                ),
-                                FlowToggleOption(
-                                    value = true,
-                                    label = stringResource(R.string.download_audio),
-                                    icon = Icons.Outlined.MusicNote,
-                                ),
-                            ),
-                        selected = isAudioMode,
-                        onSelected = { isAudioMode = it },
-                    )
-                    Spacer(Modifier.height(16.dp))
-                }
-
-                if (!isAudioMode && hasVideo) {
+                if (hasVideo) {
                     DownloadDropdownRow(
                         label = stringResource(R.string.quality),
                         value = listOfNotNull("${selectedHeight}p", selectedSizeText).joinToString(separatorDot),
@@ -288,15 +239,6 @@ fun MediaDownloadDialogCompact(
                             onSelect = { subtitleChoice = it },
                         )
                     }
-                } else if (isAudioMode && hasAudio) {
-                    DownloadDropdownRow(
-                        label = stringResource(R.string.download_audio),
-                        value = audioStreams.getOrNull(selectedAudioIndex)?.let { audioOptionLabel(it, audioLabelStrings) } ?: "",
-                        options =
-                            audioStreams.mapIndexed { index, stream ->
-                                audioOptionLabel(stream, audioLabelStrings) to { selectedAudioIndex = index }
-                            },
-                    )
                 } else {
                     Text(
                         text = stringResource(R.string.no_download_streams),
@@ -361,7 +303,7 @@ fun MediaDownloadDialogCompact(
                             confirmDownload()
                         },
                         shapes = ButtonDefaults.shapes(),
-                        enabled = (isAudioMode && hasAudio) || (!isAudioMode && hasVideo && selectedCodec.isNotEmpty()),
+                        enabled = hasVideo && selectedCodec.isNotEmpty(),
                     ) { Text(stringResource(R.string.download)) }
                 }
             }

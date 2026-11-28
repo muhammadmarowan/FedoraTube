@@ -54,7 +54,14 @@ internal fun VideoPlayerUiState.applyFeedInvalidation(event: FeedInvalidationBus
         }
 
         is FeedInvalidationBus.Event.ChannelBlocked -> {
-            copy(relatedVideos = relatedVideos.filter { it.id != event.videoId && it.channelId != event.channelId })
+            copy(
+                relatedVideos =
+                    relatedVideos.filter {
+                        it.id != event.videoId &&
+                            it.channelId != event.channelId &&
+                            (event.channelName.isBlank() || !it.channelName.equals(event.channelName, ignoreCase = true))
+                    },
+            )
         }
 
         else -> {
