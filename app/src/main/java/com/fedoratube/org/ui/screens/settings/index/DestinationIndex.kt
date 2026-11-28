@@ -44,6 +44,7 @@ internal object DestinationIndex {
         SettingsDestination.SCROBBLING,
         SettingsDestination.SYNC,
         SettingsDestination.TASTE,
+        SettingsDestination.TOPICS,
         SettingsDestination.FAVOURITE_ARTISTS,
         SettingsDestination.DISCOVER_CHANNELS,
     )

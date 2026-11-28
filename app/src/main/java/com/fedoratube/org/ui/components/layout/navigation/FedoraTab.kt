@@ -79,25 +79,25 @@ fun visibleFlowTabs(
     val enabled =
         buildSet {
             if (visibility.home) add(FlowTab.Home)
-            if (visibility.search) add(FlowTab.Search)
+            add(FlowTab.Subscriptions)
             add(FlowTab.Library)
             if (visibility.categories) add(FlowTab.Explore)
         }
     val effectiveOrder =
-        if (!order.contains(FlowTab.Search.id)) {
+        if (!order.contains(FlowTab.Subscriptions.id)) {
             val homeIndex = order.indexOf(FlowTab.Home.id)
             if (homeIndex != -1) {
-                order.toMutableList().apply { add(homeIndex + 1, FlowTab.Search.id) }
+                order.toMutableList().apply { add(homeIndex + 1, FlowTab.Subscriptions.id) }
             } else {
-                listOf(FlowTab.Home.id, FlowTab.Search.id) + order
+                listOf(FlowTab.Home.id, FlowTab.Subscriptions.id) + order
             }
         } else {
             order
         }
-    return (effectiveOrder + DEFAULT_NAV_TAB_ORDER)
+    return (effectiveOrder + listOf(FlowTab.Home.id, FlowTab.Subscriptions.id, FlowTab.Library.id) + DEFAULT_NAV_TAB_ORDER)
         .distinct()
         .mapNotNull(FlowTab::fromId)
-        .filter { enabled.contains(it) }
+        .filter { enabled.contains(it) && it != FlowTab.Search }
 }
 
 /**

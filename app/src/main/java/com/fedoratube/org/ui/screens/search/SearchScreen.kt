@@ -256,17 +256,11 @@ fun SearchScreen(
         }
     }
 
-    LaunchedEffect(isFocusModeEnabled) {
-        if (isFocusModeEnabled && !showResults) {
+    LaunchedEffect(Unit) {
+        if (!showResults) {
             state.startTyping()
             focusRequester.requestFocus()
             keyboard?.show()
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        if (!isFocusModeEnabled && !showResults) {
-            state.stopTyping()
         }
     }
 
@@ -358,7 +352,7 @@ fun SearchScreen(
                         SearchTopBar(
                             textFieldState = state.textFieldState,
                             onSearch = submit,
-                            onBack = if (showResults) resetSearch else if (isFocusModeEnabled) onBack else null,
+                            onBack = { if (showResults) resetSearch() else onBack?.invoke() },
                             placeholder = stringResource(R.string.search_videos_channels_placeholder),
                             focusRequester = focusRequester,
                             onFieldFocused = state::startTyping,
@@ -468,45 +462,6 @@ fun SearchScreen(
                                     }
                                 }
                             }
-                        }
-                    }
-                }
-            }
-
-            // Floating Keyboard FAB above Bottom Navigation Bar (Normal Mode only)
-            if (!isFocusModeEnabled) {
-                AnimatedVisibility(
-                    visible = !showResults,
-                    enter = fadeIn() + scaleIn(),
-                    exit = fadeOut() + scaleOut(),
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .floatAboveBottomChrome(LocalFlowBottomInsets.current)
-                            .padding(end = 20.dp, bottom = 20.dp),
-                ) {
-                    Surface(
-                        onClick = {
-                            state.startTyping()
-                            focusRequester.requestFocus()
-                            keyboard?.show()
-                        },
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        shadowElevation = 8.dp,
-                        modifier = Modifier.size(56.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Keyboard,
-                                contentDescription = stringResource(R.string.search),
-                                modifier = Modifier.size(26.dp),
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                            )
                         }
                     }
                 }

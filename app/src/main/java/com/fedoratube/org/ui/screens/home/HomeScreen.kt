@@ -208,57 +208,7 @@ fun HomeScreen(
         }
     }
 
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
 
-    var isManagingSubs by rememberSaveable { mutableStateOf(false) }
-    var subsSearchQuery by rememberSaveable { mutableStateOf("") }
-    var showSortMenu by remember { mutableStateOf(false) }
-
-    val hideBottomBar = LocalHideBottomBar.current
-    val managingSubsActive = isManagingSubs && pagerState.currentPage == 1
-    LaunchedEffect(managingSubsActive) {
-        hideBottomBar.value = managingSubsActive
-    }
-    DisposableEffect(Unit) {
-        onDispose {
-            hideBottomBar.value = false
-        }
-    }
-
-    BackHandler(isManagingSubs) {
-        isManagingSubs = false
-        subsSearchQuery = ""
-    }
-
-    LaunchedEffect(pagerState.currentPage) {
-        val targetKey =
-            when (pagerState.currentPage) {
-                0 -> HomeChip.All.key
-                1 -> HomeChip.Subscriptions.key
-                else -> HomeChip.All.key
-            }
-        if (chipsState.selected != targetKey) {
-            viewModel.selectChip(targetKey)
-        }
-        if (pagerState.currentPage == 1) {
-            subsViewModel.refreshIfStaleOrMissedUploads()
-        } else {
-            isManagingSubs = false
-            subsSearchQuery = ""
-        }
-    }
-
-    LaunchedEffect(chipsState.selected) {
-        val targetPage =
-            when (chipsState.selected) {
-                HomeChip.All.key -> 0
-                HomeChip.Subscriptions.key -> 1
-                else -> 0
-            }
-        if (pagerState.currentPage != targetPage && !pagerState.isScrollInProgress) {
-            pagerState.animateScrollToPage(targetPage)
-        }
-    }
 
     val gridState = rememberLazyGridState()
     var homeFirstScrollFixed by rememberSaveable { mutableStateOf(false) }
@@ -320,25 +270,12 @@ fun HomeScreen(
             .collect { viewModel.recordImpressions(it) }
     }
 
-    LaunchedEffect(refreshHomeOnReselect) {
+    LaunchedEffect(Unit) {
         TabScrollEventBus.scrollToTopEvents
             .filter { it == "home" }
             .collectLatest {
-                if (pagerState.currentPage == 0) {
-                    val atTop = gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0
-                    if (!atTop) {
-                        gridState.animateScrollToItem(0)
-                    } else if (refreshHomeOnReselect) {
-                        viewModel.refreshFeed()
-                    }
-                } else {
-                    val atTop = subGridState.firstVisibleItemIndex == 0 && subGridState.firstVisibleItemScrollOffset == 0
-                    if (!atTop) {
-                        subGridState.animateScrollToItem(0)
-                    } else {
-                        subsViewModel.refreshFeed()
-                    }
-                }
+                gridState.scrollToItem(0, 0)
+                viewModel.refreshFeed()
             }
     }
 
@@ -358,153 +295,67 @@ fun HomeScreen(
             SnackbarHost(snackbarHostState, Modifier.floatAboveBottomChrome(LocalFlowBottomInsets.current))
         },
         topBar = {
-            val managingSubsActive = isManagingSubs && pagerState.currentPage == 1
-            if (managingSubsActive) {
-                SideEffect {
-                    if (scrollBehavior.state.heightOffsetLimit != 0f) {
-                        scrollBehavior.state.heightOffsetLimit = 0f
-                        scrollBehavior.state.heightOffset = 0f
-                    }
+            val density = LocalDensity.current
+            val baseBarHeight = 48.dp
+            val totalHeightPx = with(density) { baseBarHeight.toPx() }
+
+            SideEffect {
+                if (scrollBehavior.state.heightOffsetLimit != -totalHeightPx) {
+                    scrollBehavior.state.heightOffsetLimit = -totalHeightPx
                 }
-                FlowSearchTopBar(
-                    query = subsSearchQuery,
-                    onQueryChange = { subsSearchQuery = it },
-                    onClose = {
-                        isManagingSubs = false
-                        subsSearchQuery = ""
-                    },
-                    placeholder = stringResource(R.string.subscriptions_search_placeholder),
-                    autoFocus = false,
-                    actions = {
-                        Box {
-                            IconButton(onClick = { showSortMenu = true }) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Sort,
-                                    contentDescription = stringResource(R.string.subscriptions_sort_label),
-                                )
+            }
+
+            val currentOffsetPx = scrollBehavior.state.heightOffset.roundToInt()
+
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight()
+                        .clipToBounds()
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            val layoutHeight = (placeable.height + currentOffsetPx).coerceAtLeast(0)
+                            layout(placeable.width, layoutHeight) {
+                                placeable.place(0, currentOffsetPx)
                             }
-                            DropdownMenu(
-                                expanded = showSortMenu,
-                                onDismissRequest = { showSortMenu = false },
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.subscriptions_sort_label),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                )
-                                for (mode in SubscriptionSortMode.entries) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(mode.labelRes())) },
-                                        onClick = {
-                                            subsViewModel.setSortMode(mode)
-                                            showSortMenu = false
-                                        },
-                                        trailingIcon = {
-                                            if (subUiState.sortMode == mode) {
-                                                Icon(Icons.Default.Check, contentDescription = null)
-                                            }
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                    },
-                )
-            } else {
-                val density = LocalDensity.current
-                val showChips = !isFocusModeEnabled && chipsState.chips.isNotEmpty()
-                val baseBarHeight = 48.dp
-                val chipRowHeight = 38.dp
-                val totalHeight = baseBarHeight + (if (showChips) chipRowHeight else 0.dp)
-                val totalHeightPx = with(density) { totalHeight.toPx() }
-
-                SideEffect {
-                    if (scrollBehavior.state.heightOffsetLimit != -totalHeightPx) {
-                        scrollBehavior.state.heightOffsetLimit = -totalHeightPx
-                    }
-                }
-
-                val currentOffsetPx = scrollBehavior.state.heightOffset.roundToInt()
-
-                Box(
+                        },
+            ) {
+                Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .wrapContentHeight()
-                            .clipToBounds()
-                            .layout { measurable, constraints ->
-                                val placeable = measurable.measure(constraints)
-                                val layoutHeight = (placeable.height + currentOffsetPx).coerceAtLeast(0)
-                                layout(placeable.width, layoutHeight) {
-                                    placeable.place(0, currentOffsetPx)
-                                }
-                            },
+                            .background(MaterialTheme.colorScheme.surface),
                 ) {
-                    Column(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surface),
-                    ) {
-                        FlowTopBar(
-                            title = {
-                                if (!isFocusModeEnabled) {
-                                    FedoraBrandWordmark(
-                                        isDeepFlowActive = deepFlowActive,
-                                        onLongPress = toggleDeepFlow,
-                                        longPressLabel = deepFlowLabel,
+                    FlowTopBar(
+                        title = {
+                            if (!isFocusModeEnabled) {
+                                FedoraBrandWordmark(
+                                    isDeepFlowActive = false,
+                                    onLongPress = null,
+                                )
+                            }
+                        },
+                        leading = null,
+                        actions = {
+                            if (!isFocusModeEnabled) {
+                                IconButton(onClick = onNotificationClick) {
+                                    Icon(
+                                        Icons.Outlined.Notifications,
+                                        contentDescription = stringResource(R.string.notifications),
                                     )
                                 }
-                            },
-                            leading = null,
-                            actions = {
-                                if (!isFocusModeEnabled) {
-                                    IconButton(onClick = onNotificationClick) {
-                                        Icon(
-                                            Icons.Outlined.Notifications,
-                                            contentDescription = stringResource(R.string.notifications),
-                                        )
-                                    }
+                                IconButton(onClick = onSearchClick) {
+                                    Icon(
+                                        Icons.Outlined.Search,
+                                        contentDescription = stringResource(R.string.search),
+                                    )
                                 }
-                            },
-                            globalActions = FlowGlobalActionsMode.None,
-                            scrollBehavior = null,
-                        )
-                        if (showChips) {
-                            HomeChipRow(
-                                state = chipsState,
-                                pagerState = pagerState,
-                                onSelect = { key ->
-                                    viewModel.selectChip(key)
-                                    coroutineScope.launch {
-                                        val targetPage = if (key == HomeChip.Subscriptions.key) 1 else 0
-                                        pagerState.animateScrollToPage(targetPage)
-                                    }
-                                },
-                                onReselect = { key ->
-                                    coroutineScope.launch {
-                                        when (key) {
-                                            HomeChip.All.key -> {
-                                                if (gridState.firstVisibleItemIndex == 0) {
-                                                    viewModel.refreshFeed()
-                                                } else {
-                                                    gridState.animateScrollToItem(0)
-                                                }
-                                            }
-                                            HomeChip.Subscriptions.key -> {
-                                                if (subGridState.firstVisibleItemIndex == 0) {
-                                                    subsViewModel.refreshFeed()
-                                                } else {
-                                                    subGridState.animateScrollToItem(0)
-                                                }
-                                            }
-                                        }
-                                    }
-                                },
-                            )
-                        }
-                    }
+                            }
+                        },
+                        globalActions = FlowGlobalActionsMode.None,
+                        scrollBehavior = null,
+                    )
                 }
             }
         },
@@ -525,129 +376,54 @@ fun HomeScreen(
                         .padding(padding)
                         .background(MaterialTheme.colorScheme.background),
             ) {
-                HorizontalPager(
-                    state = pagerState,
+                ResettableHomePullToRefreshBox(
+                    resetKey = uiState.isLoading && uiState.videos.isEmpty(),
+                    isRefreshing = uiState.isRefreshing,
+                    onRefresh = { viewModel.refreshFeed() },
                     modifier = Modifier.fillMaxSize(),
-                    userScrollEnabled = !isFocusModeEnabled && !isManagingSubs,
-                ) { page ->
-                    when (page) {
-                        0 -> {
-                            ResettableHomePullToRefreshBox(
-                                resetKey = uiState.isLoading && uiState.videos.isEmpty(),
-                                isRefreshing = uiState.isRefreshing,
-                                onRefresh = { viewModel.refreshFeed() },
-                                modifier = Modifier.fillMaxSize(),
-                            ) {
-                                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                                    val feedLayout = rememberFeedGridLayout(maxWidth, HomeFeedColumns.ONE)
+                ) {
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        val feedLayout = rememberFeedGridLayout(maxWidth, HomeFeedColumns.ONE)
 
-                                    when {
-                                        !homeFeedEnabled -> {
-                                            HomeFeedDisabledState(modifier = Modifier.fillMaxSize())
-                                        }
-
-                                        uiState.isLoading && uiState.videos.isEmpty() -> {
-                                            FeedGridSkeleton(
-                                                layout = feedLayout,
-                                                listMode = false,
-                                                stackedInset = false,
-                                                placeholderCount = SKELETON_CARD_COUNT,
-                                                compactRowSpacing = 16.dp,
-                                            )
-                                        }
-
-                                        uiState.error != null && uiState.videos.isEmpty() -> {
-                                            FlowErrorState(
-                                                error = uiState.error ?: stringResource(R.string.error_occurred),
-                                                onRetry = { viewModel.retry() },
-                                            )
-                                        }
-
-                                        else -> {
-                                            ReportDrawnWhen {
-                                                uiState.videos.isNotEmpty()
-                                            }
-
-                                            HomeFeedGrid(
-                                                uiState = uiState,
-                                                feedLayout = feedLayout,
-                                                isListView = false,
-                                                gridState = gridState,
-                                                onVideoClick = onVideoClick,
-                                                onEnrichChannelMetadata = viewModel::enrichChannelMetadataIfMissing,
-                                                onContinueWatchingClick = { entry -> onVideoClick(entry.toResumeVideo()) },
-                                                onContinueWatchingRemove = viewModel::removeContinueWatchingEntry,
-                                                onRefresh = { viewModel.refreshFeed() },
-                                                onRetryLoadMore = viewModel::retryLoadMore,
-                                                footerMinVideos = 0,
-                                            )
-                                        }
-                                    }
-                                }
+                        when {
+                            !homeFeedEnabled -> {
+                                HomeFeedDisabledState(modifier = Modifier.fillMaxSize())
                             }
-                        }
 
-                        1 -> {
-                            if (isManagingSubs) {
-                                SubscriptionsManageContent(
-                                    channels = sortedChannels,
-                                    searchQuery = subsSearchQuery,
-                                    notificationStates = subUiState.notificationStates,
-                                    excludedShortsChannelIds = subUiState.excludedShortsChannelIds,
-                                    onChannelClick = onChannelClick,
-                                    onNotificationChange = subsViewModel::updateNotificationState,
-                                    onShortsExcludeChange = subsViewModel::setShortsChannelExcluded,
-                                    onUnsubscribe = { channel ->
-                                        coroutineScope.launch {
-                                            unsubscribeWithUndo(
-                                                viewModel = subsViewModel,
-                                                channel = channel,
-                                                snackbarHostState = snackbarHostState,
-                                                unsubscribedMessage =
-                                                    context.getString(R.string.unsubscribed_from_template, channel.name),
-                                                undoLabel = context.getString(R.string.undo),
-                                            )
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            } else if (subUiState.subscribedChannels.isEmpty() && !subUiState.isLoading) {
-                                FlowPullToRefreshBox(
-                                    isRefreshing = subUiState.isLoading,
-                                    onRefresh = subsViewModel::refreshFeed,
-                                    modifier = Modifier.fillMaxSize(),
-                                ) {
-                                    SubscriptionsEmptyState(modifier = Modifier.fillMaxSize())
-                                }
-                            } else if (subUiState.subscribedChannels.isEmpty() && subUiState.isLoading) {
-                                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                                    val feedLayout = rememberFeedGridLayout(maxWidth, HomeFeedColumns.ONE)
-                                    FeedGridSkeleton(
-                                        layout = feedLayout,
-                                        listMode = false,
-                                        stackedInset = false,
-                                        placeholderCount = SKELETON_CARD_COUNT,
-                                        compactRowSpacing = 16.dp,
+                            uiState.isLoading && uiState.videos.isEmpty() -> {
+                                FeedGridSkeleton(
+                                    layout = feedLayout,
+                                    listMode = false,
+                                    stackedInset = false,
+                                    placeholderCount = SKELETON_CARD_COUNT,
+                                    compactRowSpacing = 16.dp,
                                     )
+                            }
+
+                            uiState.error != null && uiState.videos.isEmpty() -> {
+                                FlowErrorState(
+                                    error = uiState.error ?: stringResource(R.string.error_occurred),
+                                    onRetry = { viewModel.retry() },
+                                )
+                            }
+
+                            else -> {
+                                ReportDrawnWhen {
+                                    uiState.videos.isNotEmpty()
                                 }
-                            } else {
-                                SubscriptionsFeedContent(
-                                    state = subUiState,
-                                    videos = subUiState.recentVideos,
-                                    topChannels = topChannels,
-                                    gridState = subGridState,
-                                    columnPreference = columnPreference,
-                                    onRefresh = subsViewModel::refreshFeed,
+
+                                HomeFeedGrid(
+                                    uiState = uiState,
+                                    feedLayout = feedLayout,
+                                    isListView = false,
+                                    gridState = gridState,
                                     onVideoClick = onVideoClick,
-                                    onChannelClick = { channel ->
-                                        subsViewModel.selectChannel(channel.id)
-                                        coroutineScope.launch { subGridState.animateScrollToItem(0) }
-                                    },
-                                    onChannelLongClick = onChannelClick,
-                                    onViewAllClick = { isManagingSubs = true },
-                                    onRetryFailedChannels = subsViewModel::retryFailedChannels,
-                                    onDismissFailedChannels = subsViewModel::dismissFailedChannels,
-                                    modifier = Modifier.fillMaxSize(),
+                                    onEnrichChannelMetadata = viewModel::enrichChannelMetadataIfMissing,
+                                    onContinueWatchingClick = { entry -> onVideoClick(entry.toResumeVideo()) },
+                                    onContinueWatchingRemove = viewModel::removeContinueWatchingEntry,
+                                    onRefresh = { viewModel.refreshFeed() },
+                                    onRetryLoadMore = viewModel::retryLoadMore,
+                                    footerMinVideos = 0,
                                 )
                             }
                         }

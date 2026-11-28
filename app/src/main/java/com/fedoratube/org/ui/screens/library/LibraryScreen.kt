@@ -405,13 +405,6 @@ private fun DownloadsFeed(
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = if (isFocusMode) 4.dp else 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (!isFocusMode) {
-                    item(key = "header_videos") {
-                        FlowSectionHeader(
-                            text = stringResource(R.string.tab_videos),
-                        )
-                    }
-                }
                 itemsIndexed(downloadedVideos.orEmpty(), key = { _, v -> "v_${v.video.id}" }) { index, video ->
                     val isSelected = video.video.id in selectedVideoIds
                     VideoDownloadItem(

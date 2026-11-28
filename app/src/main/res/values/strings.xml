@@ -3627,6 +3627,7 @@
     <string name="settings_downloads_title">Downloads &amp; storage</string>
     <string name="settings_network_title">Network</string>
     <string name="settings_wellbeing_title">Wellbeing</string>
+    <string name="settings_group_general">General</string>
     <string name="settings_group_look">Look &amp; feel</string>
     <string name="settings_group_watching">Watching</string>
     <string name="settings_group_data">Your data</string>

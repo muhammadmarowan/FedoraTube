@@ -112,10 +112,7 @@ internal fun PlaylistHeader(
         modifier = modifier.fillMaxWidth().padding(HeaderPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PlaylistArtwork(url = state.thumbnailUrl, modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.size(4.dp))
         PlaylistTitleBlock(state)
-        PlaylistPrimaryActions(actions)
         Row(verticalAlignment = Alignment.CenterVertically) {
             PlaylistSecondaryActions(state, actions)
             Spacer(Modifier.weight(1f))
@@ -135,12 +132,9 @@ internal fun PlaylistHeaderPane(
         modifier = modifier.padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PlaylistArtwork(url = state.thumbnailUrl, modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.size(4.dp))
         PlaylistTitleBlock(state)
         Spacer(Modifier.weight(1f))
         PlaylistSecondaryActions(state, actions)
-        PlaylistPrimaryActions(actions)
     }
 }
 

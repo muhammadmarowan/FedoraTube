@@ -38,8 +38,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,6 +85,11 @@ internal fun FedoraNavigationBar(
     val overflowTabs = tabs.drop(barTabs.size)
     val totalTabsCount = barTabs.size + (if (overflowTabs.isNotEmpty()) 1 else 0)
 
+    val currentOnTabSelected by rememberUpdatedState(onTabSelected)
+    val currentSelectedTab by rememberUpdatedState(selectedTab)
+    val currentBarTabs by rememberUpdatedState(barTabs)
+    val currentOverflowTabs by rememberUpdatedState(overflowTabs)
+
     val selectedIndex = remember(barTabs, overflowTabs, selectedTab) {
         val idx = barTabs.indexOf(selectedTab)
         if (idx >= 0) idx
@@ -90,12 +97,21 @@ internal fun FedoraNavigationBar(
         else 0
     }
 
+    var isDragging by remember { mutableStateOf(false) }
+    var dragIndex by remember { mutableFloatStateOf(0f) }
+
+    val targetIndex = if (isDragging) dragIndex else selectedIndex.toFloat()
+
     val animatedIndex by animateFloatAsState(
-        targetValue = selectedIndex.toFloat(),
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        ),
+        targetValue = targetIndex,
+        animationSpec = if (isDragging) {
+            spring(dampingRatio = 1f, stiffness = Spring.StiffnessHigh)
+        } else {
+            spring(
+                dampingRatio = Spring.DampingRatioLowBouncy,
+                stiffness = Spring.StiffnessMediumLow,
+            )
+        },
         label = "nav_indicator_slide",
     )
 
@@ -103,19 +119,6 @@ internal fun FedoraNavigationBar(
     val density = LocalDensity.current
     val tabWidthPx = with(density) { TabWidth.toPx() }
     var overflowExpanded by remember { mutableStateOf(false) }
-
-    fun selectTabFromOffset(x: Float) {
-        val targetIndex = (x / tabWidthPx).toInt().coerceIn(0, totalTabsCount - 1)
-        if (targetIndex < barTabs.size) {
-            val targetTab = barTabs[targetIndex]
-            if (targetTab != selectedTab) {
-                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                onTabSelected(targetTab)
-            }
-        } else if (overflowTabs.isNotEmpty()) {
-            overflowExpanded = true
-        }
-    }
 
     Box(
         modifier =
@@ -147,16 +150,60 @@ internal fun FedoraNavigationBar(
             Box(
                 modifier = Modifier
                     .padding(3.dp)
-                    .pointerInput(barTabs, totalTabsCount, tabWidthPx, selectedTab) {
+                    .pointerInput(tabWidthPx, totalTabsCount) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
-                            selectTabFromOffset(down.position.x)
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val change = event.changes.firstOrNull() ?: break
-                                if (!change.pressed) break
-                                selectTabFromOffset(change.position.x)
-                                change.consume()
+                            val startX = down.position.x
+                            var currentX = startX
+                            var hasDragged = false
+                            val touchSlop = viewConfiguration.touchSlop
+                            var currentSlot = (startX / tabWidthPx).toInt().coerceIn(0, totalTabsCount - 1)
+                            dragIndex = (startX / tabWidthPx).coerceIn(0f, (totalTabsCount - 1).toFloat())
+
+                            try {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!change.pressed) {
+                                        if (hasDragged) {
+                                            val finalSlot = (currentX / tabWidthPx).roundToInt().coerceIn(0, totalTabsCount - 1)
+                                            if (finalSlot < currentBarTabs.size) {
+                                                currentOnTabSelected(currentBarTabs[finalSlot])
+                                            } else if (currentOverflowTabs.isNotEmpty()) {
+                                                overflowExpanded = true
+                                            }
+                                        } else {
+                                            val tapSlot = (startX / tabWidthPx).toInt().coerceIn(0, totalTabsCount - 1)
+                                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                            if (tapSlot < currentBarTabs.size) {
+                                                currentOnTabSelected(currentBarTabs[tapSlot])
+                                            } else if (currentOverflowTabs.isNotEmpty()) {
+                                                overflowExpanded = true
+                                            }
+                                        }
+                                        break
+                                    }
+
+                                    currentX = change.position.x
+                                    val diff = kotlin.math.abs(currentX - startX)
+                                    if (!hasDragged && diff > touchSlop / 2) {
+                                        hasDragged = true
+                                        isDragging = true
+                                    }
+
+                                    if (hasDragged) {
+                                        change.consume()
+                                        val newIndex = (currentX / tabWidthPx).coerceIn(0f, (totalTabsCount - 1).toFloat())
+                                        dragIndex = newIndex
+                                        val newSlot = newIndex.roundToInt().coerceIn(0, totalTabsCount - 1)
+                                        if (newSlot != currentSlot) {
+                                            currentSlot = newSlot
+                                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                        }
+                                    }
+                                }
+                            } finally {
+                                isDragging = false
                             }
                         }
                     },
