@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +24,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.memory.MemoryCache
+import com.fedoratube.org.player.feed.FeedPlaybackManager
+import com.fedoratube.org.ui.components.shared.card.InlineFeedPlayerView
 
 object MediaThumbnailDefaults {
     val VideoWidth: Dp = 152.dp
@@ -77,6 +81,11 @@ fun MediaThumbnail(
             contentScale = ContentScale.Crop,
             onImageKey = reportImageKey,
         )
+
+        val activeFeedVideoId by FeedPlaybackManager.activeVideoId.collectAsState()
+        if (activeFeedVideoId == videoId) {
+            InlineFeedPlayerView(modifier = Modifier.fillMaxSize())
+        }
 
         if (durationSeconds != null && durationSeconds > 0) {
             DurationBadge(

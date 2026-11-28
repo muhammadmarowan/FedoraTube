@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.rounded.Science
@@ -72,6 +73,7 @@ internal data class SettingsHomeState(
     /** Shown on the update row while a check the user started is running; null when idle. */
     val updateCheckingLabel: String?,
     val isFocusModeEnabled: Boolean = false,
+    val isFeedPlaybackEnabled: Boolean = true,
     val autoClearCacheHours: Int = 12,
 )
 
@@ -83,6 +85,7 @@ internal class SettingsHomeActions(
     val onScrobbleChange: (Boolean) -> Unit,
     val onShowOnSearchChange: (Boolean) -> Unit,
     val onCheckForUpdates: () -> Unit,
+    val onFeedPlaybackChange: (Boolean) -> Unit = {},
     val onFocusModeChange: (Boolean) -> Unit = {},
     val onAutoClearCacheClick: () -> Unit = {},
     val onToggleBetaProgram: (Boolean) -> Unit = {},
@@ -115,6 +118,17 @@ internal fun SettingsListScope.homeContent(
         }
         // B - Blocked channels
         page(SettingsDestination.HIDDEN_CONTENT)
+        // F - Feed playback
+        row("home.general.feed_playback") { shape ->
+            FlowSwitchRow(
+                title = stringResource(R.string.feed_playback_title),
+                supportingText = stringResource(R.string.feed_playback_summary),
+                checked = state.isFeedPlaybackEnabled,
+                onCheckedChange = actions.onFeedPlaybackChange,
+                leadingIcon = Icons.Outlined.PlayCircle,
+                shape = shape,
+            )
+        }
         // F - Focus Mode
         row(HomeIndex.focusMode.key) { shape ->
             FlowSwitchRow(

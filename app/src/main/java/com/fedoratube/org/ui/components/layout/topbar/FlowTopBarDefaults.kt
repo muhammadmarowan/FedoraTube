@@ -1,26 +1,24 @@
 package com.fedoratube.org.ui.components.layout.topbar
 
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
  * Shared look of every non-player top bar.
- *
- * The values here are not Material defaults on purpose: Flow paints screens on
- * `colorScheme.background` rather than `surface`, and [WindowInsets] owns no status-bar padding
- * because the root `Scaffold` in `FlowApp` already consumes `WindowInsets.systemBars`. Letting a
- * `TopAppBar` apply its own insets would double the status-bar gap on every screen.
  */
 object FlowTopBarDefaults {
-    /** Status bar padding is applied once by the root scaffold, never by an individual bar. */
-    val WindowInsets: WindowInsets = WindowInsets(0.dp)
+    /** Status bar padding is applied by each bar to allow content to scroll underneath. */
+    val WindowInsets: WindowInsets
+        @Composable get() = androidx.compose.foundation.layout.WindowInsets.statusBars
 
     /**
      * Internal because [TopAppBarColors] is an experimental Material type: exposing it would force
@@ -30,8 +28,8 @@ object FlowTopBarDefaults {
     @Composable
     internal fun colors(): TopAppBarColors =
         TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
-            scrolledContainerColor = MaterialTheme.colorScheme.background,
+            containerColor = Color(0xD90F0F12),
+            scrolledContainerColor = Color(0xD90F0F12),
             titleContentColor = MaterialTheme.colorScheme.onBackground,
             navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,

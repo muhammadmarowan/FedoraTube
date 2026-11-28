@@ -34,6 +34,7 @@ fun SearchTopBar(
     textFieldState: TextFieldState,
     onSearch: (String) -> Unit,
     onBack: (() -> Unit)? = null,
+    onClear: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     placeholder: String = stringResource(R.string.search_videos_channels_placeholder),
     onVoiceSearch: () -> Unit = {},
@@ -81,17 +82,21 @@ fun SearchTopBar(
             },
         )
 
-        if (textFieldState.text.isNotEmpty()) {
-            IconButton(
-                onClick = { textFieldState.clearText() },
-                modifier = Modifier.size(40.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = stringResource(R.string.clear),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            }
+        IconButton(
+            onClick = {
+                if (onClear != null) {
+                    onClear()
+                } else {
+                    textFieldState.clearText()
+                }
+            },
+            modifier = Modifier.size(40.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = stringResource(R.string.clear),
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
         }
 
         actions?.invoke()

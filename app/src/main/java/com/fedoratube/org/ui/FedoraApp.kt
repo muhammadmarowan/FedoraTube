@@ -479,8 +479,8 @@ fun FedoraApp(
                         } else {
                             androidx.compose.material3.MaterialTheme.colorScheme.background
                         },
-                    // Pages run under the bottom chrome and clear it themselves through LocalFlowBottomInsets.
-                    contentWindowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                    // Pages run under the top status bar and bottom chrome with translucent overlays.
+                    contentWindowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal),
                 ) { paddingValues ->
                     val layoutDirection = LocalLayoutDirection.current
                     val contentPadding = paddingValues

@@ -81,6 +81,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
@@ -154,7 +155,7 @@ private const val MILLIS_PER_SECOND = 1000L
 @OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
 @Composable
 fun HomeScreen(
-    onVideoClick: (Video) -> Unit,
+    onVideoClick: (video: Video, startPositionMs: Long?) -> Unit,
     onSearchClick: () -> Unit,
     onNavigateToSettings: () -> Unit = {},
     onNavigateToMusic: () -> Unit = {},
@@ -325,7 +326,7 @@ fun HomeScreen(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.surface),
+                            .background(Color(0xD90F0F12)),
                 ) {
                     FlowTopBar(
                         title = {
@@ -419,7 +420,7 @@ fun HomeScreen(
                                     gridState = gridState,
                                     onVideoClick = onVideoClick,
                                     onEnrichChannelMetadata = viewModel::enrichChannelMetadataIfMissing,
-                                    onContinueWatchingClick = { entry -> onVideoClick(entry.toResumeVideo()) },
+                                    onContinueWatchingClick = { entry -> onVideoClick(entry.toResumeVideo(), null) },
                                     onContinueWatchingRemove = viewModel::removeContinueWatchingEntry,
                                     onRefresh = { viewModel.refreshFeed() },
                                     onRetryLoadMore = viewModel::retryLoadMore,

@@ -31,7 +31,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -48,7 +52,7 @@ import com.fedoratube.org.ui.components.shared.ChannelGroupBadge
 import com.fedoratube.org.ui.components.shared.flowArtistShape
 import com.fedoratube.org.ui.components.shared.titleMarquee
 
-private val AvatarItemWidth = 64.dp
+private val AvatarItemWidth = 68.dp
 private val AvatarSize = 56.dp
 private val BadgeOffset = 2.dp
 private val BadgeIconSize = 12.dp
@@ -93,7 +97,6 @@ internal fun ChannelAvatarItem(
         modifier =
             modifier
                 .width(AvatarItemWidth)
-                .clip(RoundedCornerShape(14.dp))
                 .clickable(
                     onClick = onClick,
                 ),
@@ -143,24 +146,44 @@ internal fun ChannelAvatarItem(
             }
         }
         Spacer(modifier = Modifier.height(LabelSpacing))
-        Text(
-            text = channel.name,
-            style =
-                if (selected) {
-                    MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
-                } else {
-                    MaterialTheme.typography.labelSmall
-                },
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            color =
-                if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-            textAlign = TextAlign.Center,
-        )
+        Box(
+            modifier =
+                Modifier
+                    .width(AvatarItemWidth)
+                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            brush =
+                                Brush.horizontalGradient(
+                                    0.78f to Color.Black,
+                                    1.0f to Color.Transparent,
+                                ),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = channel.name,
+                style =
+                    if (selected) {
+                        MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                    } else {
+                        MaterialTheme.typography.labelSmall
+                    },
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                color =
+                    if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 

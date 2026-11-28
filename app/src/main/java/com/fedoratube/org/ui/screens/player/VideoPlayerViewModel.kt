@@ -382,6 +382,7 @@ class VideoPlayerViewModel
 
         /** Drops the load, the queue and the music player so this screen owns playback outright. */
         private fun takeOverPlayback() {
+            com.fedoratube.org.player.feed.FeedPlaybackManager.stop()
             loads.cancel()
             recovery.onPlaybackRequested()
             playerManager.pause()

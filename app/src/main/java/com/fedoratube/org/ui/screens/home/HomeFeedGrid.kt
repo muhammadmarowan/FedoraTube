@@ -8,20 +8,27 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.fedoratube.org.R
+import com.fedoratube.org.data.local.PlayerPreferences
 import com.fedoratube.org.data.local.VideoHistoryEntry
 import com.fedoratube.org.data.model.Video
+import com.fedoratube.org.player.feed.FeedPlaybackManager
 import com.fedoratube.org.ui.components.FeedGridLayout
 import com.fedoratube.org.ui.components.layout.flowBottomContentPadding
 import com.fedoratube.org.ui.components.shared.FlowFeedProgress
 import com.fedoratube.org.ui.components.shared.card.MediaVideoCard
 import com.fedoratube.org.ui.components.shared.card.VideoCardLayout
+import kotlinx.coroutines.delay
 
 private const val FEED_FOOTER_MIN_VIDEOS = 100
 private val FeedTopPadding = 4.dp
@@ -32,7 +39,7 @@ internal fun HomeFeedGrid(
     feedLayout: FeedGridLayout,
     isListView: Boolean,
     gridState: LazyGridState,
-    onVideoClick: (Video) -> Unit,
+    onVideoClick: (Video, Long?) -> Unit,
     onEnrichChannelMetadata: (Video) -> Unit,
     onContinueWatchingClick: (VideoHistoryEntry) -> Unit,
     onContinueWatchingRemove: (String) -> Unit,
@@ -41,6 +48,9 @@ internal fun HomeFeedGrid(
     onRetryLoadMore: () -> Unit = {},
     footerMinVideos: Int = FEED_FOOTER_MIN_VIDEOS,
 ) {
+    val context = LocalContext.current
+    val preferences = remember(context) { PlayerPreferences(context) }
+    val isFeedPlaybackEnabled by preferences.feedPlaybackEnabled.collectAsState(initial = true)
     val videos = uiState.videos
     val channelMemoryReason = stringResource(R.string.home_reason_channel_memory)
     val rows =
@@ -52,6 +62,34 @@ internal fun HomeFeedGrid(
                 showShorts = false,
             )
         }
+
+    val isScrollInProgress = gridState.isScrollInProgress
+    LaunchedEffect(isScrollInProgress, isFeedPlaybackEnabled, rows) {
+        if (!isFeedPlaybackEnabled) {
+            FeedPlaybackManager.stop()
+            return@LaunchedEffect
+        }
+
+        if (isScrollInProgress) {
+            FeedPlaybackManager.stop()
+        } else {
+            delay(900)
+            val visibleItems = gridState.layoutInfo.visibleItemsInfo
+            val firstVideoRow = visibleItems.firstOrNull { item ->
+                item.index in rows.indices && rows[item.index] is HomeFeedRow.VideoCard
+            }
+            if (firstVideoRow != null) {
+                val videoCard = rows[firstVideoRow.index] as HomeFeedRow.VideoCard
+                FeedPlaybackManager.play(videoCard.video, context)
+            }
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            FeedPlaybackManager.stop()
+        }
+    }
 
     LazyVerticalGrid(
         columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(1),
@@ -77,7 +115,10 @@ internal fun HomeFeedGrid(
                     MediaVideoCard(
                         video = row.video,
                         layout = VideoCardLayout.Stacked,
-                        onClick = { onVideoClick(row.video) },
+                        onClick = {
+                            val resumePos = FeedPlaybackManager.stopAndGetPosition(row.video.id)
+                            onVideoClick(row.video, resumePos)
+                        },
                         useInternalPadding = false,
                         reason = channelMemoryReason.takeIf { uiState.origins[row.video.id]?.kind == HomeCardOrigin.Kind.CHANNEL_MEMORY },
                         whyShown = uiState.origins[row.video.id]?.label(),

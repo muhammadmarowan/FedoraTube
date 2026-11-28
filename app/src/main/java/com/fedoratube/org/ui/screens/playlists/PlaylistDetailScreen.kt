@@ -35,7 +35,6 @@ import com.fedoratube.org.ui.components.library.PlaylistDetailTopBar
 import com.fedoratube.org.ui.components.library.PlaylistHeader
 import com.fedoratube.org.ui.components.library.PlaylistHeaderActions
 import com.fedoratube.org.ui.components.library.PlaylistHeaderPane
-import com.fedoratube.org.ui.components.library.PlaylistSearchBar
 import com.fedoratube.org.ui.components.library.PlaylistSortChip
 import com.fedoratube.org.ui.components.library.PlaylistSortOrder
 import com.fedoratube.org.ui.components.shared.FlowErrorState
@@ -171,27 +170,28 @@ fun PlaylistDetailScreen(
         topBar = {
             PlaylistDetailTopBar(
                 title = uiState.playlistName,
-                showTitle = (showCollapsedTitle && !twoPane) || selectionMode,
                 inSelectionMode = selectionMode,
                 selectedCount = selectedIds.size,
                 allSelected = shownVideos.isNotEmpty() && shownVideos.all { it.id in selectedIds },
-                canSelect = canModify && displayVideos.isNotEmpty(),
-                isWatchLater = uiState.isWatchLater,
-                search =
-                    PlaylistSearchBar(
-                        query = searchQuery,
-                        onOpen = { searchQuery = "" },
-                        onQueryChange = { searchQuery = it },
-                        onClose = { searchQuery = null },
-                    ),
                 onNavigateBack = onNavigateBack,
-                onEnterSelection = { selectionMode = true },
                 onClearSelection = exitSelection,
                 onSelectAll = {
                     val shownIds = shownVideos.mapTo(HashSet()) { it.id }
                     selectedIds = if (selectedIds.containsAll(shownIds)) selectedIds - shownIds else selectedIds + shownIds
                 },
                 onDelete = { dialog = PlaylistDialog.RemoveSelected(selectedIds) },
+                isSaved = headerState.isSaved,
+                canSave = headerState.canSave,
+                onSaveToggle = headerActions.onSaveToggle,
+                isDownloaded = headerState.isDownloaded,
+                downloadProgress = headerState.downloadProgress,
+                onDownloadAll = headerActions.onDownloadAll,
+                sortOptions = PlaylistSortOrder.availableFor(uiState.isLocalPlaylist, uiState.isLikes),
+                selectedSort = sortOrder,
+                onSortSelected = viewModel::setSortOrder,
+                canEdit = headerState.canEdit,
+                onEdit = headerActions.onEdit,
+                onDeletePlaylist = headerActions.onDelete,
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -253,12 +253,9 @@ fun PlaylistDetailScreen(
                         },
                         mainPane = {
                             if (twoPane || isSearching) {
-                                Column {
-                                    Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { sortChip() }
-                                    list(null)
-                                }
+                                list(null)
                             } else {
-                                list { PlaylistHeader(state = headerState, actions = headerActions, sortChip = sortChip) }
+                                list { PlaylistHeader(state = headerState, actions = headerActions, sortChip = {}) }
                             }
                         },
                     )

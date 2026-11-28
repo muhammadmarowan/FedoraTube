@@ -1,0 +1,155 @@
+package com.fedoratube.org.player.feed
+
+import android.content.Context
+import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import com.fedoratube.org.data.model.Video
+import com.fedoratube.org.player.stream.InnerTubeVideoStreamExtractor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Manages inline video playback for feed cards when scrolling stops (YouTube style).
+ */
+@OptIn(UnstableApi::class)
+object FeedPlaybackManager {
+    private var exoPlayer: ExoPlayer? = null
+    private val scope = CoroutineScope(Dispatchers.Main + Job())
+    private var loadJob: Job? = null
+    private var progressJob: Job? = null
+
+    private val _activeVideoId = MutableStateFlow<String?>(null)
+    val activeVideoId: StateFlow<String?> = _activeVideoId.asStateFlow()
+
+    private val _isPlaying = MutableStateFlow(false)
+    val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
+
+    private val _isMuted = MutableStateFlow(true)
+    val isMuted: StateFlow<Boolean> = _isMuted.asStateFlow()
+
+    private val _currentPositionMs = MutableStateFlow(0L)
+    val currentPositionMs: StateFlow<Long> = _currentPositionMs.asStateFlow()
+
+    private val _durationMs = MutableStateFlow(0L)
+    val durationMs: StateFlow<Long> = _durationMs.asStateFlow()
+
+    fun getPlayer(context: Context): ExoPlayer {
+        return exoPlayer ?: ExoPlayer.Builder(context.applicationContext).build().apply {
+            volume = if (_isMuted.value) 0f else 1f
+            repeatMode = Player.REPEAT_MODE_ALL
+            playWhenReady = true
+            addListener(object : Player.Listener {
+                override fun onIsPlayingChanged(playing: Boolean) {
+                    _isPlaying.value = playing
+                }
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState == Player.STATE_READY) {
+                        _durationMs.value = duration.coerceAtLeast(0L)
+                    }
+                }
+            })
+            exoPlayer = this
+        }
+    }
+
+    fun play(video: Video, context: Context) {
+        if (_activeVideoId.value == video.id) return
+
+        stop()
+        _activeVideoId.value = video.id
+        _currentPositionMs.value = 0L
+        _durationMs.value = (video.duration * 1000L).coerceAtLeast(0L)
+
+        val player = getPlayer(context)
+
+        loadJob = scope.launch {
+            try {
+                val extraction = withContext(Dispatchers.IO) {
+                    InnerTubeVideoStreamExtractor.extract(video.id)
+                } ?: return@launch
+
+                if (_activeVideoId.value != video.id) return@launch
+
+                val candidateFormat = extraction.videoFormats.firstOrNull { 
+                    it.url != null && !it.url.isNullOrEmpty()
+                } ?: extraction.videoFormats.firstOrNull()
+
+                val streamUrl = candidateFormat?.url
+                if (streamUrl != null) {
+                    val mediaItem = MediaItem.fromUri(streamUrl)
+                    player.setMediaItem(mediaItem)
+                    player.prepare()
+                    player.play()
+
+                    startProgressTracking()
+                }
+            } catch (_: Exception) {
+                // Fail gracefully, keep image thumbnail
+            }
+        }
+    }
+
+    private fun startProgressTracking() {
+        progressJob?.cancel()
+        progressJob = scope.launch {
+            while (isActive) {
+                exoPlayer?.let { p ->
+                    _currentPositionMs.value = p.currentPosition
+                    if (p.duration > 0) {
+                        _durationMs.value = p.duration
+                    }
+                }
+                delay(200)
+            }
+        }
+    }
+
+    fun toggleMute() {
+        val newMuted = !_isMuted.value
+        _isMuted.value = newMuted
+        exoPlayer?.volume = if (newMuted) 0f else 1f
+    }
+
+    fun seekForward10s() {
+        exoPlayer?.let { p ->
+            val target = (p.currentPosition + 10_000L).coerceAtMost(p.duration.coerceAtLeast(0L))
+            p.seekTo(target)
+            _currentPositionMs.value = target
+        }
+    }
+
+    fun stopAndGetPosition(videoId: String): Long? {
+        val pos = if (_activeVideoId.value == videoId) {
+            _currentPositionMs.value.takeIf { it > 1000L }
+        } else null
+        stop()
+        return pos
+    }
+
+    fun stop() {
+        loadJob?.cancel()
+        progressJob?.cancel()
+        _activeVideoId.value = null
+        _isPlaying.value = false
+        _currentPositionMs.value = 0L
+        exoPlayer?.stop()
+        exoPlayer?.clearMediaItems()
+    }
+
+    fun release() {
+        stop()
+        exoPlayer?.release()
+        exoPlayer = null
+    }
+}

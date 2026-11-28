@@ -108,15 +108,11 @@ internal fun PlaylistHeader(
     sortChip: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth().padding(HeaderPadding),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        PlaylistTitleBlock(state)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            PlaylistSecondaryActions(state, actions)
-            Spacer(Modifier.weight(1f))
-            sortChip()
+    if (state.description.isNotEmpty()) {
+        Column(
+            modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            PlaylistTitleBlock(state)
         }
     }
 }
@@ -167,18 +163,6 @@ private fun PlaylistArtwork(
 
 @Composable
 private fun ColumnScope.PlaylistTitleBlock(state: PlaylistHeaderState) {
-    Text(
-        text = state.name,
-        style = MaterialTheme.typography.headlineMediumEmphasized,
-        color = MaterialTheme.colorScheme.onSurface,
-    )
-    if (state.metadata.isNotEmpty()) {
-        Text(
-            text = state.metadata,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
     if (state.description.isNotEmpty()) {
         var expanded by rememberSaveable(state.description) { mutableStateOf(false) }
         Text(

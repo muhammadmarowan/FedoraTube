@@ -352,7 +352,16 @@ fun SearchScreen(
                         SearchTopBar(
                             textFieldState = state.textFieldState,
                             onSearch = submit,
-                            onBack = { if (showResults) resetSearch() else onBack?.invoke() },
+                            onBack = { onBack?.invoke() },
+                            onClear = {
+                                if (showResults) {
+                                    resetSearch()
+                                } else if (state.textFieldState.text.isNotEmpty()) {
+                                    state.textFieldState.setTextAndPlaceCursorAtEnd("")
+                                } else {
+                                    onBack?.invoke()
+                                }
+                            },
                             placeholder = stringResource(R.string.search_videos_channels_placeholder),
                             focusRequester = focusRequester,
                             onFieldFocused = state::startTyping,

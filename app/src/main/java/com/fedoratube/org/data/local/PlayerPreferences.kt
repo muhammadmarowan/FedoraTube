@@ -72,6 +72,7 @@ class PlayerPreferences(
     private object Keys {
         val DEFAULT_QUALITY_WIFI = stringPreferencesKey("default_quality_wifi")
         val DEFAULT_QUALITY_CELLULAR = stringPreferencesKey("default_quality_cellular")
+        val FEED_PLAYBACK_ENABLED = booleanPreferencesKey("feed_playback_enabled")
         val DEFAULT_VIDEO_CODEC = stringPreferencesKey("default_video_codec")
         val FALLBACK_VIDEO_CODEC = stringPreferencesKey("fallback_video_codec")
         val BACKGROUND_PLAY_ENABLED = booleanPreferencesKey("background_play_enabled")
@@ -1652,6 +1653,18 @@ class PlayerPreferences(
     }
 
     // Autoplay
+    val feedPlaybackEnabled: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                preferences[Keys.FEED_PLAYBACK_ENABLED] ?: true
+            }
+
+    suspend fun setFeedPlaybackEnabled(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.FEED_PLAYBACK_ENABLED] = enabled
+        }
+    }
+
     val autoplayEnabled: Flow<Boolean> =
         context.playerPreferencesDataStore.data
             .map { preferences ->

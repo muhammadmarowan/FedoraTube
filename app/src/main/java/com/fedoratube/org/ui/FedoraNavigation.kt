@@ -74,8 +74,8 @@ fun NavGraphBuilder.flowAppGraph(
     composable("home") {
         currentRoute.value = "home"
         HomeScreen(
-            onVideoClick = { video ->
-                playerViewModel.playVideo(video)
+            onVideoClick = { video, startPositionMs ->
+                playerViewModel.playVideo(video, startPositionMs = startPositionMs)
                 GlobalPlayerState.setCurrentVideo(video)
             },
             onSearchClick = {

@@ -35,7 +35,7 @@ internal fun HomeChipContent(
     feedLayout: FeedGridLayout,
     isListView: Boolean,
     gridState: LazyGridState,
-    onVideoClick: (Video) -> Unit,
+    onVideoClick: (Video, Long?) -> Unit,
     onPlayMix: (HomeMix) -> Unit,
     onRefresh: () -> Unit,
     onEnrichVideo: (Video) -> Unit,
