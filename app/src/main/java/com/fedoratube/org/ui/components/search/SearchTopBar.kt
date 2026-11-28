@@ -10,6 +10,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,8 +25,9 @@ import com.fedoratube.org.R
 import com.fedoratube.org.ui.components.shared.FlowSearchField
 
 /**
- * Modern Search bar: Clean pill field carrying the query and its integrated clear button.
+ * Modern Search bar: Clean pill field carrying the query, with separate back and clear buttons.
  * Back button appears when in results mode or when onBack is explicitly passed.
+ * Clear cross button appears separately on the right when text is not empty.
  */
 @Composable
 fun SearchTopBar(
@@ -66,7 +68,7 @@ fun SearchTopBar(
             modifier = Modifier.weight(1f),
             onSearch = onSearch,
             onClear = { textFieldState.clearText() },
-            showClearButton = true,
+            showClearButton = false,
             focusRequester = focusRequester,
             onFieldFocused = onFieldFocused,
             leadingIcon = {
@@ -78,6 +80,19 @@ fun SearchTopBar(
                 )
             },
         )
+
+        if (textFieldState.text.isNotEmpty()) {
+            IconButton(
+                onClick = { textFieldState.clearText() },
+                modifier = Modifier.size(40.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.clear),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
 
         actions?.invoke()
     }

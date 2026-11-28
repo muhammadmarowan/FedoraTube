@@ -74,24 +74,12 @@ internal fun HistoryFilterRow(
 ) {
     var sortExpanded by remember { mutableStateOf(false) }
     var yearExpanded by remember { mutableStateOf(false) }
-    val visibleFilters =
-        remember {
-            HistoryContentFilter.entries.filter { it != HistoryContentFilter.Shorts }
-        }
 
     LazyRow(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = FilterRowPadding,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(items = visibleFilters, key = { it.name }) { filter ->
-            FlowFilterChip(
-                label = filter.label(),
-                selected = selectedFilter == filter,
-                onClick = { onFilterSelected(filter) },
-            )
-        }
-
         item(key = "sort") {
             Box {
                 FlowFilterChip(

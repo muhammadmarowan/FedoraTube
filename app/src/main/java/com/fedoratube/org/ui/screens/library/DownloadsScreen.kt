@@ -123,14 +123,7 @@ fun DownloadsScreen(
         selectionMode = false
         selectedIds = emptySet()
     }
-    val shownIds =
-        if (selectedKind ==
-            MediaKind.Videos
-        ) {
-            uiState.downloadedVideos.map { it.video.id }
-        } else {
-            uiState.downloadedMusic.map { it.track.videoId }
-        }
+    val shownIds = uiState.downloadedVideos.map { it.video.id }
 
     BackHandler(enabled = selectionMode) { exitSelection() }
     BackHandler(enabled = isSearching && !selectionMode) {
@@ -219,90 +212,27 @@ fun DownloadsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
-            Column(Modifier.fillMaxSize()) {
-                LibraryKindHeader(
-                    query = uiState.query,
-                    onQueryChange = viewModel::setQuery,
-                    placeholder = stringResource(R.string.downloads_search_hint),
-                    selectedKind = selectedKind,
-                    onKindSelected = {
-                        exitSelection()
-                        selectedKind = it
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .dismissKeyboardOnPress { focusManager.clearFocus() },
+            ) {
+                VideosDownloadsList(
+                    shelf = { inset ->
+                        DownloadCollectionsShelf(uiState.videoCollections, onOpenCollection, onRemoveCollection, inset)
                     },
-                    trailing = null,
+                    videos = uiState.downloadedVideos,
+                    totalCount = uiState.totalVideoCount,
+                    incomplete = uiState.incompleteVideoDownloads,
+                    progress = uiState.progress,
+                    mergingIds = uiState.mergingVideoIds,
+                    query = uiState.query,
+                    selection = selection,
+                    activeActions = activeActions,
+                    onVideoClick = onVideoClick,
+                    onDelete = { id, title -> pendingDeletion = PendingDeletion(setOf(id), title) },
+                    onHomeClick = onHomeClick,
                 )
-                val hasNothing =
-                    uiState.totalVideoCount == 0 &&
-                        uiState.totalMusicCount == 0 &&
-                        uiState.incompleteVideoDownloads.isEmpty() &&
-                        uiState.incompleteMusicDownloads.isEmpty()
-
-                val musicColumns = flowGridColumns(compact = 1, medium = 1, expanded = 2)
-                val pagerState =
-                    rememberPagerState(
-                        initialPage = if (selectedKind == MediaKind.Videos) 0 else 1,
-                        pageCount = { 2 },
-                    )
-                val pagerScope = rememberCoroutineScope()
-
-                LaunchedEffect(pagerState.currentPage) {
-                    val newKind = if (pagerState.currentPage == 0) MediaKind.Videos else MediaKind.Music
-                    if (selectedKind != newKind) {
-                        exitSelection()
-                        selectedKind = newKind
-                    }
-                }
-
-                LaunchedEffect(selectedKind) {
-                    val targetPage = if (selectedKind == MediaKind.Videos) 0 else 1
-                    if (pagerState.currentPage != targetPage) {
-                        pagerState.animateScrollToPage(targetPage)
-                    }
-                }
-
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.weight(1f).dismissKeyboardOnPress { focusManager.clearFocus() },
-                ) { page ->
-                    when (page) {
-                        0 -> {
-                            VideosDownloadsList(
-                                shelf = { inset ->
-                                    DownloadCollectionsShelf(uiState.videoCollections, onOpenCollection, onRemoveCollection, inset)
-                                },
-                                videos = uiState.downloadedVideos,
-                                totalCount = uiState.totalVideoCount,
-                                incomplete = uiState.incompleteVideoDownloads,
-                                progress = uiState.progress,
-                                mergingIds = uiState.mergingVideoIds,
-                                query = uiState.query,
-                                selection = selection,
-                                activeActions = activeActions,
-                                onVideoClick = onVideoClick,
-                                onDelete = { id, title -> pendingDeletion = PendingDeletion(setOf(id), title) },
-                                onHomeClick = onHomeClick,
-                            )
-                        }
-
-                        1 -> {
-                            MusicDownloadsList(
-                                shelf = { inset ->
-                                    DownloadCollectionsShelf(uiState.musicCollections, onOpenCollection, onRemoveCollection, inset)
-                                },
-                                tracks = uiState.downloadedMusic,
-                                totalCount = uiState.totalMusicCount,
-                                incomplete = uiState.incompleteMusicDownloads,
-                                progress = uiState.progress,
-                                columns = musicColumns,
-                                query = uiState.query,
-                                selection = selection,
-                                activeActions = activeActions,
-                                onMusicClick = onMusicClick,
-                                onHomeClick = onHomeClick,
-                            )
-                        }
-                    }
-                }
             }
         }
     }

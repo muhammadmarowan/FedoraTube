@@ -114,7 +114,6 @@ internal fun SettingsListScope.homeContent(
             )
         }
         page(SettingsDestination.TOPICS)
-        page(SettingsDestination.TASTE)
         page(SettingsDestination.HIDDEN_CONTENT)
     }
     group(key = "home.watching", header = R.string.settings_group_watching) {

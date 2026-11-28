@@ -2,28 +2,29 @@ package com.fedoratube.org.ui.components.layout.navigation
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -34,7 +35,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,21 +47,30 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.fedoratube.org.R
+import kotlin.math.roundToInt
 
 private const val MAX_BAR_TABS = 5
 
 /** Modern YouTube icon size: 24 dp (icon-only bottom bar). */
 private val NavIconSize = 24.dp
+private val TabWidth = 66.dp
 
 /**
- * Modern floating liquid glass bottom navigation bar matching the YouTube iOS / Android redesign.
- * Floats above the bottom gesture insets in a compact translucent dark capsule with rounded pill highlight
- * around the active tab.
+ * Modern floating liquid glass bottom navigation bar matching the YouTube iOS design.
+ * Features a concentric frosted capsule indicator that fits the outer border perfectly,
+ * smooth sliding animations, and responsive gesture-based scrubbing/sliding across tabs.
  */
 @Composable
 internal fun FedoraNavigationBar(
@@ -72,6 +81,41 @@ internal fun FedoraNavigationBar(
 ) {
     val barTabs = if (tabs.size <= MAX_BAR_TABS) tabs else tabs.take(MAX_BAR_TABS - 1)
     val overflowTabs = tabs.drop(barTabs.size)
+    val totalTabsCount = barTabs.size + (if (overflowTabs.isNotEmpty()) 1 else 0)
+
+    val selectedIndex = remember(barTabs, overflowTabs, selectedTab) {
+        val idx = barTabs.indexOf(selectedTab)
+        if (idx >= 0) idx
+        else if (overflowTabs.contains(selectedTab)) barTabs.size
+        else 0
+    }
+
+    val animatedIndex by animateFloatAsState(
+        targetValue = selectedIndex.toFloat(),
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioLowBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "nav_indicator_slide",
+    )
+
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val tabWidthPx = with(density) { TabWidth.toPx() }
+    var overflowExpanded by remember { mutableStateOf(false) }
+
+    fun selectTabFromOffset(x: Float) {
+        val targetIndex = (x / tabWidthPx).toInt().coerceIn(0, totalTabsCount - 1)
+        if (targetIndex < barTabs.size) {
+            val targetTab = barTabs[targetIndex]
+            if (targetTab != selectedTab) {
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onTabSelected(targetTab)
+            }
+        } else if (overflowTabs.isNotEmpty()) {
+            overflowExpanded = true
+        }
+    }
 
     Box(
         modifier =
@@ -100,49 +144,113 @@ internal fun FedoraNavigationBar(
             shadowElevation = 10.dp,
             tonalElevation = 0.dp,
         ) {
-            Row(
-                modifier =
-                    Modifier
-                        .wrapContentWidth()
-                        .padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
+            Box(
+                modifier = Modifier
+                    .padding(3.dp)
+                    .pointerInput(barTabs, totalTabsCount, tabWidthPx, selectedTab) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            selectTabFromOffset(down.position.x)
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull() ?: break
+                                if (!change.pressed) break
+                                selectTabFromOffset(change.position.x)
+                                change.consume()
+                            }
+                        }
+                    },
+                contentAlignment = Alignment.CenterStart,
             ) {
-                barTabs.forEach { tab ->
-                    val selected = tab == selectedTab
-                    Box(
-                        modifier =
-                            Modifier
-                                .width(64.dp)
-                                .fillMaxHeight(),
-                        contentAlignment = Alignment.Center,
-                    ) {
+                // Sliding indicator pill - concentric with outer capsule border (3dp padding all around)
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(x = (animatedIndex * tabWidthPx).roundToInt(), y = 0) }
+                        .width(TabWidth)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.22f))
+                        .border(
+                            width = 0.5.dp,
+                            color = Color.White.copy(alpha = 0.18f),
+                            shape = CircleShape,
+                        ),
+                )
+
+                Row(
+                    modifier = Modifier.wrapContentWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    barTabs.forEach { tab ->
+                        val selected = tab == selectedTab
                         Box(
-                            modifier =
-                                Modifier
-                                    .size(width = 52.dp, height = 34.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (selected) Color.White.copy(alpha = 0.22f)
-                                        else Color.Transparent,
-                                    )
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = ripple(bounded = true, radius = 26.dp),
-                                        onClick = { onTabSelected(tab) },
-                                    ),
+                            modifier = Modifier
+                                .width(TabWidth)
+                                .fillMaxHeight()
+                                .semantics {
+                                    this.selected = selected
+                                    this.role = Role.Tab
+                                },
                             contentAlignment = Alignment.Center,
                         ) {
                             AnimatedNavIcon(tab = tab, selected = selected)
                         }
                     }
-                }
-                if (overflowTabs.isNotEmpty()) {
-                    OverflowItem(
-                        tabs = overflowTabs,
-                        selectedTab = selectedTab,
-                        onTabSelected = onTabSelected,
-                    )
+
+                    if (overflowTabs.isNotEmpty()) {
+                        val isOverflowSelected = overflowTabs.contains(selectedTab)
+                        Box(
+                            modifier = Modifier
+                                .width(TabWidth)
+                                .fillMaxHeight()
+                                .semantics {
+                                    this.selected = isOverflowSelected
+                                    this.role = Role.Tab
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.MoreHoriz,
+                                contentDescription = stringResource(R.string.nav_more),
+                                tint = if (isOverflowSelected) Color.White else Color.White.copy(alpha = 0.70f),
+                                modifier = Modifier.size(NavIconSize),
+                            )
+
+                            DropdownMenuPopup(
+                                expanded = overflowExpanded,
+                                onDismissRequest = { overflowExpanded = false },
+                            ) {
+                                DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+                                    overflowTabs.forEachIndexed { index, tab ->
+                                        DropdownMenuItem(
+                                            selected = tab == selectedTab,
+                                            onClick = {
+                                                overflowExpanded = false
+                                                onTabSelected(tab)
+                                            },
+                                            text = { Text(text = stringResource(tab.labelRes)) },
+                                            shapes = MenuDefaults.itemShape(index = index, count = overflowTabs.size),
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = tab.icon(selected = false),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
+                                                )
+                                            },
+                                            selectedLeadingIcon = {
+                                                Icon(
+                                                    imageVector = tab.icon(selected = true),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
+                                                )
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -195,82 +303,4 @@ private fun AnimatedNavIcon(
                 }
                 .size(NavIconSize),
     )
-}
-
-@Composable
-private fun RowScope.OverflowItem(
-    tabs: List<FlowTab>,
-    selectedTab: FlowTab?,
-    onTabSelected: (FlowTab) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val isOverflowSelected = tabs.contains(selectedTab)
-    Box(
-        modifier =
-            Modifier
-                .width(64.dp)
-                .fillMaxHeight(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(width = 52.dp, height = 34.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (isOverflowSelected) Color.White.copy(alpha = 0.22f)
-                        else Color.Transparent,
-                    )
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(bounded = true, radius = 26.dp),
-                        onClick = { expanded = true },
-                    ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Filled.MoreHoriz,
-                contentDescription = stringResource(R.string.nav_more),
-                tint =
-                    if (isOverflowSelected) {
-                        Color.White
-                    } else {
-                        Color.White.copy(alpha = 0.70f)
-                    },
-                modifier =
-                    Modifier
-                        .semantics { this.selected = isOverflowSelected }
-                        .size(NavIconSize),
-            )
-        }
-        DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
-                tabs.forEachIndexed { index, tab ->
-                    DropdownMenuItem(
-                        selected = tab == selectedTab,
-                        onClick = {
-                            expanded = false
-                            onTabSelected(tab)
-                        },
-                        text = { Text(text = stringResource(tab.labelRes)) },
-                        shapes = MenuDefaults.itemShape(index = index, count = tabs.size),
-                        leadingIcon = {
-                            Icon(
-                                imageVector = tab.icon(selected = false),
-                                contentDescription = null,
-                                modifier = Modifier.size(MenuDefaults.LeadingIconSize),
-                            )
-                        },
-                        selectedLeadingIcon = {
-                            Icon(
-                                imageVector = tab.icon(selected = true),
-                                contentDescription = null,
-                                modifier = Modifier.size(MenuDefaults.LeadingIconSize),
-                            )
-                        },
-                    )
-                }
-            }
-        }
-    }
 }
