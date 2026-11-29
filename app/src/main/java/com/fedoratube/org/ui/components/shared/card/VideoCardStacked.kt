@@ -1,43 +1,30 @@
 package com.fedoratube.org.ui.components.shared.card
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.ThumbUp
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.fedoratube.org.R
 import com.fedoratube.org.data.model.Video
 import com.fedoratube.org.ui.components.shared.ChannelAvatarStack
-import com.fedoratube.org.ui.components.shared.quickactions.VideoQuickActionsMenu
 import com.fedoratube.org.ui.components.shared.videoMetadataLine
 
-/** The modern YouTube-style post card: rounded thumbnail, prominent title, channel and quick actions beneath. */
+/** The thumbnail across the full width with the details beneath: feeds and grids. */
 @Composable
 internal fun VideoCardStacked(
     video: Video,
@@ -60,160 +47,83 @@ internal fun VideoCardStacked(
                 .videoCardClickable(state, onClick)
                 .then(if (useInternalPadding) Modifier.padding(horizontal = VideoCardDefaults.Inset) else Modifier),
     ) {
-        // Thumbnail with modern rounded corners
         VideoCardThumbnail(
             state = state,
             isUpcoming = video.isUpcoming,
-            shape = RoundedCornerShape(12.dp),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+            shape = RectangleShape,
+            modifier = Modifier.fillMaxWidth(),
             enableFeedPlayback = enableFeedPlayback,
         )
 
-        // Prominent full-width title directly below thumbnail
-        Text(
-            text = state.title,
-            style =
-                MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                    lineHeight = 21.sp,
-                ),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+        // Modern YouTube card details layout: 36 dp avatar, 12 dp margin, sleek 14.5 sp typography,
+        // and airy spacing.
+        CardDetailsRow(
+            spacing = 12.dp,
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 4.dp),
-        )
-
-        // Details Row: Channel info on left, action icons on right
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 14.dp, end = 8.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Left: Channel Avatar + Name & Views
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+                    .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 16.dp),
+            avatar = {
                 if (showChannel) {
                     ChannelAvatarStack(
                         urls = state.avatarUrls,
                         contentDescription = state.channelName,
-                        avatarSize = 34.dp,
+                        avatarSize = 36.dp,
                         modifier =
                             Modifier
                                 .clip(CircleShape)
                                 .videoCardChannelClickable(state),
                     )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(
-                        text = state.channelName,
-                        style =
-                            MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Medium,
-                            ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.videoCardChannelClickable(state),
-                    )
-                    Text(
-                        text =
-                            videoMetadataLine(
-                                video = video,
-                                isUpcoming = video.isUpcoming,
-                                channelName = state.channelName,
-                                includeChannel = false,
-                            ),
-                        style =
-                            MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.5.sp,
-                            ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    MembersOnlyLabel(video)
-                    reason?.let { CardReasonLabel(it) }
-                }
-            }
+            },
+            actions = {
+                VideoCardSideActions(
+                    state = state,
+                    showWatched = false,
+                    onWatched = actions.onWatched,
+                    alignTo = 0.dp,
+                )
+            },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = state.title,
+                    style =
+                        MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.Normal,
+                            lineHeight = 20.sp,
+                        ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
 
-            // Right: Horizontal Actions (Like, Comment, Save/Bookmark, 3 Dots)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                // 1. Like (Thumbs Up)
-                IconButton(
-                    onClick = { actions.onInterested(state.video) },
-                    modifier = Modifier.size(32.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.ThumbUp,
-                        contentDescription = stringResource(R.string.i_like_this),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
+                Text(
+                    text =
+                        videoMetadataLine(
+                            video = video,
+                            isUpcoming = video.isUpcoming,
+                            channelName = state.channelName,
+                            includeChannel = showChannel,
+                        ),
+                    style =
+                        MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                        ),
+                    color =
+                        if (video.isUpcoming) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+                        },
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
 
-                // 2. Comment / Details
-                IconButton(
-                    onClick = onClick,
-                    modifier = Modifier.size(32.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.ChatBubbleOutline,
-                        contentDescription = stringResource(R.string.comments),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
-
-                // 3. Save / Bookmark
-                IconButton(
-                    onClick = { state.sheets.showQuickActions = true },
-                    modifier = Modifier.size(32.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.BookmarkBorder,
-                        contentDescription = stringResource(R.string.save_to_playlist),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
-
-                // 4. More Options (3 Dots Menu)
-                Box {
-                    var menuOpen by remember { mutableStateOf(false) }
-                    IconButton(
-                        onClick = { menuOpen = true },
-                        modifier = Modifier.size(32.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = stringResource(R.string.more_options),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(19.dp),
-                        )
-                    }
-                    VideoQuickActionsMenu(
-                        video = state.video,
-                        expanded = menuOpen,
-                        onDismissRequest = { menuOpen = false },
-                        title = state.title,
-                    )
-                }
+                MembersOnlyLabel(video)
+                reason?.let { CardReasonLabel(it) }
             }
         }
 
@@ -233,4 +143,58 @@ internal fun VideoCardStacked(
     }
 
     VideoCardSheets(state = state, showChannel = showChannel, whyShown = whyShown)
+}
+
+/** Whether [width] holds the avatar, the menu and a title of at least [minTitleWidth] side by side. */
+internal fun showsAvatarBesideTitle(
+    width: Int,
+    avatarWidth: Int,
+    actionsWidth: Int,
+    gap: Int,
+    minTitleWidth: Int,
+): Boolean = avatarWidth > 0 && width - actionsWidth - gap - avatarWidth - gap >= minTitleWidth
+
+/** Narrower than this, a title beside the avatar wraps to a few letters a line. */
+private val MinTitleWidth = 80.dp
+
+/**
+ * The details under the thumbnail: avatar, text, then the menu. A card too narrow for a readable
+ * title beside the avatar, such as three cards across a phone, leaves the avatar out; the channel
+ * name is still in the line under the title.
+ */
+@Composable
+private fun CardDetailsRow(
+    spacing: Dp,
+    avatar: @Composable () -> Unit,
+    actions: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    text: @Composable () -> Unit,
+) {
+    Layout(
+        contents = listOf(avatar, text, actions),
+        modifier = modifier,
+    ) { (avatarMeasurables, textMeasurables, actionMeasurables), constraints ->
+        val width = constraints.maxWidth
+        val gap = spacing.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val actionPlaceables = actionMeasurables.map { it.measure(loose) }
+        val actionsWidth = actionPlaceables.maxOfOrNull { it.width } ?: 0
+        val avatarPlaceables = avatarMeasurables.map { it.measure(loose) }
+        val avatarWidth = avatarPlaceables.maxOfOrNull { it.width } ?: 0
+        val showAvatar = showsAvatarBesideTitle(width, avatarWidth, actionsWidth, gap, MinTitleWidth.roundToPx())
+        val textX = if (showAvatar) avatarWidth + gap else 0
+        val textWidth = (width - actionsWidth - gap - textX).coerceAtLeast(0)
+        val textPlaceables = textMeasurables.map { it.measure(loose.copy(minWidth = textWidth, maxWidth = textWidth)) }
+        val height =
+            maxOf(
+                textPlaceables.maxOfOrNull { it.height } ?: 0,
+                if (showAvatar) avatarPlaceables.maxOfOrNull { it.height } ?: 0 else 0,
+                actionPlaceables.maxOfOrNull { it.height } ?: 0,
+            ).coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(width, height) {
+            if (showAvatar) avatarPlaceables.forEach { it.placeRelative(0, 0) }
+            textPlaceables.forEach { it.placeRelative(textX, 0) }
+            actionPlaceables.forEach { it.placeRelative(width - actionsWidth, 0) }
+        }
+    }
 }

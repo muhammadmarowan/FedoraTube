@@ -151,7 +151,7 @@ internal fun HomeFeedGrid(
         state = gridState,
         contentPadding =
             PaddingValues(
-                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 48.dp + FeedTopPadding,
+                top = FeedTopPadding,
                 bottom = flowBottomContentPadding(),
             ),
         verticalArrangement = Arrangement.spacedBy(0.dp),

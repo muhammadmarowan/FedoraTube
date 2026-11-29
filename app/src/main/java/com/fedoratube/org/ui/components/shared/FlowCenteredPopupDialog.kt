@@ -1,28 +1,32 @@
 package com.fedoratube.org.ui.components.shared
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BasicAlertDialog
@@ -34,19 +38,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * YouTube-style bottom popup sheet docked smoothly at the bottom of the screen,
- * with rounded top corners, top drag handle, and smooth bottom slide-in animation.
+ * with rounded top corners, swipe-down-to-dismiss drag handle, and background extending
+ * behind the system navigation bar.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,12 +70,17 @@ fun FlowCenteredPopupDialog(
     maxWidth: Dp = 480.dp,
     properties: DialogProperties = DialogProperties(
         usePlatformDefaultWidth = false,
+        decorFitsSystemWindows = false,
     ),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    val effectiveMaxHeight = maxHeight ?: (screenHeight * 0.65f).coerceAtLeast(200.dp)
+    val effectiveMaxHeight = maxHeight ?: (screenHeight * 0.70f).coerceAtLeast(200.dp)
     var isVisible by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
+    val dragOffsetY = remember { Animatable(0f) }
+    val density = LocalDensity.current
+    val dismissThresholdPx = with(density) { 50.dp.toPx() }
 
     LaunchedEffect(Unit) {
         isVisible = true
@@ -78,7 +94,11 @@ fun FlowCenteredPopupDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.navigationBars),
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismissRequest,
+                ),
             contentAlignment = Alignment.BottomCenter,
         ) {
             AnimatedVisibility(
@@ -100,9 +120,15 @@ fun FlowCenteredPopupDialog(
             ) {
                 Surface(
                     modifier = Modifier
+                        .offset { IntOffset(0, dragOffsetY.value.roundToInt()) }
                         .widthIn(max = maxWidth)
                         .fillMaxWidth()
-                        .heightIn(max = effectiveMaxHeight),
+                        .heightIn(max = effectiveMaxHeight)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {}, // Prevent dismiss when tapping inside sheet
+                        ),
                     shape = shape,
                     color = containerColor,
                     tonalElevation = 0.dp,
@@ -111,16 +137,62 @@ fun FlowCenteredPopupDialog(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .navigationBarsPadding()
                             .padding(bottom = 8.dp),
                     ) {
+                        // Drag handle area with swipe-down-to-dismiss gesture
                         Box(
                             modifier = Modifier
-                                .align(Alignment.CenterHorizontally)
-                                .padding(top = 8.dp, bottom = 4.dp)
-                                .width(36.dp)
-                                .height(4.dp)
-                                .background(Color.White.copy(alpha = 0.35f), CircleShape),
-                        )
+                                .fillMaxWidth()
+                                .pointerInput(Unit) {
+                                    detectVerticalDragGestures(
+                                        onDragStart = {},
+                                        onDragEnd = {
+                                            if (dragOffsetY.value > dismissThresholdPx) {
+                                                coroutineScope.launch {
+                                                    dragOffsetY.animateTo(
+                                                        targetValue = 600f,
+                                                        animationSpec = tween(durationMillis = 150, easing = FastOutLinearInEasing),
+                                                    )
+                                                    onDismissRequest()
+                                                }
+                                            } else {
+                                                coroutineScope.launch {
+                                                    dragOffsetY.animateTo(
+                                                        targetValue = 0f,
+                                                        animationSpec = spring(
+                                                            dampingRatio = Spring.DampingRatioNoBouncy,
+                                                            stiffness = Spring.StiffnessMedium,
+                                                        ),
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        onDragCancel = {
+                                            coroutineScope.launch {
+                                                dragOffsetY.animateTo(0f)
+                                            }
+                                        },
+                                        onVerticalDrag = { change, dragAmount ->
+                                            if (dragAmount > 0 || dragOffsetY.value > 0) {
+                                                change.consume()
+                                                coroutineScope.launch {
+                                                    dragOffsetY.snapTo((dragOffsetY.value + dragAmount).coerceAtLeast(0f))
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
+                                .padding(top = 10.dp, bottom = 6.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(36.dp)
+                                    .height(4.dp)
+                                    .background(Color.White.copy(alpha = 0.35f), CircleShape),
+                            )
+                        }
                         content()
                     }
                 }

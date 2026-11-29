@@ -102,18 +102,14 @@ fun ChannelSortBottomSheet(
                             onFilterSelected(groupIndex, optIndex)
                             onDismissRequest()
                         },
-                        color = if (isActive) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f) else Color.Transparent,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 2.dp),
+                        color = Color.Transparent,
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    .padding(horizontal = 24.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
@@ -121,7 +117,7 @@ fun ChannelSortBottomSheet(
                                 Icon(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(20.dp),
                                 )
                             } else {
@@ -134,7 +130,7 @@ fun ChannelSortBottomSheet(
                                     MaterialTheme.typography.bodyLarge.copy(
                                         fontSize = 15.sp,
                                         fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
-                                        color = if (isActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.extendedColors.textSecondary,
+                                        color = if (isActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                     ),
                                 modifier = Modifier.weight(1f),
                             )
