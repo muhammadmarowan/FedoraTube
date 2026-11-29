@@ -29,7 +29,7 @@ fun CollaboratorsBottomSheet(
 ) {
     QuickActionsSheet(onDismiss = onDismiss) { sheet ->
         QuickActionsGroup(
-            title = stringResource(R.string.collaborators),
+            title = null,
             rows = collaboratorRows(collaborators = collaborators, onOpened = sheet::close, viewModel = viewModel),
         )
     }

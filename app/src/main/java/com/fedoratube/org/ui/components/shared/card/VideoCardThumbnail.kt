@@ -46,8 +46,9 @@ internal fun VideoCardThumbnail(
         modifier = modifier,
     ) {
         val activeFeedVideoId by FeedPlaybackManager.activeVideoId.collectAsState()
+        val isReadyToPlay by FeedPlaybackManager.isReadyToPlay.collectAsState()
         val currentPosMs by FeedPlaybackManager.currentPositionMs.collectAsState()
-        val isFeedPlaying = enableFeedPlayback && activeFeedVideoId == video.id
+        val isFeedPlaying = enableFeedPlayback && activeFeedVideoId == video.id && isReadyToPlay
         val effectiveDuration = if (isFeedPlaying && currentPosMs > 0L) {
             val remainingSec = ((video.duration * 1000L - currentPosMs + 999L) / 1000L).coerceAtLeast(0L)
             remainingSec.toInt()

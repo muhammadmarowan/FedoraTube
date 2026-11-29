@@ -99,69 +99,29 @@ internal fun ChannelHeaderSection(
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background),
     ) {
-        if (!bannerUrl.isNullOrBlank()) {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                ChannelBanner(imageUrl = bannerUrl)
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            ChannelBanner(imageUrl = bannerUrl)
 
-                ChannelSortButton(
-                    groups = filterGroups,
-                    selection = filterSelection,
-                    onFilterSelected = onFilterSelected,
-                    onOpenSortSheet = onOpenSortSheet,
-                    modifier =
-                        Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 10.dp, end = 12.dp),
-                )
+            ChannelSortButton(
+                groups = filterGroups,
+                selection = filterSelection,
+                onFilterSelected = onFilterSelected,
+                onOpenSortSheet = onOpenSortSheet,
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 10.dp, end = 12.dp),
+            )
 
-                Row(
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomStart)
-                            .offset(y = 38.dp)
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    ChannelAvatarImage(
-                        url = header.avatarUrl,
-                        contentDescription = stringResource(R.string.channel_avatar),
-                        modifier =
-                            Modifier
-                                .size(76.dp)
-                                .border(3.dp, MaterialTheme.colorScheme.background, CircleShape)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .clickable(enabled = header.avatarUrl.isNotEmpty()) { showFullSizeAvatar = true },
-                    )
-
-                    Spacer(modifier = Modifier.weight(1f))
-
-                    if (showSubscribe) {
-                        FlowSubscribeButton(
-                            isSubscribed = isSubscribed,
-                            isNotificationsEnabled = isNotificationsEnabled,
-                            onSubscribeClick = onSubscribeClick,
-                            onUnsubscribeClick = onUnsubscribeClick,
-                            onNotificationChange = onNotificationChange,
-                            onManageGroups = onManageGroups,
-                            onAddNote = onEditNote,
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(44.dp))
-        } else {
             Row(
                 modifier =
                     Modifier
+                        .align(Alignment.BottomStart)
+                        .offset(y = 38.dp)
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(top = 14.dp, bottom = 4.dp),
+                        .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -170,7 +130,8 @@ internal fun ChannelHeaderSection(
                     contentDescription = stringResource(R.string.channel_avatar),
                     modifier =
                         Modifier
-                            .size(72.dp)
+                            .size(76.dp)
+                            .border(3.dp, MaterialTheme.colorScheme.background, CircleShape)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                             .clickable(enabled = header.avatarUrl.isNotEmpty()) { showFullSizeAvatar = true },
@@ -189,14 +150,10 @@ internal fun ChannelHeaderSection(
                         onAddNote = onEditNote,
                     )
                 }
-                ChannelSortButton(
-                    groups = filterGroups,
-                    selection = filterSelection,
-                    onFilterSelected = onFilterSelected,
-                    onOpenSortSheet = onOpenSortSheet,
-                )
             }
         }
+
+        Spacer(modifier = Modifier.height(44.dp))
 
         Column(
             modifier =

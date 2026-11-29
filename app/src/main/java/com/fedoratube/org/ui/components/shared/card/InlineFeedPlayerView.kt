@@ -68,6 +68,7 @@ internal fun InlineFeedPlayerView(
     val isMuted by FeedPlaybackManager.isMuted.collectAsState()
     val isPlaying by FeedPlaybackManager.isPlaying.collectAsState()
     val isFirstFrameRendered by FeedPlaybackManager.isFirstFrameRendered.collectAsState()
+    val isReadyToPlay by FeedPlaybackManager.isReadyToPlay.collectAsState()
     val currentPositionMs by FeedPlaybackManager.currentPositionMs.collectAsState()
     val durationMs by FeedPlaybackManager.durationMs.collectAsState()
 
@@ -100,140 +101,145 @@ internal fun InlineFeedPlayerView(
                     view.player = player
                 }
             },
-            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (isFirstFrameRendered) 1f else 0f },
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (isReadyToPlay) 1f else 0f },
         )
 
-        // Top right controls: Mute button only (forward +10s button removed as timeline scrubber is present)
-        IconButton(
-            onClick = { FeedPlaybackManager.toggleMute() },
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(8.dp)
-                .size(34.dp),
-            colors = IconButtonDefaults.iconButtonColors(
-                containerColor = Color.Black.copy(alpha = 0.65f),
-                contentColor = Color.White,
-            ),
-        ) {
-            Icon(
-                imageVector = if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                contentDescription = if (isMuted) "Unmute" else "Mute",
-                modifier = Modifier.size(18.dp),
-            )
-        }
-
-        // Bottom interactive timeline / scrubber
-        if (durationMs > 0) {
-            BoxWithConstraints(
+        if (isReadyToPlay) {
+            // Top right controls: Mute button only (forward +10s button removed as timeline scrubber is present)
+            IconButton(
+                onClick = { FeedPlaybackManager.toggleMute() },
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .height(36.dp)
-                    .pointerInput(durationMs) {
-                        detectTapGestures { offset ->
-                            if (size.width > 0 && durationMs > 0) {
-                                val frac = (offset.x / size.width).coerceIn(0f, 1f)
-                                val target = (frac * durationMs).toLong()
-                                FeedPlaybackManager.seekTo(target)
-                            }
-                        }
-                    }
-                    .pointerInput(durationMs) {
-                        detectHorizontalDragGestures(
-                            onDragStart = { offset ->
-                                isScrubbing = true
-                                if (size.width > 0) {
-                                    scrubFraction = (offset.x / size.width).coerceIn(0f, 1f)
-                                }
-                            },
-                            onDragEnd = {
-                                if (durationMs > 0) {
-                                    val target = (scrubFraction * durationMs).toLong()
-                                    FeedPlaybackManager.seekTo(target)
-                                }
-                                isScrubbing = false
-                            },
-                            onDragCancel = {
-                                isScrubbing = false
-                            },
-                            onHorizontalDrag = { change, _ ->
-                                change.consume()
-                                if (size.width > 0) {
-                                    scrubFraction = (change.position.x / size.width).coerceIn(0f, 1f)
-                                }
-                            },
-                        )
-                    },
-                contentAlignment = Alignment.BottomStart,
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
+                    .size(34.dp),
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = Color.Black.copy(alpha = 0.65f),
+                    contentColor = Color.White,
+                ),
             ) {
-                val density = androidx.compose.ui.platform.LocalDensity.current
-                val trackWidthPx = constraints.maxWidth.toFloat()
-                val trackHeight = if (isScrubbing) 5.5.dp else 4.dp
-                val themeBlue = Color(0xFF00A3FF)
+                Icon(
+                    imageVector = if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                    contentDescription = if (isMuted) "Unmute" else "Mute",
+                    modifier = Modifier.size(18.dp),
+                )
+            }
 
-                // Floating timestamp badge while scrubbing: "01:23 / 05:40"
-                if (isScrubbing) {
-                    val bubbleOffsetXPx = with(density) {
-                        (scrubFraction * trackWidthPx - 50.dp.toPx()).coerceIn(
-                            8.dp.toPx(),
-                            (trackWidthPx - 108.dp.toPx()).coerceAtLeast(8.dp.toPx()),
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .offset { IntOffset(bubbleOffsetXPx.roundToInt(), with(density) { -38.dp.roundToPx() }) }
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color.Black.copy(alpha = 0.85f))
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        Text(
-                            text = "${formatTime(scrubPositionMs)} / ${formatTime(durationMs)}",
-                            color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                }
-
-                // Scrubber thumb circle in Theme Blue (always visible, centered on bottom line)
-                val thumbSize = if (isScrubbing) 14.dp else 10.dp
-                val thumbOffsetXPx = with(density) {
-                    (effectiveFraction * trackWidthPx - thumbSize.toPx() / 2f)
-                        .coerceIn(0f, trackWidthPx - thumbSize.toPx())
-                }
-
-                // Track and Thumb container anchored at the very bottom edge
-                Box(
+            // Bottom interactive timeline / scrubber
+            if (durationMs > 0) {
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(thumbSize)
-                        .align(Alignment.BottomStart),
-                    contentAlignment = Alignment.CenterStart,
+                        .align(Alignment.BottomCenter)
+                        .height(36.dp)
+                        .pointerInput(durationMs) {
+                            detectTapGestures { offset ->
+                                if (size.width > 0 && durationMs > 0) {
+                                    val frac = (offset.x / size.width).coerceIn(0f, 1f)
+                                    val target = (frac * durationMs).toLong()
+                                    FeedPlaybackManager.seekTo(target)
+                                }
+                            }
+                        }
+                        .pointerInput(durationMs) {
+                            detectHorizontalDragGestures(
+                                onDragStart = { offset ->
+                                    isScrubbing = true
+                                    if (size.width > 0) {
+                                        scrubFraction = (offset.x / size.width).coerceIn(0f, 1f)
+                                    }
+                                },
+                                onDragEnd = {
+                                    if (durationMs > 0) {
+                                        val target = (scrubFraction * durationMs).toLong()
+                                        FeedPlaybackManager.seekTo(target)
+                                    }
+                                    isScrubbing = false
+                                },
+                                onDragCancel = {
+                                    isScrubbing = false
+                                },
+                                onHorizontalDrag = { change, _ ->
+                                    change.consume()
+                                    if (size.width > 0) {
+                                        scrubFraction = (change.position.x / size.width).coerceIn(0f, 1f)
+                                    }
+                                },
+                            )
+                        },
+                    contentAlignment = Alignment.BottomStart,
                 ) {
-                    // Background track
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    val trackWidthPx = constraints.maxWidth.toFloat()
+                    val trackHeight = if (isScrubbing) 5.dp else 3.5.dp
+                    val themeBlue = Color(0xFF00A3FF)
+
+                    // Floating timestamp badge while scrubbing: "01:23 / 05:40"
+                    if (isScrubbing) {
+                        val bubbleOffsetXPx = with(density) {
+                            (scrubFraction * trackWidthPx - 50.dp.toPx()).coerceIn(
+                                8.dp.toPx(),
+                                (trackWidthPx - 108.dp.toPx()).coerceAtLeast(8.dp.toPx()),
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .offset { IntOffset(bubbleOffsetXPx.roundToInt(), with(density) { -38.dp.roundToPx() }) }
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color.Black.copy(alpha = 0.85f))
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                text = "${formatTime(scrubPositionMs)} / ${formatTime(durationMs)}",
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
+
+                    // Scrubber thumb circle in Theme Blue
+                    val thumbSize = if (isScrubbing) 12.dp else 8.dp
+                    val thumbOffsetXPx = with(density) {
+                        (effectiveFraction * trackWidthPx - thumbSize.toPx() / 2f)
+                            .coerceIn(0f, trackWidthPx - thumbSize.toPx())
+                    }
+
+                    // Track and Thumb container anchored at the very bottom edge flush with channel row
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(trackHeight)
-                            .background(Color.White.copy(alpha = 0.35f)),
-                    )
+                            .height(thumbSize)
+                            .align(Alignment.BottomStart),
+                        contentAlignment = Alignment.BottomStart,
+                    ) {
+                        // Background track flush with bottom border
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(trackHeight)
+                                .align(Alignment.BottomStart)
+                                .background(Color.White.copy(alpha = 0.35f)),
+                        )
 
-                    // Played / Scrubbed track in Theme Blue
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(fraction = effectiveFraction.coerceIn(0f, 1f))
-                            .height(trackHeight)
-                            .background(themeBlue),
-                    )
+                        // Played / Scrubbed track flush with bottom border
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(fraction = effectiveFraction.coerceIn(0f, 1f))
+                                .height(trackHeight)
+                                .align(Alignment.BottomStart)
+                                .background(themeBlue),
+                        )
 
-                    // Scrubber thumb circle centered on track line
-                    Box(
-                        modifier = Modifier
-                            .offset { IntOffset(thumbOffsetXPx.roundToInt(), 0) }
-                            .size(thumbSize)
-                            .clip(CircleShape)
-                            .background(themeBlue),
-                    )
+                        // Scrubber thumb circle flush with bottom border
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .offset { IntOffset(thumbOffsetXPx.roundToInt(), 0) }
+                                .size(thumbSize)
+                                .clip(CircleShape)
+                                .background(themeBlue),
+                        )
+                    }
                 }
             }
         }

@@ -20,7 +20,10 @@ import com.fedoratube.org.player.GlobalPlayerState
 import com.fedoratube.org.player.MiniPlayerExpansionState
 import com.fedoratube.org.player.cache.SharedPlayerCacheProvider
 import com.fedoratube.org.player.datasource.YouTubeHttpDataSource
+import com.fedoratube.org.player.resolver.VideoPlaybackResolver
+import com.fedoratube.org.player.stream.InnerTubeStreamBridge
 import com.fedoratube.org.player.stream.InnerTubeVideoStreamExtractor
+import com.fedoratube.org.player.stream.VideoCodecUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -52,6 +55,9 @@ object FeedPlaybackManager {
     private val _isFirstFrameRendered = MutableStateFlow(false)
     val isFirstFrameRendered: StateFlow<Boolean> = _isFirstFrameRendered.asStateFlow()
 
+    private val _isReadyToPlay = MutableStateFlow(false)
+    val isReadyToPlay: StateFlow<Boolean> = _isReadyToPlay.asStateFlow()
+
     private val _isMuted = MutableStateFlow(true)
     val isMuted: StateFlow<Boolean> = _isMuted.asStateFlow()
 
@@ -65,10 +71,10 @@ object FeedPlaybackManager {
         return exoPlayer ?: run {
             val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
                 .setBufferDurationsMs(
-                    /* minBufferMs = */ 25_000,
-                    /* maxBufferMs = */ 60_000,
-                    /* bufferForPlaybackMs = */ 2_000,
-                    /* bufferForPlaybackAfterRebufferMs = */ 3_000,
+                    /* minBufferMs = */ 30_000,
+                    /* maxBufferMs = */ 90_000,
+                    /* bufferForPlaybackMs = */ 2_500,
+                    /* bufferForPlaybackAfterRebufferMs = */ 3_500,
                 )
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .build()
@@ -92,10 +98,16 @@ object FeedPlaybackManager {
                         }
                         override fun onRenderedFirstFrame() {
                             _isFirstFrameRendered.value = true
+                            if (exoPlayer?.playbackState == Player.STATE_READY) {
+                                _isReadyToPlay.value = true
+                            }
                         }
                         override fun onPlaybackStateChanged(playbackState: Int) {
                             if (playbackState == Player.STATE_READY) {
                                 _durationMs.value = duration.coerceAtLeast(0L)
+                                if (_isFirstFrameRendered.value) {
+                                    _isReadyToPlay.value = true
+                                }
                             }
                         }
                     })
@@ -113,6 +125,7 @@ object FeedPlaybackManager {
 
         stop()
         _activeVideoId.value = video.id
+        _isReadyToPlay.value = false
         _isFirstFrameRendered.value = false
         _currentPositionMs.value = 0L
         _durationMs.value = (video.duration * 1000L).coerceAtLeast(0L)
@@ -156,47 +169,37 @@ object FeedPlaybackManager {
                     .setUpstreamDataSourceFactory(upstream)
                     .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
-                // Check for single muxed format (audio + video together) first to avoid stream desync / stall
-                val muxedFormats = extraction.playerResponse.streamingData?.formats?.filter { !it.url.isNullOrEmpty() }
-                val muxedCandidate = if (!muxedFormats.isNullOrEmpty()) {
-                    if (preferredQuality != VideoQuality.AUTO) {
-                        muxedFormats.minByOrNull { kotlin.math.abs((it.height ?: 0) - preferredQuality.height) }
-                    } else {
-                        muxedFormats.minByOrNull { kotlin.math.abs((it.height ?: 0) - 480) } ?: muxedFormats.firstOrNull()
-                    }
-                } else null
+                val convertedVideos = InnerTubeStreamBridge.convertVideoFormats(extraction.videoFormats)
+                val convertedAudios = InnerTubeStreamBridge.convertAudioFormats(extraction.audioFormats)
 
-                val mediaSource = if (muxedCandidate?.url != null) {
-                    ProgressiveMediaSource.Factory(dataSourceFactory)
-                        .createMediaSource(MediaItem.fromUri(muxedCandidate.url))
+                val filteredVideos = if (preferredQuality != VideoQuality.AUTO && convertedVideos.isNotEmpty()) {
+                    val candidate = convertedVideos.minByOrNull {
+                        kotlin.math.abs(VideoCodecUtils.qualityHeightFromStream(it) - preferredQuality.height)
+                    }
+                    if (candidate != null) listOf(candidate) else convertedVideos
                 } else {
-                    val validFormats = extraction.videoFormats.filter { it.url != null && !it.url.isNullOrEmpty() }
-                    val videoCandidate = if (preferredQuality != VideoQuality.AUTO) {
-                        validFormats.minByOrNull { kotlin.math.abs((it.height ?: 0) - preferredQuality.height) }
-                            ?: validFormats.firstOrNull()
-                    } else {
-                        validFormats.minByOrNull { kotlin.math.abs((it.height ?: 0) - 480) }
-                            ?: validFormats.firstOrNull()
-                    }
+                    convertedVideos
+                }
 
-                    val audioCandidate = extraction.audioFormats.firstOrNull {
-                        it.url != null && !it.url.isNullOrEmpty()
-                    } ?: extraction.audioFormats.firstOrNull()
+                val resolver = VideoPlaybackResolver(
+                    dashDataSourceFactory = dataSourceFactory,
+                    progressiveDataSourceFactory = dataSourceFactory,
+                    mediaId = video.id,
+                )
 
-                    val videoUrl = videoCandidate?.url
-                    val audioUrl = audioCandidate?.url
-
-                    if (videoUrl != null) {
-                        if (audioUrl != null) {
-                            val videoSource = ProgressiveMediaSource.Factory(dataSourceFactory)
-                                .createMediaSource(MediaItem.fromUri(videoUrl))
-                            val audioSource = ProgressiveMediaSource.Factory(dataSourceFactory)
-                                .createMediaSource(MediaItem.fromUri(audioUrl))
-                            MergingMediaSource(true, true, videoSource, audioSource)
-                        } else {
-                            ProgressiveMediaSource.Factory(dataSourceFactory)
-                                .createMediaSource(MediaItem.fromUri(videoUrl))
-                        }
+                val mediaSource = resolver.resolve(
+                    videoStreams = filteredVideos,
+                    audioStream = convertedAudios.firstOrNull(),
+                    dashManifestUrl = extraction.playerResponse.streamingData?.dashManifestUrl,
+                    hlsUrl = extraction.liveHlsUrl,
+                    durationSeconds = video.duration.toLong(),
+                    isLiveStream = extraction.isLive,
+                    asAdaptiveLadder = filteredVideos.size > 1,
+                ) ?: run {
+                    val muxedUrl = extraction.playerResponse.streamingData?.formats?.firstOrNull { !it.url.isNullOrEmpty() }?.url
+                    if (muxedUrl != null) {
+                        ProgressiveMediaSource.Factory(dataSourceFactory)
+                            .createMediaSource(MediaItem.fromUri(muxedUrl))
                     } else null
                 } ?: return@launch
 
@@ -257,6 +260,7 @@ object FeedPlaybackManager {
         loadJob?.cancel()
         progressJob?.cancel()
         _activeVideoId.value = null
+        _isReadyToPlay.value = false
         _isFirstFrameRendered.value = false
         _isPlaying.value = false
         _currentPositionMs.value = 0L
