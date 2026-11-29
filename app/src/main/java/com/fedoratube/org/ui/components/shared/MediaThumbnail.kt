@@ -84,17 +84,28 @@ fun MediaThumbnail(
         )
 
         val activeFeedVideoId by FeedPlaybackManager.activeVideoId.collectAsState()
-        if (enableFeedPlayback && activeFeedVideoId == videoId) {
+        val isFeedPlayingThis = enableFeedPlayback && activeFeedVideoId == videoId
+        if (isFeedPlayingThis) {
             InlineFeedPlayerView(modifier = Modifier.fillMaxSize())
         }
 
         if (durationSeconds != null && durationSeconds > 0) {
+            val currentPosMs by FeedPlaybackManager.currentPositionMs.collectAsState()
+            val effectiveSeconds = if (isFeedPlayingThis && currentPosMs > 0L) {
+                val remainingSec = ((durationSeconds * 1000L - currentPosMs + 999L) / 1000L).coerceAtLeast(0L)
+                remainingSec.toInt()
+            } else {
+                durationSeconds
+            }
             DurationBadge(
-                seconds = durationSeconds,
+                seconds = effectiveSeconds,
                 modifier =
                     Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(MediaThumbnailDefaults.BadgePadding),
+                        .padding(
+                            end = MediaThumbnailDefaults.BadgePadding,
+                            bottom = if (isFeedPlayingThis) 14.dp else MediaThumbnailDefaults.BadgePadding,
+                        ),
             )
         }
 

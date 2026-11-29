@@ -450,12 +450,12 @@ fun HomeScreen(
                     }
                 }
 
-                // Fixed translucent status bar scrim that stays on top
+                // Fixed solid pure black status bar scrim that stays on top
                 Spacer(
                     Modifier
                         .fillMaxWidth()
                         .windowInsetsTopHeight(WindowInsets.statusBars)
-                        .background(Color.Black.copy(alpha = if (currentOffsetPx < 0) 0.65f else 1f)),
+                        .background(Color.Black),
                 )
             }
         }

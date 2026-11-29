@@ -226,9 +226,7 @@ fun DownloadsScreen(
                         pendingDeletion = PendingDeletion(selectedIds, title = null)
                     }
                 ),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = flowBottomContentPadding()),
+                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
     }

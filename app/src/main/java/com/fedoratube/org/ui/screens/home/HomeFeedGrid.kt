@@ -25,7 +25,10 @@ import com.fedoratube.org.R
 import com.fedoratube.org.data.local.PlayerPreferences
 import com.fedoratube.org.data.local.VideoHistoryEntry
 import com.fedoratube.org.data.model.Video
+import com.fedoratube.org.player.GlobalPlayerState
+import com.fedoratube.org.player.MiniPlayerExpansionState
 import com.fedoratube.org.player.feed.FeedPlaybackManager
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fedoratube.org.ui.components.FeedGridLayout
 import com.fedoratube.org.ui.components.layout.flowBottomContentPadding
 import com.fedoratube.org.ui.components.shared.FlowFeedProgress
@@ -76,9 +79,13 @@ internal fun HomeFeedGrid(
             }
     }
 
+    val globalCurrentVideo by GlobalPlayerState.currentVideo.collectAsStateWithLifecycle()
+    val miniPlayerExpansionState by GlobalPlayerState.miniPlayerExpansionState.collectAsStateWithLifecycle()
+    val isMainPlayerOpen = globalCurrentVideo != null && miniPlayerExpansionState != MiniPlayerExpansionState.HIDDEN
+
     val isScrollInProgress = gridState.isScrollInProgress
-    LaunchedEffect(isScrollInProgress, isFeedPlaybackEnabled, rows) {
-        if (!isFeedPlaybackEnabled) {
+    LaunchedEffect(isScrollInProgress, isFeedPlaybackEnabled, rows, isMainPlayerOpen) {
+        if (!isFeedPlaybackEnabled || isMainPlayerOpen) {
             FeedPlaybackManager.stop()
             return@LaunchedEffect
         }

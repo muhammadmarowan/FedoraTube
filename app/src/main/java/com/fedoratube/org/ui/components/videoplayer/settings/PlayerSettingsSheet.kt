@@ -244,7 +244,7 @@ fun SettingsMenuDialog(
                     title = currentTitle,
                     onClose = onDismiss,
                     onBack = backPage?.let { page -> { currentPage = page } },
-                    contentPadding = PaddingValues(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
                     closeButtonSize = null,
                     dividerAlpha = 0.4f,
                     showDragHandle = false,
@@ -267,4 +267,4 @@ enum class PlayerSettingsPage {
     SubtitleStyle,
 }
 
-private val SheetContentVerticalPadding = 12.dp
+private val SheetContentVerticalPadding = 4.dp

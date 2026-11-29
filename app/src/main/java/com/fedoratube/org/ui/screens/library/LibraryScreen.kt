@@ -413,9 +413,7 @@ fun LibraryScreen(
                         }
                     }
                 ),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = flowBottomContentPadding()),
+                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
     }

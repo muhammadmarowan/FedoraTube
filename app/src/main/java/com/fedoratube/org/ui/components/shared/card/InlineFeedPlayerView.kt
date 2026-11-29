@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -66,6 +67,7 @@ internal fun InlineFeedPlayerView(
     val context = LocalContext.current
     val isMuted by FeedPlaybackManager.isMuted.collectAsState()
     val isPlaying by FeedPlaybackManager.isPlaying.collectAsState()
+    val isFirstFrameRendered by FeedPlaybackManager.isFirstFrameRendered.collectAsState()
     val currentPositionMs by FeedPlaybackManager.currentPositionMs.collectAsState()
     val durationMs by FeedPlaybackManager.durationMs.collectAsState()
 
@@ -98,7 +100,7 @@ internal fun InlineFeedPlayerView(
                     view.player = player
                 }
             },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (isFirstFrameRendered) 1f else 0f },
         )
 
         // Top right controls: Mute button only (forward +10s button removed as timeline scrubber is present)
@@ -166,8 +168,8 @@ internal fun InlineFeedPlayerView(
             ) {
                 val density = androidx.compose.ui.platform.LocalDensity.current
                 val trackWidthPx = constraints.maxWidth.toFloat()
-                val trackHeight = if (isScrubbing) 5.dp else 2.5.dp
-                val primaryColor = MaterialTheme.colorScheme.primary
+                val trackHeight = if (isScrubbing) 4.5.dp else 2.5.dp
+                val youtubeRed = Color(0xFFFF0000)
 
                 // Floating timestamp badge while scrubbing: "01:23 / 05:40"
                 if (isScrubbing) {
@@ -193,40 +195,43 @@ internal fun InlineFeedPlayerView(
                     }
                 }
 
-                // Background track
+                // Centered Track Box of height 14.dp anchored at bottom
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(trackHeight)
-                        .background(Color.White.copy(alpha = 0.3f)),
-                )
+                        .height(14.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    // Background track
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(trackHeight)
+                            .background(Color.White.copy(alpha = 0.35f)),
+                    )
 
-                // Played / Scrubbed track
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction = effectiveFraction.coerceIn(0f, 1f))
-                        .height(trackHeight)
-                        .background(primaryColor),
-                )
+                    // Played / Scrubbed track
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction = effectiveFraction.coerceIn(0f, 1f))
+                            .height(trackHeight)
+                            .background(youtubeRed),
+                    )
 
-                // Scrubber thumb circle (always visible on timeline like YouTube)
-                val thumbSize = if (isScrubbing) 13.dp else 9.dp
-                val thumbOffsetXPx = with(density) {
-                    (effectiveFraction * trackWidthPx - thumbSize.toPx() / 2f)
-                        .coerceIn(0f, trackWidthPx - thumbSize.toPx())
+                    // Scrubber thumb circle (always visible and centered on timeline like YouTube)
+                    val thumbSize = if (isScrubbing) 12.dp else 8.dp
+                    val thumbOffsetXPx = with(density) {
+                        (effectiveFraction * trackWidthPx - thumbSize.toPx() / 2f)
+                            .coerceIn(0f, trackWidthPx - thumbSize.toPx())
+                    }
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(thumbOffsetXPx.roundToInt(), 0) }
+                            .size(thumbSize)
+                            .clip(CircleShape)
+                            .background(youtubeRed),
+                    )
                 }
-                val thumbOffsetYPx = with(density) {
-                    (-(thumbSize.toPx() - trackHeight.toPx()) / 2f).roundToInt()
-                }
-                Box(
-                    modifier = Modifier
-                        .offset { IntOffset(thumbOffsetXPx.roundToInt(), thumbOffsetYPx) }
-                        .align(Alignment.BottomStart)
-                        .size(thumbSize)
-                        .shadow(2.dp, CircleShape)
-                        .clip(CircleShape)
-                        .background(Color.White),
-                )
             }
         }
     }

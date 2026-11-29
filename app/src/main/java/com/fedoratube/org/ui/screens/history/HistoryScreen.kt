@@ -3,14 +3,11 @@ package com.fedoratube.org.ui.screens.history
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -41,14 +38,10 @@ import com.fedoratube.org.ui.components.layout.floatAboveBottomChrome
 import com.fedoratube.org.ui.components.layout.topbar.FlowTopBar
 import com.fedoratube.org.ui.components.layout.topbar.FlowTopBarMenuItem
 import com.fedoratube.org.ui.components.layout.topbar.FlowTopBarOverflow
-import com.fedoratube.org.ui.components.library.HistoryFilterRow
 import com.fedoratube.org.ui.components.library.HistoryList
 import com.fedoratube.org.ui.components.shared.FlowAlertDialog
 import com.fedoratube.org.ui.components.shared.FlowEmptyState
-import com.fedoratube.org.ui.components.shared.FlowSearchField
 import kotlinx.coroutines.launch
-
-private val SearchFieldPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
 
 @Composable
 fun HistoryScreen(
@@ -60,11 +53,7 @@ fun HistoryScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val displayEntries by viewModel.displayEntries.collectAsStateWithLifecycle()
-    val availableYears by viewModel.availableYears.collectAsStateWithLifecycle()
-    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val contentFilter by viewModel.contentFilter.collectAsStateWithLifecycle()
-    val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
-    val yearFilter by viewModel.yearFilter.collectAsStateWithLifecycle()
 
     var showClearDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -120,32 +109,6 @@ fun HistoryScreen(
                     .background(MaterialTheme.colorScheme.background)
                     .padding(paddingValues),
         ) {
-            FlowSearchField(
-                query = searchQuery,
-                onQueryChange = viewModel::setSearchQuery,
-                placeholder = stringResource(R.string.search_watch_history),
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(SearchFieldPadding),
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = null,
-                    )
-                },
-            )
-
-            HistoryFilterRow(
-                selectedFilter = contentFilter,
-                onFilterSelected = viewModel::setContentFilter,
-                selectedSort = sortOrder,
-                onSortSelected = viewModel::setSortOrder,
-                selectedYear = yearFilter,
-                availableYears = availableYears,
-                onYearSelected = viewModel::setYearFilter,
-            )
-
             when {
                 uiState.isLoading -> {
                     Box(
