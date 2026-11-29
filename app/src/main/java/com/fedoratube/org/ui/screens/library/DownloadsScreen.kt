@@ -57,6 +57,7 @@ import com.fedoratube.org.data.video.DownloadedVideo
 import com.fedoratube.org.data.video.storage.StorageAccess
 import com.fedoratube.org.ui.components.layout.topbar.FlowGlobalActionsMode
 import com.fedoratube.org.ui.components.layout.topbar.FlowSearchTopBar
+import com.fedoratube.org.ui.components.layout.flowBottomContentPadding
 import com.fedoratube.org.ui.components.layout.topbar.FlowTopBar
 import com.fedoratube.org.ui.components.library.ActiveDownloadActions
 import com.fedoratube.org.ui.components.library.DownloadCollectionsShelf
@@ -132,10 +133,21 @@ fun DownloadsScreen(
     }
 
     val selection =
-        LibrarySelection(selectionMode, selectedIds) { id ->
-            selectedIds =
-                if (id in selectedIds) selectedIds - id else selectedIds + id
-        }
+        LibrarySelection(
+            active = selectionMode,
+            ids = selectedIds,
+            onToggle = { id ->
+                val next = if (id in selectedIds) selectedIds - id else selectedIds + id
+                selectedIds = next
+                if (next.isEmpty()) {
+                    selectionMode = false
+                }
+            },
+            onSelect = { id ->
+                selectionMode = true
+                selectedIds = selectedIds + id
+            },
+        )
     val activeActions =
         ActiveDownloadActions(
             onPause = viewModel::pauseVideoDownload,
@@ -163,14 +175,7 @@ fun DownloadsScreen(
                 )
             } else {
                 FlowTopBar(
-                    title =
-                        if (selectionMode) {
-                            pluralStringResource(R.plurals.selected_count_template, selectedIds.size, selectedIds.size)
-                        } else {
-                            stringResource(R.string.downloads_title)
-                        },
-                    // Focus mode gets a back arrow instead of a tab root (and no notification or
-                    // search icon); selection mode always uses back to exit selection.
+                    title = stringResource(R.string.downloads_title),
                     onBack =
                         if (selectionMode) {
                             exitSelection
@@ -182,29 +187,7 @@ fun DownloadsScreen(
                             onBackClick
                         },
                     globalActions = FlowGlobalActionsMode.None,
-                    actions = {
-                        if (selectionMode) {
-                            if (selectedIds.isNotEmpty()) {
-                                IconButton(onClick = { pendingDeletion = PendingDeletion(selectedIds, title = null) }) {
-                                    Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.action_delete))
-                                }
-                            }
-                            IconButton(onClick = { selectedIds = if (selectedIds.size == shownIds.size) emptySet() else shownIds.toSet() }) {
-                                Icon(Icons.Default.SelectAll, contentDescription = stringResource(R.string.select_all))
-                            }
-                        } else {
-                            if (!isFocusModeEnabled) {
-                                IconButton(onClick = { isSearching = true }) {
-                                    Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.downloads_search_hint))
-                                }
-                            }
-                            if (shownIds.isNotEmpty()) {
-                                IconButton(onClick = { selectionMode = true }) {
-                                    Icon(Icons.Default.Checklist, contentDescription = stringResource(R.string.select_videos))
-                                }
-                            }
-                        }
-                    },
+                    actions = {},
                 )
             }
         },
@@ -234,6 +217,19 @@ fun DownloadsScreen(
                     onHomeClick = onHomeClick,
                 )
             }
+
+            FlowSelectionToolbar(
+                visible = selectionMode && selectedIds.isNotEmpty(),
+                summary = pluralStringResource(R.plurals.selected_count_template, selectedIds.size, selectedIds.size),
+                actions = listOf(
+                    FlowSelectionAction(Icons.Outlined.Delete, stringResource(R.string.action_delete)) {
+                        pendingDeletion = PendingDeletion(selectedIds, title = null)
+                    }
+                ),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = flowBottomContentPadding()),
+            )
         }
     }
 

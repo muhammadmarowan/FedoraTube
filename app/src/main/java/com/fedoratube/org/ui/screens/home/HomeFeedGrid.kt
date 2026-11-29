@@ -97,15 +97,20 @@ internal fun HomeFeedGrid(
                 item.index in rows.indices && rows[item.index] is HomeFeedRow.VideoCard
             }
 
-            val bestVideoRow = candidateVideoRows.maxByOrNull { item ->
-                val itemTop = item.offset.y
-                val itemBottom = itemTop + item.size.height
-                val visibleTop = maxOf(itemTop, viewportTop)
-                val visibleBottom = minOf(itemBottom, viewportBottom)
-                val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
-                val itemCenter = (itemTop + itemBottom) / 2
-                val distToCenter = kotlin.math.abs(itemCenter - viewportCenter)
-                visibleHeight - distToCenter * 0.4f
+            val bestVideoRow = if (gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset < 300) {
+                // When at or near the top of the feed on app launch, always play the first video
+                candidateVideoRows.firstOrNull()
+            } else {
+                candidateVideoRows.maxByOrNull { item ->
+                    val itemTop = item.offset.y
+                    val itemBottom = itemTop + item.size.height
+                    val visibleTop = maxOf(itemTop, viewportTop)
+                    val visibleBottom = minOf(itemBottom, viewportBottom)
+                    val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
+                    val itemCenter = (itemTop + itemBottom) / 2
+                    val distToCenter = kotlin.math.abs(itemCenter - viewportCenter)
+                    visibleHeight - distToCenter * 0.4f
+                }
             }
 
             if (bestVideoRow != null) {
@@ -115,7 +120,8 @@ internal fun HomeFeedGrid(
                 val visibleBottom = minOf(itemBottom, viewportBottom)
                 val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
 
-                if (visibleHeight > 160 && visibleHeight >= bestVideoRow.size.height * 0.25f) {
+                val minRequiredHeight = if (bestVideoRow.index == 0) 100 else 160
+                if (visibleHeight > minRequiredHeight) {
                     val videoCard = rows[bestVideoRow.index] as HomeFeedRow.VideoCard
                     FeedPlaybackManager.play(videoCard.video, context)
                 }

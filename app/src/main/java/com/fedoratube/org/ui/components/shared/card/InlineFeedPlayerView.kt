@@ -126,7 +126,7 @@ internal fun InlineFeedPlayerView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)
-                    .height(28.dp)
+                    .height(36.dp)
                     .pointerInput(durationMs) {
                         detectTapGestures { offset ->
                             if (size.width > 0 && durationMs > 0) {
@@ -179,7 +179,7 @@ internal fun InlineFeedPlayerView(
                     }
                     Box(
                         modifier = Modifier
-                            .offset { IntOffset(bubbleOffsetXPx.roundToInt(), with(density) { -36.dp.roundToPx() }) }
+                            .offset { IntOffset(bubbleOffsetXPx.roundToInt(), with(density) { -38.dp.roundToPx() }) }
                             .clip(RoundedCornerShape(6.dp))
                             .background(Color.Black.copy(alpha = 0.85f))
                             .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -209,23 +209,24 @@ internal fun InlineFeedPlayerView(
                         .background(primaryColor),
                 )
 
-                // Scrubber thumb circle while dragging
-                if (isScrubbing) {
-                    val thumbSize = 12.dp
-                    val thumbOffsetXPx = with(density) {
-                        (effectiveFraction * trackWidthPx - thumbSize.toPx() / 2f)
-                            .coerceIn(0f, trackWidthPx - thumbSize.toPx())
-                    }
-                    Box(
-                        modifier = Modifier
-                            .offset { IntOffset(thumbOffsetXPx.roundToInt(), 0) }
-                            .align(Alignment.BottomStart)
-                            .size(thumbSize)
-                            .shadow(2.dp, CircleShape)
-                            .clip(CircleShape)
-                            .background(Color.White),
-                    )
+                // Scrubber thumb circle (always visible on timeline like YouTube)
+                val thumbSize = if (isScrubbing) 13.dp else 9.dp
+                val thumbOffsetXPx = with(density) {
+                    (effectiveFraction * trackWidthPx - thumbSize.toPx() / 2f)
+                        .coerceIn(0f, trackWidthPx - thumbSize.toPx())
                 }
+                val thumbOffsetYPx = with(density) {
+                    (-(thumbSize.toPx() - trackHeight.toPx()) / 2f).roundToInt()
+                }
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(thumbOffsetXPx.roundToInt(), thumbOffsetYPx) }
+                        .align(Alignment.BottomStart)
+                        .size(thumbSize)
+                        .shadow(2.dp, CircleShape)
+                        .clip(CircleShape)
+                        .background(Color.White),
+                )
             }
         }
     }

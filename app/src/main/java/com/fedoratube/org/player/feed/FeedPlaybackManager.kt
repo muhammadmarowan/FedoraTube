@@ -53,30 +53,43 @@ object FeedPlaybackManager {
     val durationMs: StateFlow<Long> = _durationMs.asStateFlow()
 
     fun getPlayer(context: Context): ExoPlayer {
-        return exoPlayer ?: ExoPlayer.Builder(context.applicationContext)
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(C.USAGE_MEDIA)
-                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                    .build(),
-                /* handleAudioFocus = */ true,
-            )
-            .build().apply {
-                volume = if (_isMuted.value) 0f else 1f
-                repeatMode = Player.REPEAT_MODE_ALL
-                playWhenReady = true
-                addListener(object : Player.Listener {
-                    override fun onIsPlayingChanged(playing: Boolean) {
-                        _isPlaying.value = playing
-                    }
-                    override fun onPlaybackStateChanged(playbackState: Int) {
-                        if (playbackState == Player.STATE_READY) {
-                            _durationMs.value = duration.coerceAtLeast(0L)
+        return exoPlayer ?: run {
+            val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                .setBufferDurationsMs(
+                    /* minBufferMs = */ 15_000,
+                    /* maxBufferMs = */ 30_000,
+                    /* bufferForPlaybackMs = */ 800,
+                    /* bufferForPlaybackAfterRebufferMs = */ 1_200,
+                )
+                .setPrioritizeTimeOverSizeThresholds(true)
+                .build()
+
+            ExoPlayer.Builder(context.applicationContext)
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(C.USAGE_MEDIA)
+                        .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                        .build(),
+                    /* handleAudioFocus = */ true,
+                )
+                .setLoadControl(loadControl)
+                .build().apply {
+                    volume = if (_isMuted.value) 0f else 1f
+                    repeatMode = Player.REPEAT_MODE_ALL
+                    playWhenReady = true
+                    addListener(object : Player.Listener {
+                        override fun onIsPlayingChanged(playing: Boolean) {
+                            _isPlaying.value = playing
                         }
-                    }
-                })
-                exoPlayer = this
-            }
+                        override fun onPlaybackStateChanged(playbackState: Int) {
+                            if (playbackState == Player.STATE_READY) {
+                                _durationMs.value = duration.coerceAtLeast(0L)
+                            }
+                        }
+                    })
+                    exoPlayer = this
+                }
+        }
     }
 
     fun play(video: Video, context: Context) {
@@ -121,7 +134,11 @@ object FeedPlaybackManager {
                 val audioUrl = audioCandidate?.url
 
                 if (videoUrl != null) {
-                    val dataSourceFactory = DefaultDataSource.Factory(context.applicationContext)
+                    val httpDataSourceFactory = androidx.media3.datasource.DefaultHttpDataSource.Factory()
+                        .setConnectTimeoutMs(8000)
+                        .setReadTimeoutMs(8000)
+                        .setAllowCrossProtocolRedirects(true)
+                    val dataSourceFactory = DefaultDataSource.Factory(context.applicationContext, httpDataSourceFactory)
                     val mediaSource = if (audioUrl != null) {
                         val videoSource = ProgressiveMediaSource.Factory(dataSourceFactory)
                             .createMediaSource(MediaItem.fromUri(videoUrl))

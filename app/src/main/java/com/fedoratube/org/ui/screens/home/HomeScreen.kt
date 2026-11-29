@@ -292,6 +292,17 @@ fun HomeScreen(
     }
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val density = LocalDensity.current
+    val baseBarHeight = 48.dp
+    val baseBarHeightPx = with(density) { baseBarHeight.toPx() }
+
+    SideEffect {
+        if (scrollBehavior.state.heightOffsetLimit != -baseBarHeightPx) {
+            scrollBehavior.state.heightOffsetLimit = -baseBarHeightPx
+        }
+    }
+
+    val currentOffsetPx = scrollBehavior.state.heightOffset.roundToInt()
 
     Scaffold(
         modifier = modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -300,82 +311,22 @@ fun HomeScreen(
             SnackbarHost(snackbarHostState, Modifier.floatAboveBottomChrome(LocalFlowBottomInsets.current))
         },
         topBar = {
-            val density = LocalDensity.current
-            val baseBarHeight = 48.dp
-            val baseBarHeightPx = with(density) { baseBarHeight.toPx() }
-
-            SideEffect {
-                if (scrollBehavior.state.heightOffsetLimit != -baseBarHeightPx) {
-                    scrollBehavior.state.heightOffsetLimit = -baseBarHeightPx
-                }
-            }
-
-            val currentOffsetPx = scrollBehavior.state.heightOffset.roundToInt()
-            val currentBarHeightDp = with(density) { (baseBarHeightPx + currentOffsetPx).coerceIn(0f, baseBarHeightPx).toDp() }
-
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .background(Color.Black),
-            ) {
-                // Fixed translucent status bar scrim that never scrolls away
-                Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-
-                // Collapsible 48dp App Bar
-                Box(
+            if (isFocusModeEnabled) {
+                Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .height(currentBarHeightDp)
-                            .clipToBounds(),
+                            .background(Color.Black),
                 ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(baseBarHeight)
-                                .offset { IntOffset(0, currentOffsetPx) },
-                    ) {
-                        FlowTopBar(
-                            title = {
-                                if (!isFocusModeEnabled) {
-                                    FedoraBrandWordmark(
-                                        isDeepFlowActive = false,
-                                        onLongPress = null,
-                                    )
-                                }
-                            },
-                            leading = null,
-                            actions = {
-                                if (!isFocusModeEnabled) {
-                                    IconButton(onClick = onNotificationClick) {
-                                        Icon(
-                                            Icons.Outlined.Notifications,
-                                            contentDescription = stringResource(R.string.notifications),
-                                        )
-                                    }
-                                    IconButton(onClick = onSearchClick) {
-                                        Icon(
-                                            Icons.Outlined.Search,
-                                            contentDescription = stringResource(R.string.search),
-                                        )
-                                    }
-                                }
-                            },
-                            globalActions = FlowGlobalActionsMode.None,
-                            windowInsets = WindowInsets(0.dp),
-                            scrollBehavior = null,
-                            colors =
-                                TopAppBarDefaults.topAppBarColors(
-                                    containerColor = Color.Transparent,
-                                    scrolledContainerColor = Color.Transparent,
-                                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                                    navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
-                        )
-                    }
+                    Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+                    FlowTopBar(
+                        title = {},
+                        leading = null,
+                        actions = {},
+                        globalActions = FlowGlobalActionsMode.None,
+                        windowInsets = WindowInsets(0.dp),
+                        scrollBehavior = null,
+                    )
                 }
             }
         },
@@ -451,6 +402,61 @@ fun HomeScreen(
                         }
                     }
                 }
+
+                // Collapsible 48dp App Bar overlay
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .offset { IntOffset(0, currentOffsetPx) }
+                            .background(Color.Black),
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+                        FlowTopBar(
+                            title = {
+                                FedoraBrandWordmark(
+                                    isDeepFlowActive = false,
+                                    onLongPress = null,
+                                )
+                            },
+                            leading = null,
+                            actions = {
+                                IconButton(onClick = onNotificationClick) {
+                                    Icon(
+                                        Icons.Outlined.Notifications,
+                                        contentDescription = stringResource(R.string.notifications),
+                                    )
+                                }
+                                IconButton(onClick = onSearchClick) {
+                                    Icon(
+                                        Icons.Outlined.Search,
+                                        contentDescription = stringResource(R.string.search),
+                                    )
+                                }
+                            },
+                            globalActions = FlowGlobalActionsMode.None,
+                            windowInsets = WindowInsets(0.dp),
+                            scrollBehavior = null,
+                            colors =
+                                TopAppBarDefaults.topAppBarColors(
+                                    containerColor = Color.Transparent,
+                                    scrolledContainerColor = Color.Transparent,
+                                    titleContentColor = MaterialTheme.colorScheme.onBackground,
+                                    navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                        )
+                    }
+                }
+
+                // Fixed translucent status bar scrim that stays on top
+                Spacer(
+                    Modifier
+                        .fillMaxWidth()
+                        .windowInsetsTopHeight(WindowInsets.statusBars)
+                        .background(Color.Black.copy(alpha = if (currentOffsetPx < 0) 0.65f else 1f)),
+                )
             }
         }
     }

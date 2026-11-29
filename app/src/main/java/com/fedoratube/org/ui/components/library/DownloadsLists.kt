@@ -60,6 +60,7 @@ internal class LibrarySelection(
     val active: Boolean,
     val ids: Set<String>,
     val onToggle: (String) -> Unit,
+    val onSelect: ((String) -> Unit)? = null,
 )
 
 /** What the in-progress rows can do; each callback takes the download's video id. */
@@ -114,11 +115,7 @@ internal fun VideosDownloadsList(
                 }
                 fullWidth("collections") { shelf(rowInset(columns)) }
                 activeSection(incomplete, progress, mergingIds, activeActions, rowInset(columns))
-                if (videos.isNotEmpty()) {
-                    fullWidth(
-                        "section_done",
-                    ) { DownloadsSectionHeader(stringResource(R.string.downloads_section_downloaded), videos.size, rowInset(columns)) }
-                } else if (query.isNotBlank()) {
+                if (videos.isEmpty() && query.isNotBlank()) {
                     fullWidth("no_results") { NoResults(query) }
                 }
                 itemsIndexed(
@@ -134,6 +131,7 @@ internal fun VideosDownloadsList(
                         selectionMode = selection.active,
                         selected = video.video.id in selection.ids,
                         onClick = { if (selection.active) selection.onToggle(video.video.id) else onVideoClick(videos, index) },
+                        onLongClick = selection.onSelect?.let { onSelect -> { onSelect(video.video.id) } },
                         onDeleteClick = { onDelete(video.video.id, video.video.title) },
                         rowThumbnailWidth = grid.rowThumbnailWidth,
                         modifier = animateMediaGridItem().padding(bottom = if (asCard) GridSpacing else 0.dp),

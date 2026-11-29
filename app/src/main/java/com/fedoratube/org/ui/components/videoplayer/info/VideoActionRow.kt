@@ -151,16 +151,6 @@ internal fun VideoActionRow(
                     )
                 }
             }
-
-            item(key = "action_like_dislike") {
-                SegmentedLikeDislikeButton(
-                    likeState = likeState,
-                    likeCount = likeCount,
-                    dislikeCount = dislikeCount,
-                    onLikeClick = onLikeClick,
-                    onDislikeClick = onDislikeClick,
-                )
-            }
         }
 
         item(key = "action_watch_later") {

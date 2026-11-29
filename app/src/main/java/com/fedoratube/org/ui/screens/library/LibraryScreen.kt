@@ -149,8 +149,58 @@ fun LibraryScreen(
     val pagerState = rememberPagerState(initialPage = 0) { 3 }
     var showQrDialog by rememberSaveable { mutableStateOf(false) }
 
+    val downloadedVideos by viewModel.fullDownloadedVideos.collectAsStateWithLifecycle()
+    val watchLaterVideos by viewModel.fullWatchLaterVideos.collectAsStateWithLifecycle()
+    val playlists by viewModel.combinedPlaylists.collectAsStateWithLifecycle()
+    val isFocusMode by viewModel.isFocusModeEnabled.collectAsStateWithLifecycle()
+
+    var downloadSelectionMode by rememberSaveable { mutableStateOf(false) }
+    var selectedDownloadVideoIds by rememberSaveable { mutableStateOf(setOf<String>()) }
+
+    var watchLaterSelectionMode by rememberSaveable { mutableStateOf(false) }
+    var selectedWatchLaterVideoIds by rememberSaveable { mutableStateOf(setOf<String>()) }
+
+    var playlistSelectionMode by rememberSaveable { mutableStateOf(false) }
+    var selectedPlaylistIds by rememberSaveable { mutableStateOf(setOf<String>()) }
+
+    val currentTabItemCount = when (pagerState.currentPage) {
+        0 -> downloadedVideos?.size ?: 0
+        1 -> watchLaterVideos?.size ?: 0
+        2 -> playlists?.size ?: 0
+        else -> 0
+    }
+
     var historyShelfHeightPx by remember { mutableFloatStateOf(0f) }
     var scrollOffsetPx by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(pagerState.currentPage, currentTabItemCount) {
+        if (currentTabItemCount < 4) {
+            scrollOffsetPx = 0f
+        }
+    }
+
+    val isAnySelectionMode = when (pagerState.currentPage) {
+        0 -> downloadSelectionMode
+        1 -> watchLaterSelectionMode
+        2 -> playlistSelectionMode
+        else -> false
+    }
+    BackHandler(enabled = isAnySelectionMode) {
+        when (pagerState.currentPage) {
+            0 -> {
+                downloadSelectionMode = false
+                selectedDownloadVideoIds = emptySet()
+            }
+            1 -> {
+                watchLaterSelectionMode = false
+                selectedWatchLaterVideoIds = emptySet()
+            }
+            2 -> {
+                playlistSelectionMode = false
+                selectedPlaylistIds = emptySet()
+            }
+        }
+    }
 
     OnTabReselected(FlowTab.Library.route) {
         coroutineScope.launch {
@@ -159,9 +209,10 @@ fun LibraryScreen(
         }
     }
 
-    val nestedScrollConnection = remember(historyShelfHeightPx) {
+    val nestedScrollConnection = remember(historyShelfHeightPx, currentTabItemCount) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (currentTabItemCount < 4) return Offset.Zero
                 val delta = available.y
                 if (delta < 0 && historyShelfHeightPx > 0f) {
                     val oldOffset = scrollOffsetPx
@@ -174,6 +225,7 @@ fun LibraryScreen(
             }
 
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (currentTabItemCount < 4) return Offset.Zero
                 val delta = available.y
                 if (delta > 0 && historyShelfHeightPx > 0f) {
                     val oldOffset = scrollOffsetPx
@@ -269,21 +321,102 @@ fun LibraryScreen(
                 ) { page ->
                     when (page) {
                         0 -> DownloadsFeed(
-                            viewModel = viewModel,
+                            downloadedVideos = downloadedVideos.orEmpty(),
+                            isFocusMode = isFocusMode,
+                            selectionMode = downloadSelectionMode,
+                            selectedVideoIds = selectedDownloadVideoIds,
+                            onSelect = { id ->
+                                downloadSelectionMode = true
+                                selectedDownloadVideoIds = selectedDownloadVideoIds + id
+                            },
+                            onToggle = { id ->
+                                val next = if (id in selectedDownloadVideoIds) selectedDownloadVideoIds - id else selectedDownloadVideoIds + id
+                                selectedDownloadVideoIds = next
+                                if (next.isEmpty()) downloadSelectionMode = false
+                            },
                             onDownloadedVideoClick = onDownloadedVideoClick,
+                            onDeleteVideo = { viewModel.deleteDownloadedVideo(it) },
                         )
                         1 -> WatchLaterFeed(
-                            viewModel = viewModel,
+                            watchLaterVideos = watchLaterVideos.orEmpty(),
+                            selectionMode = watchLaterSelectionMode,
+                            selectedVideoIds = selectedWatchLaterVideoIds,
+                            onSelect = { id ->
+                                watchLaterSelectionMode = true
+                                selectedWatchLaterVideoIds = selectedWatchLaterVideoIds + id
+                            },
+                            onToggle = { id ->
+                                val next = if (id in selectedWatchLaterVideoIds) selectedWatchLaterVideoIds - id else selectedWatchLaterVideoIds + id
+                                selectedWatchLaterVideoIds = next
+                                if (next.isEmpty()) watchLaterSelectionMode = false
+                            },
                             onVideoClick = onVideoClick,
+                            onRemoveFromWatchLater = { viewModel.removeFromWatchLater(it) },
                         )
                         2 -> PlaylistsFeed(
-                            viewModel = viewModel,
+                            playlists = playlists.orEmpty(),
+                            selectionMode = playlistSelectionMode,
+                            selectedPlaylistIds = selectedPlaylistIds,
+                            onSelect = { id ->
+                                playlistSelectionMode = true
+                                selectedPlaylistIds = selectedPlaylistIds + id
+                            },
+                            onToggle = { id ->
+                                val next = if (id in selectedPlaylistIds) selectedPlaylistIds - id else selectedPlaylistIds + id
+                                selectedPlaylistIds = next
+                                if (next.isEmpty()) playlistSelectionMode = false
+                            },
                             onPlaylistClick = { id -> onPlaylistClick(id) },
                             onMusicPlaylistClick = { id -> onMusicPlaylistClick(id) },
+                            onCreateVideoPlaylist = { name, desc -> viewModel.createVideoPlaylist(name, desc) },
+                            onCreateMusicPlaylist = { name, desc -> viewModel.createMusicPlaylist(name, desc) },
                         )
                     }
                 }
             }
+
+            // Fixed bottom delete toolbar that does NOT scroll with the feed
+            val currentSelectedCount = when (pagerState.currentPage) {
+                0 -> selectedDownloadVideoIds.size
+                1 -> selectedWatchLaterVideoIds.size
+                2 -> selectedPlaylistIds.size
+                else -> 0
+            }
+            val showSelectionToolbar = when (pagerState.currentPage) {
+                0 -> downloadSelectionMode && selectedDownloadVideoIds.isNotEmpty()
+                1 -> watchLaterSelectionMode && selectedWatchLaterVideoIds.isNotEmpty()
+                2 -> playlistSelectionMode && selectedPlaylistIds.isNotEmpty()
+                else -> false
+            }
+
+            FlowSelectionToolbar(
+                visible = showSelectionToolbar,
+                summary = pluralStringResource(R.plurals.selected_count_template, currentSelectedCount, currentSelectedCount),
+                actions = listOf(
+                    FlowSelectionAction(Icons.Outlined.Delete, stringResource(R.string.action_delete)) {
+                        when (pagerState.currentPage) {
+                            0 -> {
+                                selectedDownloadVideoIds.forEach { viewModel.deleteDownloadedVideo(it) }
+                                downloadSelectionMode = false
+                                selectedDownloadVideoIds = emptySet()
+                            }
+                            1 -> {
+                                selectedWatchLaterVideoIds.forEach { viewModel.removeFromWatchLater(it) }
+                                watchLaterSelectionMode = false
+                                selectedWatchLaterVideoIds = emptySet()
+                            }
+                            2 -> {
+                                selectedPlaylistIds.forEach { viewModel.deletePlaylist(it) }
+                                playlistSelectionMode = false
+                                selectedPlaylistIds = emptySet()
+                            }
+                        }
+                    }
+                ),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = flowBottomContentPadding()),
+            )
         }
     }
 
@@ -373,25 +506,16 @@ private fun LibraryCategoryTabsRow(
 
 @Composable
 private fun DownloadsFeed(
-    viewModel: LibraryViewModel,
+    downloadedVideos: List<DownloadedVideo>,
+    isFocusMode: Boolean,
+    selectionMode: Boolean,
+    selectedVideoIds: Set<String>,
+    onSelect: (String) -> Unit,
+    onToggle: (String) -> Unit,
     onDownloadedVideoClick: (List<DownloadedVideo>, Int) -> Unit,
-    onDownloadedMusicClick: (List<DownloadedTrack>, Int) -> Unit = { _, _ -> },
+    onDeleteVideo: (String) -> Unit,
 ) {
-    val downloadedVideos by viewModel.fullDownloadedVideos.collectAsStateWithLifecycle()
-    val isFocusMode by viewModel.isFocusModeEnabled.collectAsStateWithLifecycle()
-    val hasVideos = !downloadedVideos.isNullOrEmpty()
-
-    var selectionMode by rememberSaveable { mutableStateOf(false) }
-    var selectedVideoIds by rememberSaveable { mutableStateOf(setOf<String>()) }
-
-    val exitSelection = {
-        selectionMode = false
-        selectedVideoIds = emptySet()
-    }
-
-    BackHandler(enabled = selectionMode) { exitSelection() }
-
-    if (!hasVideos) {
+    if (downloadedVideos.isEmpty()) {
         FlowEmptyState(
             title = stringResource(R.string.downloads_title),
             subtitle = stringResource(R.string.library_empty_body),
@@ -399,70 +523,46 @@ private fun DownloadsFeed(
             modifier = Modifier.fillMaxSize(),
         )
     } else {
-        Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = if (isFocusMode) 4.dp else 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                itemsIndexed(downloadedVideos.orEmpty(), key = { _, v -> "v_${v.video.id}" }) { index, video ->
-                    val isSelected = video.video.id in selectedVideoIds
-                    VideoDownloadItem(
-                        video = video,
-                        asCard = false,
-                        selectionMode = selectionMode,
-                        selected = isSelected,
-                        onClick = {
-                            if (selectionMode) {
-                                selectedVideoIds =
-                                    if (isSelected) selectedVideoIds - video.video.id
-                                    else selectedVideoIds + video.video.id
-                            } else {
-                                onDownloadedVideoClick(downloadedVideos.orEmpty(), index)
-                            }
-                        },
-                        onLongClick = {
-                            selectionMode = true
-                            selectedVideoIds = selectedVideoIds + video.video.id
-                        },
-                        onDeleteClick = { viewModel.deleteDownloadedVideo(video.video.id) },
-                    )
-                }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = if (isFocusMode) 4.dp else 8.dp, bottom = flowBottomContentPadding()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            itemsIndexed(downloadedVideos, key = { _, v -> "v_${v.video.id}" }) { index, video ->
+                val isSelected = video.video.id in selectedVideoIds
+                VideoDownloadItem(
+                    video = video,
+                    asCard = false,
+                    selectionMode = selectionMode,
+                    selected = isSelected,
+                    onClick = {
+                        if (selectionMode) {
+                            onToggle(video.video.id)
+                        } else {
+                            onDownloadedVideoClick(downloadedVideos, index)
+                        }
+                    },
+                    onLongClick = {
+                        onSelect(video.video.id)
+                    },
+                    onDeleteClick = { onDeleteVideo(video.video.id) },
+                )
             }
-
-            val totalSelected = selectedVideoIds.size
-            FlowSelectionToolbar(
-                visible = selectionMode && totalSelected > 0,
-                summary = pluralStringResource(R.plurals.selected_count_template, totalSelected, totalSelected),
-                actions = listOf(
-                    FlowSelectionAction(Icons.Outlined.Delete, stringResource(R.string.action_delete)) {
-                        selectedVideoIds.forEach { viewModel.deleteDownloadedVideo(it) }
-                        exitSelection()
-                    }
-                ),
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
         }
     }
 }
 
 @Composable
 private fun WatchLaterFeed(
-    viewModel: LibraryViewModel,
+    watchLaterVideos: List<Video>,
+    selectionMode: Boolean,
+    selectedVideoIds: Set<String>,
+    onSelect: (String) -> Unit,
+    onToggle: (String) -> Unit,
     onVideoClick: (Video) -> Unit,
+    onRemoveFromWatchLater: (String) -> Unit,
 ) {
-    val watchLaterVideos by viewModel.fullWatchLaterVideos.collectAsStateWithLifecycle()
-    var selectionMode by rememberSaveable { mutableStateOf(false) }
-    var selectedVideoIds by rememberSaveable { mutableStateOf(setOf<String>()) }
-
-    val exitSelection = {
-        selectionMode = false
-        selectedVideoIds = emptySet()
-    }
-
-    BackHandler(enabled = selectionMode) { exitSelection() }
-
-    if (watchLaterVideos.isNullOrEmpty()) {
+    if (watchLaterVideos.isEmpty()) {
         FlowEmptyState(
             title = stringResource(R.string.watch_later),
             subtitle = stringResource(R.string.no_videos_saved_body),
@@ -470,141 +570,103 @@ private fun WatchLaterFeed(
             modifier = Modifier.fillMaxSize(),
         )
     } else {
-        Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(watchLaterVideos.orEmpty(), key = { it.id }) { video ->
-                    val isSelected = video.id in selectedVideoIds
-                    PlaylistVideoRow(
-                        video = video,
-                        isSelected = isSelected,
-                        inSelectionMode = selectionMode,
-                        canModify = false,
-                        reorderModifier = Modifier,
-                        dragHandleModifier = Modifier,
-                        showDragHandle = false,
-                        showAddedDate = false,
-                        isWatchLater = true,
-                        onRemove = { viewModel.removeFromWatchLater(video.id) },
-                        onClick = {
-                            if (selectionMode) {
-                                selectedVideoIds =
-                                    if (isSelected) selectedVideoIds - video.id
-                                    else selectedVideoIds + video.id
-                            } else {
-                                onVideoClick(video)
-                            }
-                        },
-                        onLongClick = {
-                            selectionMode = true
-                            selectedVideoIds = selectedVideoIds + video.id
-                        },
-                    )
-                }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = flowBottomContentPadding()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(watchLaterVideos, key = { it.id }) { video ->
+                val isSelected = video.id in selectedVideoIds
+                PlaylistVideoRow(
+                    video = video,
+                    isSelected = isSelected,
+                    inSelectionMode = selectionMode,
+                    canModify = false,
+                    reorderModifier = Modifier,
+                    dragHandleModifier = Modifier,
+                    showDragHandle = false,
+                    showAddedDate = false,
+                    isWatchLater = true,
+                    onRemove = { onRemoveFromWatchLater(video.id) },
+                    onClick = {
+                        if (selectionMode) {
+                            onToggle(video.id)
+                        } else {
+                            onVideoClick(video)
+                        }
+                    },
+                    onLongClick = {
+                        onSelect(video.id)
+                    },
+                )
             }
-
-            FlowSelectionToolbar(
-                visible = selectionMode && selectedVideoIds.isNotEmpty(),
-                summary = pluralStringResource(R.plurals.selected_count_template, selectedVideoIds.size, selectedVideoIds.size),
-                actions = listOf(
-                    FlowSelectionAction(Icons.Outlined.Delete, stringResource(R.string.action_delete)) {
-                        selectedVideoIds.forEach { viewModel.removeFromWatchLater(it) }
-                        exitSelection()
-                    }
-                ),
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
         }
     }
 }
 
 @Composable
 private fun PlaylistsFeed(
-    viewModel: LibraryViewModel,
+    playlists: List<Pair<PlaylistInfo, Boolean>>,
+    selectionMode: Boolean,
+    selectedPlaylistIds: Set<String>,
+    onSelect: (String) -> Unit,
+    onToggle: (String) -> Unit,
     onPlaylistClick: (String) -> Unit,
     onMusicPlaylistClick: (String) -> Unit,
+    onCreateVideoPlaylist: (String, String) -> Unit,
+    onCreateMusicPlaylist: (String, String) -> Unit,
 ) {
-    val playlists by viewModel.combinedPlaylists.collectAsStateWithLifecycle()
-    var selectionMode by rememberSaveable { mutableStateOf(false) }
-    var selectedPlaylistIds by rememberSaveable { mutableStateOf(setOf<String>()) }
     var creationTarget by remember { mutableStateOf<PlaylistCreationTarget?>(null) }
 
-    val exitSelection = {
-        selectionMode = false
-        selectedPlaylistIds = emptySet()
-    }
-
-    BackHandler(enabled = selectionMode) { exitSelection() }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            // Playlist creation system below playlist category tabs
-            item(key = "create_playlists_row") {
-                FlowGlassButton(
-                    icon = Icons.Outlined.VideoLibrary,
-                    label = stringResource(R.string.create_new_playlist),
-                    onClick = { creationTarget = PlaylistCreationTarget.Video },
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                )
-            }
-
-            if (playlists.isNullOrEmpty()) {
-                item(key = "empty_playlists") {
-                    FlowEmptyState(
-                        title = stringResource(R.string.no_playlists_found),
-                        icon = Icons.Outlined.PlaylistPlay,
-                        modifier = Modifier.fillMaxWidth().padding(top = 40.dp),
-                    )
-                }
-            } else {
-                items(playlists.orEmpty(), key = { it.first.id }) { (playlist, isMusic) ->
-                    val isSelected = playlist.id in selectedPlaylistIds
-                    PlaylistCard(
-                        playlist = playlist,
-                        isMusic = isMusic,
-                        selected = isSelected,
-                        selectionMode = selectionMode,
-                        onClick = {
-                            if (selectionMode) {
-                                selectedPlaylistIds =
-                                    if (isSelected) selectedPlaylistIds - playlist.id
-                                    else selectedPlaylistIds + playlist.id
-                            } else {
-                                if (isMusic) {
-                                    onMusicPlaylistClick(playlist.id)
-                                } else {
-                                    onPlaylistClick(playlist.id)
-                                }
-                            }
-                        },
-                        onLongClick = {
-                            selectionMode = true
-                            selectedPlaylistIds = selectedPlaylistIds + playlist.id
-                        },
-                        layout = PlaylistCardLayout.LIST,
-                    )
-                }
-            }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = flowBottomContentPadding()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // Playlist creation system below playlist category tabs
+        item(key = "create_playlists_row") {
+            FlowGlassButton(
+                icon = Icons.Outlined.VideoLibrary,
+                label = stringResource(R.string.create_new_playlist),
+                onClick = { creationTarget = PlaylistCreationTarget.Video },
+                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+            )
         }
 
-        FlowSelectionToolbar(
-            visible = selectionMode && selectedPlaylistIds.isNotEmpty(),
-            summary = pluralStringResource(R.plurals.selected_count_template, selectedPlaylistIds.size, selectedPlaylistIds.size),
-            actions = listOf(
-                FlowSelectionAction(Icons.Outlined.Delete, stringResource(R.string.action_delete)) {
-                    selectedPlaylistIds.forEach { viewModel.deletePlaylist(it) }
-                    exitSelection()
-                }
-            ),
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
+        if (playlists.isEmpty()) {
+            item(key = "empty_playlists") {
+                FlowEmptyState(
+                    title = stringResource(R.string.no_playlists_found),
+                    icon = Icons.Outlined.PlaylistPlay,
+                    modifier = Modifier.fillMaxWidth().padding(top = 40.dp),
+                )
+            }
+        } else {
+            items(playlists, key = { it.first.id }) { (playlist, isMusic) ->
+                val isSelected = playlist.id in selectedPlaylistIds
+                PlaylistCard(
+                    playlist = playlist,
+                    isMusic = isMusic,
+                    selected = isSelected,
+                    selectionMode = selectionMode,
+                    onClick = {
+                        if (selectionMode) {
+                            onToggle(playlist.id)
+                        } else {
+                            if (isMusic) {
+                                onMusicPlaylistClick(playlist.id)
+                            } else {
+                                onPlaylistClick(playlist.id)
+                            }
+                        }
+                    },
+                    onLongClick = {
+                        onSelect(playlist.id)
+                    },
+                    layout = PlaylistCardLayout.LIST,
+                )
+            }
+        }
     }
 
     creationTarget?.let { target ->
@@ -616,9 +678,9 @@ private fun PlaylistsFeed(
             onDismiss = { creationTarget = null },
             onConfirm = { name, description ->
                 if (isVideo) {
-                    viewModel.createVideoPlaylist(name, description)
+                    onCreateVideoPlaylist(name, description.orEmpty())
                 } else {
-                    viewModel.createMusicPlaylist(name, description)
+                    onCreateMusicPlaylist(name, description.orEmpty())
                 }
                 creationTarget = null
             },
