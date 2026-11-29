@@ -32,10 +32,7 @@ fun FlowPullToRefreshBox(
     state: PullToRefreshState = rememberPullToRefreshState(),
     enabled: Boolean = true,
     contentAlignment: Alignment = Alignment.TopStart,
-    indicatorPadding: PaddingValues =
-        PaddingValues(
-            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 52.dp,
-        ),
+    indicatorPadding: PaddingValues = PaddingValues(top = 8.dp),
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
@@ -68,10 +65,7 @@ fun FedoraPullToRefreshBox(
     state: PullToRefreshState = rememberPullToRefreshState(),
     enabled: Boolean = true,
     contentAlignment: Alignment = Alignment.TopStart,
-    indicatorPadding: PaddingValues =
-        PaddingValues(
-            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 52.dp,
-        ),
+    indicatorPadding: PaddingValues = PaddingValues(top = 8.dp),
     content: @Composable BoxScope.() -> Unit,
 ) = FlowPullToRefreshBox(
     isRefreshing = isRefreshing,

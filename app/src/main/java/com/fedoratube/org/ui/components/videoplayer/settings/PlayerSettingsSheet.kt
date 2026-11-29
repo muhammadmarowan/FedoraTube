@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -217,10 +218,10 @@ fun SettingsMenuDialog(
     if (enableVerticalDismiss) {
         FlowCenteredPopupDialog(
             onDismissRequest = onDismiss,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = Color.Black,
             modifier = modifier,
         ) {
-            if (currentPage != PlayerSettingsPage.Main) {
+            if (currentPage != PlayerSettingsPage.Main && currentPage != PlayerSettingsPage.Speed) {
                 FlowSheetHeader(
                     inSidePane = true,
                     title = currentTitle,
@@ -237,7 +238,7 @@ fun SettingsMenuDialog(
     } else {
         Surface(
             modifier = modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.surface,
+            color = Color.Black,
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 FlowSheetHeader(

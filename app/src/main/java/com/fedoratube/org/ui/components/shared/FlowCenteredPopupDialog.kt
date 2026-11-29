@@ -74,7 +74,7 @@ fun FlowCenteredPopupDialog(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    containerColor: Color = Color.Black,
     maxHeight: Dp? = null,
     maxWidth: Dp = 480.dp,
     properties: DialogProperties = DialogProperties(

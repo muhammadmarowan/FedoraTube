@@ -197,8 +197,8 @@ internal fun InlineFeedPlayerView(
                         }
                     }
 
-                    // Scrubber thumb circle in Theme Blue
-                    val thumbSize = if (isScrubbing) 12.dp else 8.dp
+                    // Scrubber thumb circle in Theme Blue (enlarged for visibility and touch ease)
+                    val thumbSize = if (isScrubbing) 16.dp else 12.dp
                     val thumbOffsetXPx = with(density) {
                         (effectiveFraction * trackWidthPx - thumbSize.toPx() / 2f)
                             .coerceIn(0f, trackWidthPx - thumbSize.toPx())
@@ -210,30 +210,30 @@ internal fun InlineFeedPlayerView(
                             .fillMaxWidth()
                             .height(thumbSize)
                             .align(Alignment.BottomStart),
-                        contentAlignment = Alignment.BottomStart,
+                        contentAlignment = Alignment.CenterStart,
                     ) {
-                        // Background track flush with bottom border
+                        // Background track centered vertically with thumb dot
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(trackHeight)
-                                .align(Alignment.BottomStart)
+                                .align(Alignment.CenterStart)
                                 .background(Color.White.copy(alpha = 0.35f)),
                         )
 
-                        // Played / Scrubbed track flush with bottom border
+                        // Played / Scrubbed track centered vertically with thumb dot
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(fraction = effectiveFraction.coerceIn(0f, 1f))
                                 .height(trackHeight)
-                                .align(Alignment.BottomStart)
+                                .align(Alignment.CenterStart)
                                 .background(themeBlue),
                         )
 
-                        // Scrubber thumb circle flush with bottom border
+                        // Scrubber thumb circle centered vertically with track
                         Box(
                             modifier = Modifier
-                                .align(Alignment.BottomStart)
+                                .align(Alignment.CenterStart)
                                 .offset { IntOffset(thumbOffsetXPx.roundToInt(), 0) }
                                 .size(thumbSize)
                                 .clip(CircleShape)

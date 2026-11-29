@@ -26,38 +26,20 @@ fun MediaPlaybackSpeedPicker(
     onSliderSelectionFinished: (Float) -> Unit = {},
     onSpeedRowSelected: (Float) -> Unit = {},
 ) {
-    if (sliderEnabled) {
-        val sliderPresets =
-            remember(customSpeedsEnabled, customSpeedPresetsRaw) {
-                playbackSpeedSliderPresets(customSpeedsEnabled, customSpeedPresetsRaw)
-            }
-        MediaPlaybackSpeedSlider(
-            currentSpeed = currentSpeed,
-            quickPresets = sliderPresets,
-            onSpeedSelected = onSpeedSelected,
-            onSpeedSelectionFinished = onSliderSelectionFinished,
-            modifier = modifier,
-        )
-        return
-    }
-
-    val speeds =
+    val sliderPresets =
         remember(customSpeedsEnabled, customSpeedPresetsRaw) {
-            playbackSpeedOptions(customSpeedsEnabled, customSpeedPresetsRaw)
+            playbackSpeedSliderPresets(customSpeedsEnabled, customSpeedPresetsRaw)
         }
-    FlowRowGroup(modifier = modifier.fillMaxWidth()) {
-        speeds.forEachIndexed { index, speed ->
-            FlowSelectionRow(
-                title = playbackSpeedLabel(speed),
-                selected = speed == currentSpeed,
-                shape = flowRowGroupShape(index, speeds.size),
-                onClick = {
-                    onSpeedSelected(speed)
-                    onSpeedRowSelected(speed)
-                },
-            )
-        }
-    }
+    MediaPlaybackSpeedSlider(
+        currentSpeed = currentSpeed,
+        quickPresets = sliderPresets,
+        onSpeedSelected = onSpeedSelected,
+        onSpeedSelectionFinished = { speed ->
+            onSliderSelectionFinished(speed)
+            onSpeedRowSelected(speed)
+        },
+        modifier = modifier,
+    )
 }
 
 /** The label for a playback speed, so every surface spells "1.5×" and "Normal" the same way. */

@@ -50,23 +50,15 @@ fun ChannelSortBottomSheet(
 
     FlowCenteredPopupDialog(
         onDismissRequest = onDismissRequest,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        containerColor = Color.Black,
     ) {
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(bottom = 16.dp),
+                    .padding(top = 2.dp, bottom = 12.dp),
         ) {
-            val mainTitle = dropdowns.firstNotNullOfOrNull { it.value.title } ?: stringResource(R.string.filter_sort_by)
-            Text(
-                text = mainTitle,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 18.sp),
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-            )
-
             dropdowns.forEachIndexed { position, (groupIndex, group) ->
                 if (position > 0) {
                     HorizontalDivider(
@@ -75,7 +67,7 @@ fun ChannelSortBottomSheet(
                     )
                 }
                 val groupTitle = group.title
-                if (dropdowns.size > 1 && groupTitle != null && groupTitle != mainTitle) {
+                if (dropdowns.size > 1 && groupTitle != null) {
                     Text(
                         text = groupTitle,
                         style =

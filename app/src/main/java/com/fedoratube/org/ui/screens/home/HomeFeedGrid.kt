@@ -69,7 +69,7 @@ internal fun HomeFeedGrid(
             )
         }
 
-    // Stop feed playback only when the currently playing video card is scrolled mostly out of view
+    // Stop feed playback as soon as the currently playing video card is scrolled 50% or more out of view
     LaunchedEffect(gridState, rows) {
         androidx.compose.runtime.snapshotFlow {
             val activeId = FeedPlaybackManager.activeVideoId.value ?: return@snapshotFlow true
@@ -85,7 +85,8 @@ internal fun HomeFeedGrid(
                 val visibleTop = maxOf(itemTop, layout.viewportStartOffset)
                 val visibleBottom = minOf(itemBottom, layout.viewportEndOffset)
                 val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
-                visibleHeight >= 120
+                // Stop playback when more than 50% of the post card is scrolled off-screen
+                visibleHeight >= (item.size.height * 0.50f)
             }
         }.collect { isVisibleEnough ->
             if (!isVisibleEnough && FeedPlaybackManager.activeVideoId.value != null) {
@@ -106,47 +107,33 @@ internal fun HomeFeedGrid(
         }
 
         if (!isScrollInProgress) {
-            delay(600)
+            delay(300)
             val layoutInfo = gridState.layoutInfo
             val visibleItems = layoutInfo.visibleItemsInfo
             val viewportTop = layoutInfo.viewportStartOffset
             val viewportBottom = layoutInfo.viewportEndOffset
-            val viewportCenter = (viewportTop + viewportBottom) / 2
 
             val candidateVideoRows = visibleItems.filter { item ->
-                item.index in rows.indices && rows[item.index] is HomeFeedRow.VideoCard
-            }
-
-            val bestVideoRow = if (gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset < 350) {
-                // When at or near the top of the feed on app launch, always play the first video
-                candidateVideoRows.firstOrNull()
-            } else {
-                candidateVideoRows.maxByOrNull { item ->
-                    val itemTop = item.offset.y
-                    val itemBottom = itemTop + item.size.height
-                    val visibleTop = maxOf(itemTop, viewportTop)
-                    val visibleBottom = minOf(itemBottom, viewportBottom)
-                    val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
-                    val itemCenter = (itemTop + itemBottom) / 2
-                    val distToCenter = kotlin.math.abs(itemCenter - viewportCenter)
-                    visibleHeight - distToCenter * 0.4f
-                }
-            }
-
-            if (bestVideoRow != null) {
-                val itemTop = bestVideoRow.offset.y
-                val itemBottom = itemTop + bestVideoRow.size.height
+                if (item.index !in rows.indices || rows[item.index] !is HomeFeedRow.VideoCard) return@filter false
+                val itemTop = item.offset.y
+                val itemBottom = itemTop + item.size.height
                 val visibleTop = maxOf(itemTop, viewportTop)
                 val visibleBottom = minOf(itemBottom, viewportBottom)
                 val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
+                // Only consider cards that have at least 50% of their height visible
+                visibleHeight >= (item.size.height * 0.50f)
+            }
 
-                val minRequiredHeight = if (bestVideoRow.index == 0) 80 else 140
-                if (visibleHeight > minRequiredHeight) {
-                    val videoCard = rows[bestVideoRow.index] as HomeFeedRow.VideoCard
-                    if (FeedPlaybackManager.activeVideoId.value != videoCard.video.id) {
-                        FeedPlaybackManager.play(videoCard.video, context)
-                    }
+            // Topmost video card that is at least 50% visible in the feed
+            val bestVideoRow = candidateVideoRows.firstOrNull()
+
+            if (bestVideoRow != null) {
+                val videoCard = rows[bestVideoRow.index] as HomeFeedRow.VideoCard
+                if (FeedPlaybackManager.activeVideoId.value != videoCard.video.id) {
+                    FeedPlaybackManager.play(videoCard.video, context)
                 }
+            } else {
+                FeedPlaybackManager.stop()
             }
         }
     }
