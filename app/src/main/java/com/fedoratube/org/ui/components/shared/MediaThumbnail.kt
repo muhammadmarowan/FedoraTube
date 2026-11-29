@@ -104,7 +104,7 @@ fun MediaThumbnail(
                         .align(Alignment.BottomEnd)
                         .padding(
                             end = MediaThumbnailDefaults.BadgePadding,
-                            bottom = if (isFeedPlayingThis) 14.dp else MediaThumbnailDefaults.BadgePadding,
+                            bottom = if (isFeedPlayingThis) 8.dp else MediaThumbnailDefaults.BadgePadding,
                         ),
             )
         }

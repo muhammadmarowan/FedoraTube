@@ -292,17 +292,6 @@ fun HomeScreen(
     }
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    val density = LocalDensity.current
-    val baseBarHeight = 48.dp
-    val baseBarHeightPx = with(density) { baseBarHeight.toPx() }
-
-    SideEffect {
-        if (scrollBehavior.state.heightOffsetLimit != -baseBarHeightPx) {
-            scrollBehavior.state.heightOffsetLimit = -baseBarHeightPx
-        }
-    }
-
-    val currentOffsetPx = scrollBehavior.state.heightOffset.roundToInt()
 
     Scaffold(
         modifier = modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -328,6 +317,40 @@ fun HomeScreen(
                         scrollBehavior = null,
                     )
                 }
+            } else {
+                FlowTopBar(
+                    title = {
+                        FedoraBrandWordmark(
+                            isDeepFlowActive = false,
+                            onLongPress = null,
+                        )
+                    },
+                    leading = null,
+                    actions = {
+                        IconButton(onClick = onNotificationClick) {
+                            Icon(
+                                Icons.Outlined.Notifications,
+                                contentDescription = stringResource(R.string.notifications),
+                            )
+                        }
+                        IconButton(onClick = onSearchClick) {
+                            Icon(
+                                Icons.Outlined.Search,
+                                contentDescription = stringResource(R.string.search),
+                            )
+                        }
+                    },
+                    globalActions = FlowGlobalActionsMode.None,
+                    scrollBehavior = scrollBehavior,
+                    colors =
+                        TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Black,
+                            scrolledContainerColor = Color.Black,
+                            titleContentColor = MaterialTheme.colorScheme.onBackground,
+                            navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                )
             }
         },
     ) { padding ->
@@ -340,12 +363,11 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize().padding(padding),
             )
         } else {
-            val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-            val topContentPadding = statusBarTop + 48.dp
             Box(
                 modifier =
                     Modifier
                         .fillMaxSize()
+                        .padding(padding)
                         .background(MaterialTheme.colorScheme.background),
             ) {
                 ResettableHomePullToRefreshBox(
@@ -359,7 +381,7 @@ fun HomeScreen(
 
                         when {
                             !homeFeedEnabled -> {
-                                HomeFeedDisabledState(modifier = Modifier.fillMaxSize().padding(top = topContentPadding))
+                                HomeFeedDisabledState(modifier = Modifier.fillMaxSize())
                             }
 
                             uiState.isLoading && uiState.videos.isEmpty() -> {
@@ -369,7 +391,7 @@ fun HomeScreen(
                                     stackedInset = false,
                                     placeholderCount = SKELETON_CARD_COUNT,
                                     compactRowSpacing = 16.dp,
-                                    modifier = Modifier.fillMaxSize().padding(top = topContentPadding),
+                                    modifier = Modifier.fillMaxSize(),
                                 )
                             }
 
@@ -402,61 +424,6 @@ fun HomeScreen(
                         }
                     }
                 }
-
-                // Collapsible 48dp App Bar overlay
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .offset { IntOffset(0, currentOffsetPx) }
-                            .background(Color.Black),
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-                        FlowTopBar(
-                            title = {
-                                FedoraBrandWordmark(
-                                    isDeepFlowActive = false,
-                                    onLongPress = null,
-                                )
-                            },
-                            leading = null,
-                            actions = {
-                                IconButton(onClick = onNotificationClick) {
-                                    Icon(
-                                        Icons.Outlined.Notifications,
-                                        contentDescription = stringResource(R.string.notifications),
-                                    )
-                                }
-                                IconButton(onClick = onSearchClick) {
-                                    Icon(
-                                        Icons.Outlined.Search,
-                                        contentDescription = stringResource(R.string.search),
-                                    )
-                                }
-                            },
-                            globalActions = FlowGlobalActionsMode.None,
-                            windowInsets = WindowInsets(0.dp),
-                            scrollBehavior = null,
-                            colors =
-                                TopAppBarDefaults.topAppBarColors(
-                                    containerColor = Color.Transparent,
-                                    scrolledContainerColor = Color.Transparent,
-                                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                                    navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
-                        )
-                    }
-                }
-
-                // Fixed solid pure black status bar scrim that stays on top
-                Spacer(
-                    Modifier
-                        .fillMaxWidth()
-                        .windowInsetsTopHeight(WindowInsets.statusBars)
-                        .background(Color.Black),
-                )
             }
         }
     }

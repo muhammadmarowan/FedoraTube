@@ -217,20 +217,21 @@ fun SettingsMenuDialog(
     if (enableVerticalDismiss) {
         FlowCenteredPopupDialog(
             onDismissRequest = onDismiss,
-            shape = RoundedCornerShape(28.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = modifier,
         ) {
-            FlowSheetHeader(
-                inSidePane = true,
-                title = currentTitle,
-                onClose = onDismiss,
-                onBack = backPage?.let { page -> { currentPage = page } },
-                contentPadding = PaddingValues(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
-                closeButtonSize = null,
-                dividerAlpha = 0.4f,
-                showDragHandle = false,
-            )
+            if (currentPage != PlayerSettingsPage.Main) {
+                FlowSheetHeader(
+                    inSidePane = true,
+                    title = currentTitle,
+                    onClose = onDismiss,
+                    onBack = backPage?.let { page -> { currentPage = page } },
+                    contentPadding = PaddingValues(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
+                    closeButtonSize = null,
+                    dividerAlpha = 0.4f,
+                    showDragHandle = false,
+                )
+            }
             settingsContent()
         }
     } else {

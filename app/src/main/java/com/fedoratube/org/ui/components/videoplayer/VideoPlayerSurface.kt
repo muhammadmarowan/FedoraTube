@@ -55,7 +55,7 @@ fun VideoPlayerSurface(
     cornerRadiusDp: Float = 0f,
     ambientMode: Boolean = false,
 ) {
-    val ambientActive = ambientMode && resizeMode == 0
+    val ambientActive = ambientMode
     val context = LocalContext.current
     val density = LocalDensity.current
     val lifecycleOwner = LocalLifecycleOwner.current

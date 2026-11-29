@@ -168,8 +168,8 @@ internal fun InlineFeedPlayerView(
             ) {
                 val density = androidx.compose.ui.platform.LocalDensity.current
                 val trackWidthPx = constraints.maxWidth.toFloat()
-                val trackHeight = if (isScrubbing) 4.5.dp else 2.5.dp
-                val youtubeRed = Color(0xFFFF0000)
+                val trackHeight = if (isScrubbing) 5.5.dp else 4.dp
+                val themeBlue = Color(0xFF00A3FF)
 
                 // Floating timestamp badge while scrubbing: "01:23 / 05:40"
                 if (isScrubbing) {
@@ -195,12 +195,12 @@ internal fun InlineFeedPlayerView(
                     }
                 }
 
-                // Centered Track Box of height 14.dp anchored at bottom
+                // Track Box anchored at the very bottom edge
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(14.dp),
-                    contentAlignment = Alignment.CenterStart,
+                        .align(Alignment.BottomStart),
+                    contentAlignment = Alignment.BottomStart,
                 ) {
                     // Background track
                     Box(
@@ -210,26 +210,29 @@ internal fun InlineFeedPlayerView(
                             .background(Color.White.copy(alpha = 0.35f)),
                     )
 
-                    // Played / Scrubbed track
+                    // Played / Scrubbed track in Theme Blue
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(fraction = effectiveFraction.coerceIn(0f, 1f))
                             .height(trackHeight)
-                            .background(youtubeRed),
+                            .background(themeBlue),
                     )
 
-                    // Scrubber thumb circle (always visible and centered on timeline like YouTube)
-                    val thumbSize = if (isScrubbing) 12.dp else 8.dp
+                    // Scrubber thumb circle in Theme Blue (always visible, centered on bottom line)
+                    val thumbSize = if (isScrubbing) 15.dp else 11.dp
                     val thumbOffsetXPx = with(density) {
                         (effectiveFraction * trackWidthPx - thumbSize.toPx() / 2f)
                             .coerceIn(0f, trackWidthPx - thumbSize.toPx())
                     }
+                    val thumbOffsetYPx = with(density) {
+                        -((thumbSize.toPx() - trackHeight.toPx()) / 2f)
+                    }
                     Box(
                         modifier = Modifier
-                            .offset { IntOffset(thumbOffsetXPx.roundToInt(), 0) }
+                            .offset { IntOffset(thumbOffsetXPx.roundToInt(), thumbOffsetYPx.roundToInt()) }
                             .size(thumbSize)
                             .clip(CircleShape)
-                            .background(youtubeRed),
+                            .background(themeBlue),
                     )
                 }
             }

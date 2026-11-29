@@ -1752,7 +1752,7 @@ class PlayerPreferences(
     val videoAmbientModeEnabled: Flow<Boolean> =
         context.playerPreferencesDataStore.data
             .map { preferences ->
-                preferences[Keys.VIDEO_AMBIENT_MODE_ENABLED] ?: false
+                preferences[Keys.VIDEO_AMBIENT_MODE_ENABLED] ?: true
             }
 
     suspend fun setVideoAmbientModeEnabled(enabled: Boolean) {
