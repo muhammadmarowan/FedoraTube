@@ -5,12 +5,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.fedoratube.org.R
+import com.fedoratube.org.player.feed.FeedPlaybackManager
 import com.fedoratube.org.ui.components.shared.MediaIconBadge
 import com.fedoratube.org.ui.components.shared.MediaThumbnail
 import com.fedoratube.org.ui.components.shared.MediaThumbnailDefaults
@@ -41,11 +45,26 @@ internal fun VideoCardThumbnail(
         enableFeedPlayback = enableFeedPlayback,
         modifier = modifier,
     ) {
-        val badgeModifier = Modifier.padding(MediaThumbnailDefaults.BadgePadding)
+        val activeFeedVideoId by FeedPlaybackManager.activeVideoId.collectAsState()
+        val currentPosMs by FeedPlaybackManager.currentPositionMs.collectAsState()
+        val isFeedPlaying = enableFeedPlayback && activeFeedVideoId == video.id
+        val effectiveDuration = if (isFeedPlaying && currentPosMs > 0L) {
+            val remainingSec = ((video.duration * 1000L - currentPosMs + 999L) / 1000L).coerceAtLeast(0L)
+            remainingSec.toInt()
+        } else {
+            video.duration
+        }
+        val bottomPadding = if (isFeedPlaying) 12.dp else MediaThumbnailDefaults.BadgePadding
+        val badgeModifier = Modifier.padding(
+            start = MediaThumbnailDefaults.BadgePadding,
+            top = MediaThumbnailDefaults.BadgePadding,
+            end = MediaThumbnailDefaults.BadgePadding,
+            bottom = bottomPadding,
+        )
         VideoStatusBadge(
             isLive = video.isLive,
             isUpcoming = isUpcoming,
-            durationSeconds = video.duration,
+            durationSeconds = effectiveDuration,
             modifier = badgeModifier.align(Alignment.BottomEnd),
         )
         if (state.showReminderBadge) {

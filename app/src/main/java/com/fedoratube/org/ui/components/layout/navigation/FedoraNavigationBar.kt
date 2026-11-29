@@ -108,8 +108,8 @@ internal fun FedoraNavigationBar(
             indicatorOffset.animateTo(
                 targetValue = selectedIndex.toFloat(),
                 animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMediumLow,
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMedium,
                 ),
             )
         }
@@ -170,8 +170,8 @@ internal fun FedoraNavigationBar(
                                                 indicatorOffset.animateTo(
                                                     targetValue = finalSlot.toFloat(),
                                                     animationSpec = spring(
-                                                        dampingRatio = Spring.DampingRatioLowBouncy,
-                                                        stiffness = Spring.StiffnessMediumLow,
+                                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                                        stiffness = Spring.StiffnessMedium,
                                                     ),
                                                 )
                                             }
@@ -187,8 +187,8 @@ internal fun FedoraNavigationBar(
                                                 indicatorOffset.animateTo(
                                                     targetValue = tapSlot.toFloat(),
                                                     animationSpec = spring(
-                                                        dampingRatio = Spring.DampingRatioLowBouncy,
-                                                        stiffness = Spring.StiffnessMediumLow,
+                                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                                        stiffness = Spring.StiffnessMedium,
                                                     ),
                                                 )
                                             }

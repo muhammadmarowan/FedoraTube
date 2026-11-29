@@ -195,12 +195,20 @@ internal fun InlineFeedPlayerView(
                     }
                 }
 
-                // Track Box anchored at the very bottom edge
+                // Scrubber thumb circle in Theme Blue (always visible, centered on bottom line)
+                val thumbSize = if (isScrubbing) 14.dp else 10.dp
+                val thumbOffsetXPx = with(density) {
+                    (effectiveFraction * trackWidthPx - thumbSize.toPx() / 2f)
+                        .coerceIn(0f, trackWidthPx - thumbSize.toPx())
+                }
+
+                // Track and Thumb container anchored at the very bottom edge
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .height(thumbSize)
                         .align(Alignment.BottomStart),
-                    contentAlignment = Alignment.BottomStart,
+                    contentAlignment = Alignment.CenterStart,
                 ) {
                     // Background track
                     Box(
@@ -218,18 +226,10 @@ internal fun InlineFeedPlayerView(
                             .background(themeBlue),
                     )
 
-                    // Scrubber thumb circle in Theme Blue (always visible, centered on bottom line)
-                    val thumbSize = if (isScrubbing) 15.dp else 11.dp
-                    val thumbOffsetXPx = with(density) {
-                        (effectiveFraction * trackWidthPx - thumbSize.toPx() / 2f)
-                            .coerceIn(0f, trackWidthPx - thumbSize.toPx())
-                    }
-                    val thumbOffsetYPx = with(density) {
-                        -((thumbSize.toPx() - trackHeight.toPx()) / 2f)
-                    }
+                    // Scrubber thumb circle centered on track line
                     Box(
                         modifier = Modifier
-                            .offset { IntOffset(thumbOffsetXPx.roundToInt(), thumbOffsetYPx.roundToInt()) }
+                            .offset { IntOffset(thumbOffsetXPx.roundToInt(), 0) }
                             .size(thumbSize)
                             .clip(CircleShape)
                             .background(themeBlue),

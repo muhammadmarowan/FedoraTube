@@ -69,14 +69,29 @@ internal fun HomeFeedGrid(
             )
         }
 
-    // Stop feed player instantly as soon as scrolling starts
-    LaunchedEffect(gridState) {
-        androidx.compose.runtime.snapshotFlow { gridState.isScrollInProgress }
-            .collect { scrolling ->
-                if (scrolling) {
-                    FeedPlaybackManager.stop()
-                }
+    // Stop feed playback only when the currently playing video card is scrolled mostly out of view
+    LaunchedEffect(gridState, rows) {
+        androidx.compose.runtime.snapshotFlow {
+            val activeId = FeedPlaybackManager.activeVideoId.value ?: return@snapshotFlow true
+            val layout = gridState.layoutInfo
+            val item = layout.visibleItemsInfo.firstOrNull { info ->
+                info.index in rows.indices && (rows[info.index] as? HomeFeedRow.VideoCard)?.video?.id == activeId
             }
+            if (item == null) {
+                false
+            } else {
+                val itemTop = item.offset.y
+                val itemBottom = itemTop + item.size.height
+                val visibleTop = maxOf(itemTop, layout.viewportStartOffset)
+                val visibleBottom = minOf(itemBottom, layout.viewportEndOffset)
+                val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
+                visibleHeight >= 120
+            }
+        }.collect { isVisibleEnough ->
+            if (!isVisibleEnough && FeedPlaybackManager.activeVideoId.value != null) {
+                FeedPlaybackManager.stop()
+            }
+        }
     }
 
     val globalCurrentVideo by GlobalPlayerState.currentVideo.collectAsStateWithLifecycle()
@@ -90,10 +105,8 @@ internal fun HomeFeedGrid(
             return@LaunchedEffect
         }
 
-        if (isScrollInProgress) {
-            FeedPlaybackManager.stop()
-        } else {
-            delay(800)
+        if (!isScrollInProgress) {
+            delay(600)
             val layoutInfo = gridState.layoutInfo
             val visibleItems = layoutInfo.visibleItemsInfo
             val viewportTop = layoutInfo.viewportStartOffset
@@ -104,7 +117,7 @@ internal fun HomeFeedGrid(
                 item.index in rows.indices && rows[item.index] is HomeFeedRow.VideoCard
             }
 
-            val bestVideoRow = if (gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset < 300) {
+            val bestVideoRow = if (gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset < 350) {
                 // When at or near the top of the feed on app launch, always play the first video
                 candidateVideoRows.firstOrNull()
             } else {
@@ -127,10 +140,12 @@ internal fun HomeFeedGrid(
                 val visibleBottom = minOf(itemBottom, viewportBottom)
                 val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
 
-                val minRequiredHeight = if (bestVideoRow.index == 0) 100 else 160
+                val minRequiredHeight = if (bestVideoRow.index == 0) 80 else 140
                 if (visibleHeight > minRequiredHeight) {
                     val videoCard = rows[bestVideoRow.index] as HomeFeedRow.VideoCard
-                    FeedPlaybackManager.play(videoCard.video, context)
+                    if (FeedPlaybackManager.activeVideoId.value != videoCard.video.id) {
+                        FeedPlaybackManager.play(videoCard.video, context)
+                    }
                 }
             }
         }

@@ -8,6 +8,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
@@ -17,6 +18,8 @@ import com.fedoratube.org.data.local.ViewHistory
 import com.fedoratube.org.data.model.Video
 import com.fedoratube.org.player.GlobalPlayerState
 import com.fedoratube.org.player.MiniPlayerExpansionState
+import com.fedoratube.org.player.cache.SharedPlayerCacheProvider
+import com.fedoratube.org.player.datasource.YouTubeHttpDataSource
 import com.fedoratube.org.player.stream.InnerTubeVideoStreamExtractor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -62,10 +65,10 @@ object FeedPlaybackManager {
         return exoPlayer ?: run {
             val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
                 .setBufferDurationsMs(
-                    /* minBufferMs = */ 20_000,
+                    /* minBufferMs = */ 25_000,
                     /* maxBufferMs = */ 60_000,
-                    /* bufferForPlaybackMs = */ 500,
-                    /* bufferForPlaybackAfterRebufferMs = */ 1_000,
+                    /* bufferForPlaybackMs = */ 2_000,
+                    /* bufferForPlaybackAfterRebufferMs = */ 3_000,
                 )
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .build()
@@ -143,11 +146,15 @@ object FeedPlaybackManager {
 
                 if (_activeVideoId.value != video.id) return@launch
 
-                val httpDataSourceFactory = androidx.media3.datasource.DefaultHttpDataSource.Factory()
-                    .setConnectTimeoutMs(8000)
-                    .setReadTimeoutMs(8000)
-                    .setAllowCrossProtocolRedirects(true)
-                val dataSourceFactory = DefaultDataSource.Factory(context.applicationContext, httpDataSourceFactory)
+                val upstream = DefaultDataSource.Factory(
+                    context.applicationContext,
+                    YouTubeHttpDataSource.Factory(),
+                )
+                val cache = SharedPlayerCacheProvider.existing() ?: SharedPlayerCacheProvider.getOrCreate(context.applicationContext)
+                val dataSourceFactory = CacheDataSource.Factory()
+                    .setCache(cache)
+                    .setUpstreamDataSourceFactory(upstream)
+                    .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
                 // Check for single muxed format (audio + video together) first to avoid stream desync / stall
                 val muxedFormats = extraction.playerResponse.streamingData?.formats?.filter { !it.url.isNullOrEmpty() }
