@@ -204,36 +204,36 @@ internal fun InlineFeedPlayerView(
                             .coerceIn(0f, trackWidthPx - thumbSize.toPx())
                     }
 
-                    // Track and Thumb container anchored at the very bottom edge flush with channel row
+                    // Track and Thumb container anchored at the very bottom edge flush with black border below
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(thumbSize)
                             .align(Alignment.BottomStart),
-                        contentAlignment = Alignment.CenterStart,
+                        contentAlignment = Alignment.BottomStart,
                     ) {
-                        // Background track centered vertically with thumb dot
+                        // Background track flush with bottom border
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(trackHeight)
-                                .align(Alignment.CenterStart)
+                                .align(Alignment.BottomStart)
                                 .background(Color.White.copy(alpha = 0.35f)),
                         )
 
-                        // Played / Scrubbed track centered vertically with thumb dot
+                        // Played / Scrubbed track flush with bottom border
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(fraction = effectiveFraction.coerceIn(0f, 1f))
                                 .height(trackHeight)
-                                .align(Alignment.CenterStart)
+                                .align(Alignment.BottomStart)
                                 .background(themeBlue),
                         )
 
-                        // Scrubber thumb circle centered vertically with track
+                        // Scrubber thumb circle flush with bottom border
                         Box(
                             modifier = Modifier
-                                .align(Alignment.CenterStart)
+                                .align(Alignment.BottomStart)
                                 .offset { IntOffset(thumbOffsetXPx.roundToInt(), 0) }
                                 .size(thumbSize)
                                 .clip(CircleShape)
