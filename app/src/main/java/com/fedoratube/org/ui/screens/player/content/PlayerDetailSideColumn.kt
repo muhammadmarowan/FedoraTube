@@ -13,7 +13,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -69,7 +72,11 @@ internal fun PlayerDetailSideColumn(
     val scope = rememberCoroutineScope()
     val playerPreferences = prefs.preferences
     val isFocusModeEnabled by playerPreferences.focusModeEnabled.collectAsStateWithLifecycle(initialValue = false)
-    val closeSheet = { screenState.closeSheet() }
+    var isCommentsDismissedInLandscape by remember(video.id) { mutableStateOf(false) }
+    val closeSheet = {
+        isCommentsDismissedInLandscape = true
+        screenState.closeSheet()
+    }
 
     BoxWithConstraints(modifier) {
         val paneHeight = maxHeight
@@ -197,7 +204,7 @@ internal fun PlayerDetailSideColumn(
                             // With related videos switched off the resting pane had nothing in it, leaving a
                             // column of empty space beside the video (#1022). It keeps its place and shows the next
                             // most useful thing instead: the comments, or the description when those are off too.
-                            !showRelatedVideos && commentsEnabled -> {
+                            !showRelatedVideos && commentsEnabled && !isCommentsDismissedInLandscape -> {
                                 PlayerCommentsPanelHost(
                                     videoId = video.id,
                                     screenState = screenState,
@@ -206,7 +213,7 @@ internal fun PlayerDetailSideColumn(
                                     artworkUrl = video.thumbnailUrl,
                                     onNavigateToChannel = onChannelClick,
                                     onClose = closeSheet,
-                                    showCloseButton = !isFocusModeEnabled,
+                                    showCloseButton = true,
                                     modifier = paneModifier,
                                 )
                             }

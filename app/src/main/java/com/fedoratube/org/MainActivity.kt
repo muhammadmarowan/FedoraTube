@@ -646,7 +646,13 @@ class MainActivity : ComponentActivity() {
         return super.onKeyUp(keyCode, event)
     }
 
+    override fun onPause() {
+        super.onPause()
+        com.fedoratube.org.player.feed.FeedPlaybackManager.stop()
+    }
+
     override fun onStop() {
+        com.fedoratube.org.player.feed.FeedPlaybackManager.stop()
         DiscordPresenceRuntime.setAppForeground(false)
         super.onStop()
         FlowCrashHandler.recordPhase(

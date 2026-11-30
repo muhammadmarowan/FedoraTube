@@ -301,7 +301,8 @@ internal fun EnhancedVideoPlayerScreen(
                                 onChannelClick = onChannelClick,
                                 isFocusMode = true,
                             )
-                            if (commentsEnabled) {
+                            var isFocusCommentsDismissed by remember(video.id) { mutableStateOf(false) }
+                            if (commentsEnabled && !isFocusCommentsDismissed) {
                                 PlayerCommentsPanelHost(
                                     videoId = video.id,
                                     screenState = screenState,
@@ -309,8 +310,11 @@ internal fun EnhancedVideoPlayerScreen(
                                     commentsUiState = commentsUiState,
                                     artworkUrl = video.thumbnailUrl,
                                     onNavigateToChannel = onChannelClick,
-                                    onClose = {},
-                                    showCloseButton = false,
+                                    onClose = {
+                                        isFocusCommentsDismissed = true
+                                        screenState.closeSheet()
+                                    },
+                                    showCloseButton = true,
                                     modifier = Modifier.fillMaxWidth().weight(1f),
                                 )
                             }

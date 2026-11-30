@@ -59,8 +59,7 @@ fun MediaThumbnail(
                 .width(width)
                 .aspectRatio(MediaThumbnailDefaults.VideoAspectRatio)
                 .mediaOpenOrigin(openOrigin)
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest, shape),
         contentAlignment = Alignment.Center,
     ) {
         if (placeholder != null) {
@@ -78,7 +77,7 @@ fun MediaThumbnail(
             videoId = videoId,
             model = thumbnailUrl,
             contentDescription = null,
-            modifier = Modifier.fillMaxSize().thumbnailGradientOverlay(alpha = 0.28f, startFraction = 0.65f),
+            modifier = Modifier.fillMaxSize().clip(shape).thumbnailGradientOverlay(alpha = 0.28f, startFraction = 0.65f),
             contentScale = ContentScale.Crop,
             onImageKey = reportImageKey,
         )

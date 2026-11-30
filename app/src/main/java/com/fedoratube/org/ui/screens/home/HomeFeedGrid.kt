@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.fedoratube.org.R
 import com.fedoratube.org.data.local.PlayerPreferences
 import com.fedoratube.org.data.local.VideoHistoryEntry
@@ -72,24 +73,23 @@ internal fun HomeFeedGrid(
     // Stop feed playback as soon as the currently playing video card is scrolled 50% or more out of view
     LaunchedEffect(gridState, rows) {
         androidx.compose.runtime.snapshotFlow {
-            val activeId = FeedPlaybackManager.activeVideoId.value ?: return@snapshotFlow true
+            val activeId = FeedPlaybackManager.activeVideoId.value ?: return@snapshotFlow null
             val layout = gridState.layoutInfo
             val item = layout.visibleItemsInfo.firstOrNull { info ->
                 info.index in rows.indices && (rows[info.index] as? HomeFeedRow.VideoCard)?.video?.id == activeId
             }
             if (item == null) {
-                false
+                0f
             } else {
                 val itemTop = item.offset.y
                 val itemBottom = itemTop + item.size.height
                 val visibleTop = maxOf(itemTop, layout.viewportStartOffset)
                 val visibleBottom = minOf(itemBottom, layout.viewportEndOffset)
                 val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
-                // Stop playback when more than 50% of the post card is scrolled off-screen
-                visibleHeight >= (item.size.height * 0.50f)
+                if (item.size.height > 0) visibleHeight.toFloat() / item.size.height.toFloat() else 0f
             }
-        }.collect { isVisibleEnough ->
-            if (!isVisibleEnough && FeedPlaybackManager.activeVideoId.value != null) {
+        }.collect { activeFraction ->
+            if (activeFraction != null && activeFraction < 0.50f && FeedPlaybackManager.activeVideoId.value != null) {
                 FeedPlaybackManager.stop()
             }
         }
@@ -107,25 +107,29 @@ internal fun HomeFeedGrid(
         }
 
         if (!isScrollInProgress) {
-            delay(300)
+            delay(120)
             val layoutInfo = gridState.layoutInfo
             val visibleItems = layoutInfo.visibleItemsInfo
             val viewportTop = layoutInfo.viewportStartOffset
             val viewportBottom = layoutInfo.viewportEndOffset
 
-            val candidateVideoRows = visibleItems.filter { item ->
-                if (item.index !in rows.indices || rows[item.index] !is HomeFeedRow.VideoCard) return@filter false
-                val itemTop = item.offset.y
-                val itemBottom = itemTop + item.size.height
-                val visibleTop = maxOf(itemTop, viewportTop)
-                val visibleBottom = minOf(itemBottom, viewportBottom)
-                val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
-                // Only consider cards that have at least 50% of their height visible
-                visibleHeight >= (item.size.height * 0.50f)
-            }
-
-            // Topmost video card that is at least 50% visible in the feed
-            val bestVideoRow = candidateVideoRows.firstOrNull()
+            // Calculate visible fraction for each candidate video card
+            val bestVideoRow = visibleItems
+                .filter { item ->
+                    item.index in rows.indices && rows[item.index] is HomeFeedRow.VideoCard
+                }
+                .map { item ->
+                    val itemTop = item.offset.y
+                    val itemBottom = itemTop + item.size.height
+                    val visibleTop = maxOf(itemTop, viewportTop)
+                    val visibleBottom = minOf(itemBottom, viewportBottom)
+                    val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
+                    val visibleFraction = if (item.size.height > 0) visibleHeight.toFloat() / item.size.height.toFloat() else 0f
+                    Pair(item, visibleFraction)
+                }
+                .filter { it.second >= 0.50f } // Must be at least 50% visible
+                .maxByOrNull { it.second } // Pick the one with the highest visibility on screen
+                ?.first
 
             if (bestVideoRow != null) {
                 val videoCard = rows[bestVideoRow.index] as HomeFeedRow.VideoCard
@@ -135,6 +139,13 @@ internal fun HomeFeedGrid(
             } else {
                 FeedPlaybackManager.stop()
             }
+        }
+    }
+
+    // Stop feed play immediately when the screen/activity stops or leaves view
+    LifecycleStartEffect(Unit) {
+        onStopOrDispose {
+            FeedPlaybackManager.stop()
         }
     }
 

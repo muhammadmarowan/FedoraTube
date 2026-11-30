@@ -40,12 +40,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.fedoratube.org.R
 
-private val FieldSpacing: Dp = 14.dp
-private const val DESCRIPTION_MAX_LINES = 3
+private val FieldSpacing: Dp = 10.dp
+private const val DESCRIPTION_MAX_LINES = 2
 
 /**
- * YouTube-style professional playlist creation / collection edit dialog.
- * Features clean left-aligned typography, subtle dark-fill text fields with rounded 12dp corners,
+ * YouTube-style compact professional playlist creation / collection edit dialog.
+ * Features clean left-aligned typography with a crisp white icon, compact dark-fill text fields,
  * and high-contrast YouTube pill action buttons.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,50 +72,51 @@ fun CollectionEditDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .widthIn(max = 380.dp),
-            shape = RoundedCornerShape(24.dp),
+                .padding(horizontal = 28.dp)
+                .widthIn(max = 330.dp),
+            shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 6.dp,
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // Header: Clean YouTube-style start-aligned title with optional inline accent icon
+                // Header: Clean YouTube-style start-aligned title with white accent icon
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (icon != null) {
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleLarge.copy(
+                        style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 20.sp,
+                            fontSize = 18.sp,
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
 
-                // Input fields in modern rounded YouTube style
+                // Compact input fields in modern rounded YouTube style
                 Column(verticalArrangement = Arrangement.spacedBy(FieldSpacing)) {
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text(stringResource(R.string.playlist_name)) },
-                        placeholder = { Text(stringResource(R.string.my_playlist_placeholder)) },
+                        label = { Text(stringResource(R.string.playlist_name), fontSize = 13.sp) },
+                        placeholder = { Text(stringResource(R.string.my_playlist_placeholder), fontSize = 13.sp) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                        shape = RoundedCornerShape(10.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
                             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.25f),
@@ -131,11 +132,12 @@ fun CollectionEditDialog(
                         OutlinedTextField(
                             value = description,
                             onValueChange = { description = it },
-                            label = { Text(stringResource(R.string.playlist_description_optional)) },
-                            placeholder = { Text(stringResource(R.string.add_description_placeholder)) },
+                            label = { Text(stringResource(R.string.playlist_description_optional), fontSize = 13.sp) },
+                            placeholder = { Text(stringResource(R.string.add_description_placeholder), fontSize = 13.sp) },
                             modifier = Modifier.fillMaxWidth(),
                             maxLines = DESCRIPTION_MAX_LINES,
-                            shape = RoundedCornerShape(12.dp),
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                            shape = RoundedCornerShape(10.dp),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
                                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.25f),
@@ -153,7 +155,7 @@ fun CollectionEditDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 4.dp),
+                        .padding(top = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -163,12 +165,12 @@ fun CollectionEditDialog(
                         colors = ButtonDefaults.textButtonColors(
                             contentColor = MaterialTheme.colorScheme.onSurface,
                         ),
-                        modifier = Modifier.height(38.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        modifier = Modifier.height(34.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.cancel),
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                         )
                     }
 
@@ -182,12 +184,12 @@ fun CollectionEditDialog(
                             disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
                             disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                         ),
-                        modifier = Modifier.height(38.dp),
-                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        modifier = Modifier.height(34.dp),
+                        contentPadding = PaddingValues(horizontal = 18.dp),
                     ) {
                         Text(
                             text = confirmLabel,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         )
                     }
                 }

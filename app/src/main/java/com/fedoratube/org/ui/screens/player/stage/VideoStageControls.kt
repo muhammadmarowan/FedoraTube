@@ -209,7 +209,7 @@ internal fun VideoStageControls(
             },
             onCommentsClick = {
                 val comments = PlayerSheet.Comments(fullscreen = canUseFullscreenSidePanel)
-                if (canUseFullscreenSidePanel && screenState.activeSheet == comments) {
+                if (screenState.activeSheet is PlayerSheet.Comments) {
                     screenState.closeSheet()
                 } else {
                     screenState.open(comments)

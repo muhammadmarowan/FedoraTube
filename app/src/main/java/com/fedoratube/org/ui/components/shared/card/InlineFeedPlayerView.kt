@@ -170,7 +170,7 @@ internal fun InlineFeedPlayerView(
                 ) {
                     val density = androidx.compose.ui.platform.LocalDensity.current
                     val trackWidthPx = constraints.maxWidth.toFloat()
-                    val trackHeight = if (isScrubbing) 5.dp else 3.5.dp
+                    val trackHeight = if (isScrubbing) 4.dp else 3.dp
                     val themeBlue = Color(0xFF00A3FF)
 
                     // Floating timestamp badge while scrubbing: "01:23 / 05:40"
@@ -197,11 +197,14 @@ internal fun InlineFeedPlayerView(
                         }
                     }
 
-                    // Scrubber thumb circle in Theme Blue (enlarged for visibility and touch ease)
-                    val thumbSize = if (isScrubbing) 16.dp else 12.dp
+                    // Scrubber thumb circle in Theme Blue, vertically centered on the bottom track line
+                    val thumbSize = if (isScrubbing) 14.dp else 10.dp
                     val thumbOffsetXPx = with(density) {
                         (effectiveFraction * trackWidthPx - thumbSize.toPx() / 2f)
                             .coerceIn(0f, trackWidthPx - thumbSize.toPx())
+                    }
+                    val thumbOffsetYPx = with(density) {
+                        ((thumbSize.toPx() - trackHeight.toPx()) / 2f)
                     }
 
                     // Track and Thumb container anchored at the very bottom edge flush with black border below
@@ -230,11 +233,11 @@ internal fun InlineFeedPlayerView(
                                 .background(themeBlue),
                         )
 
-                        // Scrubber thumb circle flush with bottom border
+                        // Scrubber thumb circle lowered so its center is aligned with the timeline line
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomStart)
-                                .offset { IntOffset(thumbOffsetXPx.roundToInt(), 0) }
+                                .offset { IntOffset(thumbOffsetXPx.roundToInt(), thumbOffsetYPx.roundToInt()) }
                                 .size(thumbSize)
                                 .clip(CircleShape)
                                 .background(themeBlue),
