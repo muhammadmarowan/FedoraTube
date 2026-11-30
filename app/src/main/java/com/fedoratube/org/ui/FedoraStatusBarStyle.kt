@@ -58,6 +58,8 @@ internal fun ApplyStatusBarStyle(
             isMusicPlayerImmersive && musicPlayerFollowsTheme && !isDarkTheme && !isFullscreen
         insetsController.isAppearanceLightStatusBars =
             (!isDarkTheme && !shouldDrawBehindStatusBar) || musicImmersiveOnLightSurface
+        // Ensure navigation bar gesture indicator always stays white/light across all feeds and sections
+        insetsController.isAppearanceLightNavigationBars = false
     }
 }
 

@@ -30,8 +30,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.fedoratube.org.R
 
-private val CardWidth = 144.dp
-private val CardHeight = 84.dp
+private val CardWidth = 152.dp
+private val CardHeight = 90.dp
 private val CardSpacing = 8.dp
 private val RowSpacing = 8.dp
 

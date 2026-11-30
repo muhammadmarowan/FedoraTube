@@ -1,9 +1,13 @@
 package com.fedoratube.org.ui.components.layout.topbar
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -131,35 +135,60 @@ fun FedoraTopBar(
 
     val barModifier = modifier.height(totalBarHeight).clipToBounds()
 
+    // Slide inner elements vertically in lockstep with the feed scroll offset rather than squishing
+    val animatedTitle: @Composable () -> Unit = {
+        Box(
+            modifier = Modifier.graphicsLayer {
+                translationY = scrollBehavior?.state?.heightOffset ?: 0f
+            },
+        ) {
+            title()
+        }
+    }
+
+    val animatedNavigationIcon: @Composable () -> Unit = {
+        Box(
+            modifier = Modifier.graphicsLayer {
+                translationY = scrollBehavior?.state?.heightOffset ?: 0f
+            },
+        ) {
+            navigationIcon()
+        }
+    }
+
+    val animatedActions: @Composable RowScope.() -> Unit = {
+        Row(
+            modifier = Modifier.graphicsLayer {
+                translationY = scrollBehavior?.state?.heightOffset ?: 0f
+            },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            actions()
+            if (showGlobalActions) {
+                FlowGlobalActionsRow(showSettings = globalActionsShowSettings)
+            }
+        }
+    }
+
     if (centeredTitle) {
         CenterAlignedTopAppBar(
             modifier = barModifier,
-            title = title,
-            navigationIcon = navigationIcon,
-            actions = {
-                actions()
-                if (showGlobalActions) {
-                    FlowGlobalActionsRow(showSettings = globalActionsShowSettings)
-                }
-            },
+            title = animatedTitle,
+            navigationIcon = animatedNavigationIcon,
+            actions = animatedActions,
             colors = colors,
             windowInsets = windowInsets,
-            scrollBehavior = scrollBehavior,
+            scrollBehavior = null,
         )
     } else {
         TopAppBar(
             modifier = barModifier,
-            title = title,
-            navigationIcon = navigationIcon,
-            actions = {
-                actions()
-                if (showGlobalActions) {
-                    FlowGlobalActionsRow(showSettings = globalActionsShowSettings)
-                }
-            },
+            title = animatedTitle,
+            navigationIcon = animatedNavigationIcon,
+            actions = animatedActions,
             colors = colors,
             windowInsets = windowInsets,
-            scrollBehavior = scrollBehavior,
+            scrollBehavior = null,
         )
     }
 }

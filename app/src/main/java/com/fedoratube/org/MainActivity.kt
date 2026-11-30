@@ -196,11 +196,11 @@ class MainActivity : ComponentActivity() {
                     android.graphics.Color.TRANSPARENT,
                 ),
             navigationBarStyle =
-                SystemBarStyle.auto(
-                    android.graphics.Color.TRANSPARENT,
+                SystemBarStyle.dark(
                     android.graphics.Color.TRANSPARENT,
                 ),
         )
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
             if (Build.VERSION.SDK_INT < 35) {

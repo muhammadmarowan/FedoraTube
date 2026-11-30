@@ -59,6 +59,7 @@ fun MediaThumbnail(
                 .width(width)
                 .aspectRatio(MediaThumbnailDefaults.VideoAspectRatio)
                 .mediaOpenOrigin(openOrigin)
+                .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest, shape),
         contentAlignment = Alignment.Center,
     ) {
