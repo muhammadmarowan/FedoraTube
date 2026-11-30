@@ -96,7 +96,7 @@ internal fun InlineFeedPlayerView(
     val effectiveFraction = if (isScrubbing) scrubFraction else naturalFraction
     val scrubPositionMs = (effectiveFraction * durationMs).toLong()
 
-    Box(modifier = modifier.fillMaxSize().clipToBounds()) {
+    Box(modifier = modifier.fillMaxSize()) {
         // Ambient animated backdrop filling the letterbox/pillarbox space for non-16:9 videos
         val ambientTransition = rememberInfiniteTransition(label = "feedAmbientPulse")
         val ambientScale by ambientTransition.animateFloat(
@@ -125,6 +125,7 @@ internal fun InlineFeedPlayerView(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
+                    .clipToBounds()
                     .graphicsLayer {
                         scaleX = ambientScale
                         scaleY = ambientScale
@@ -154,7 +155,7 @@ internal fun InlineFeedPlayerView(
                     view.player = player
                 }
             },
-            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (isReadyToPlay) 1f else 0f },
+            modifier = Modifier.fillMaxSize().clipToBounds().graphicsLayer { alpha = if (isReadyToPlay) 1f else 0f },
         )
 
         if (isReadyToPlay) {
@@ -230,8 +231,8 @@ internal fun InlineFeedPlayerView(
                     val trackWidthPx = constraints.maxWidth.toFloat()
                     val trackHeight = if (isScrubbing) 4.dp else 3.dp
                     val liveRed = Color(0xFFFF0033)
-                    val themeBlue = Color(0xFF00A3FF)
-                    val activeTrackColor = if (isLive) liveRed else themeBlue
+                    val youtubeRed = Color(0xFFFF0000)
+                    val activeTrackColor = if (isLive) liveRed else youtubeRed
 
                     // Floating timestamp badge while scrubbing: "01:23 / 05:40"
                     if (isScrubbing) {
@@ -257,49 +258,45 @@ internal fun InlineFeedPlayerView(
                         }
                     }
 
-                    // Scrubber thumb circle in Theme Blue, vertically centered on the bottom track line
+                    // Scrubber thumb circle in YouTube Red, resting on the bottom track line
                     val thumbSize = if (isScrubbing) 16.dp else 13.dp
                     val thumbOffsetXPx = with(density) {
                         (effectiveFraction * trackWidthPx - thumbSize.toPx() / 2f)
                             .coerceIn(0f, trackWidthPx - thumbSize.toPx())
                     }
 
-                    // Track and Thumb container anchored flush at the bottom edge with vertical centering
+                    // Background track flush at the absolute bottom edge with 0 gap
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(thumbSize)
-                            .align(Alignment.BottomStart),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        // Background track centered with thumb
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(trackHeight)
-                                .align(Alignment.CenterStart)
-                                .background(Color.White.copy(alpha = 0.35f)),
-                        )
+                            .height(trackHeight)
+                            .align(Alignment.BottomStart)
+                            .background(Color.White.copy(alpha = 0.35f)),
+                    )
 
-                        // Played / Scrubbed track centered with thumb
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(fraction = effectiveFraction.coerceIn(0f, 1f))
-                                .height(trackHeight)
-                                .align(Alignment.CenterStart)
-                                .background(activeTrackColor),
-                        )
+                    // Played / Scrubbed track flush at the bottom edge in YouTube Red
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction = effectiveFraction.coerceIn(0f, 1f))
+                            .height(trackHeight)
+                            .align(Alignment.BottomStart)
+                            .background(activeTrackColor),
+                    )
 
-                        // Scrubber thumb circle vertically centered on the timeline line, safely elevated above the title
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterStart)
-                                .offset { IntOffset(thumbOffsetXPx.roundToInt(), 0) }
-                                .size(thumbSize)
-                                .clip(CircleShape)
-                                .background(activeTrackColor),
-                        )
-                    }
+                    // Scrubber thumb circle centered on the bottom track line
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .offset {
+                                IntOffset(
+                                    thumbOffsetXPx.roundToInt(),
+                                    with(density) { ((thumbSize - trackHeight) / 2).roundToPx() },
+                                )
+                            }
+                            .size(thumbSize)
+                            .clip(CircleShape)
+                            .background(activeTrackColor),
+                    )
                 }
             }
         }

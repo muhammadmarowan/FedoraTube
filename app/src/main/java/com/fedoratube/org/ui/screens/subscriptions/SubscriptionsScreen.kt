@@ -107,22 +107,7 @@ fun SubscriptionsScreen(
     var isManagingSubs by rememberSaveable { mutableStateOf(false) }
 
     val density = LocalDensity.current
-    val totalTopBarHeight = 56.dp
-    val totalTopBarHeightPx = with(density) { totalTopBarHeight.toPx() }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-
-    SideEffect {
-        if (!isManagingSubs) {
-            if (scrollBehavior.state.heightOffsetLimit != -totalTopBarHeightPx) {
-                scrollBehavior.state.heightOffsetLimit = -totalTopBarHeightPx
-            }
-        } else {
-            if (scrollBehavior.state.heightOffsetLimit != 0f) {
-                scrollBehavior.state.heightOffsetLimit = 0f
-                scrollBehavior.state.heightOffset = 0f
-            }
-        }
-    }
 
     val currentOffsetPx = if (isManagingSubs) 0 else scrollBehavior.state.heightOffset.roundToInt()
 
@@ -215,7 +200,18 @@ fun SubscriptionsScreen(
                         .clipToBounds()
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
-                            val layoutHeight = (placeable.height + currentOffsetPx).coerceAtLeast(0)
+                            if (!isManagingSubs) {
+                                val limit = -placeable.height.toFloat()
+                                if (scrollBehavior.state.heightOffsetLimit != limit) {
+                                    scrollBehavior.state.heightOffsetLimit = limit
+                                }
+                            } else {
+                                if (scrollBehavior.state.heightOffsetLimit != 0f) {
+                                    scrollBehavior.state.heightOffsetLimit = 0f
+                                    scrollBehavior.state.heightOffset = 0f
+                                }
+                            }
+                            val layoutHeight = (placeable.height + currentOffsetPx).coerceIn(0, placeable.height)
                             layout(placeable.width, layoutHeight) {
                                 placeable.place(0, currentOffsetPx)
                             }

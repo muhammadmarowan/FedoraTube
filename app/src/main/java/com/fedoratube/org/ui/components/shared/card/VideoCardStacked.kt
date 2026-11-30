@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fedoratube.org.data.model.Video
+import com.fedoratube.org.player.feed.FeedPlaybackManager
 import com.fedoratube.org.ui.components.shared.ChannelAvatarStack
 import com.fedoratube.org.ui.components.shared.videoMetadataLine
 
@@ -56,13 +58,14 @@ internal fun VideoCardStacked(
         )
 
         // Modern YouTube card details layout: 36 dp avatar, 12 dp margin, sleek 14.5 sp typography,
-        // and airy spacing.
+        // and tight spacing seamlessly fitting under the player timeline.
+        val isFeedPlaying = enableFeedPlayback && FeedPlaybackManager.activeVideoId.collectAsState().value == video.id
         CardDetailsRow(
             spacing = 12.dp,
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 16.dp),
+                    .padding(start = 12.dp, end = 4.dp, top = if (isFeedPlaying) 6.dp else 10.dp, bottom = 16.dp),
             avatar = {
                 if (showChannel) {
                     ChannelAvatarStack(
