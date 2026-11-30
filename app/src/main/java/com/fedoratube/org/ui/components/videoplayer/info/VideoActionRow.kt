@@ -107,52 +107,6 @@ internal fun VideoActionRow(
             return@LazyRow
         }
 
-        if (avatarUrls.isNotEmpty()) {
-            item(key = "action_avatar") {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onChannelClick),
-                ) {
-                    ChannelAvatarStack(
-                        urls = avatarUrls,
-                        contentDescription = channelName,
-                        avatarSize = 36.dp,
-                    )
-                }
-            }
-        }
-
-        // Focus mode strips the engagement actions and leaves only the things a viewer acts on
-        // while watching: share, download and save. Notes go with the subscribe system.
-        if (!isFocusMode) {
-            item(key = "action_subscribe") {
-                if (collaborators.size > 1) {
-                    FlowSubscribeButton(
-                        size = FlowSubscribeButtonSize.Compact,
-                        isSubscribed = collaborators.any { it.channelId in subscribedCollaboratorIds },
-                        onSubscribeClick = onCollaboratorsClick,
-                        onSubscribedClick = onCollaboratorsClick,
-                        showSubscribedLabel = false,
-                        showSubscribeLabel = true,
-                    )
-                } else {
-                    FlowSubscribeButton(
-                        size = FlowSubscribeButtonSize.Compact,
-                        isSubscribed = isSubscribed,
-                        isNotificationsEnabled = isNotificationsEnabled,
-                        onSubscribeClick = onSubscribeClick,
-                        onUnsubscribeClick = onUnsubscribeClick,
-                        onNotificationChange = onNotificationChange,
-                        showSubscribedLabel = false,
-                        showSubscribeLabel = true,
-                    )
-                }
-            }
-        }
-
         item(key = "action_watch_later") {
             ActionToggle(
                 icon = if (isWatchLater) Icons.Filled.WatchLater else Icons.Outlined.WatchLater,

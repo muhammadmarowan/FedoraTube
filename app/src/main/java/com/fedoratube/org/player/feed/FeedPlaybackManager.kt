@@ -61,6 +61,9 @@ object FeedPlaybackManager {
     private val _isMuted = MutableStateFlow(true)
     val isMuted: StateFlow<Boolean> = _isMuted.asStateFlow()
 
+    private val _isLive = MutableStateFlow(false)
+    val isLive: StateFlow<Boolean> = _isLive.asStateFlow()
+
     private val _currentPositionMs = MutableStateFlow(0L)
     val currentPositionMs: StateFlow<Long> = _currentPositionMs.asStateFlow()
 
@@ -104,10 +107,19 @@ object FeedPlaybackManager {
                         }
                         override fun onPlaybackStateChanged(playbackState: Int) {
                             if (playbackState == Player.STATE_READY) {
-                                _durationMs.value = duration.coerceAtLeast(0L)
+                                if (!_isLive.value) {
+                                    _durationMs.value = duration.coerceAtLeast(0L)
+                                }
                                 if (_isFirstFrameRendered.value) {
                                     _isReadyToPlay.value = true
                                 }
+                            }
+                        }
+                        override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                            if (_isLive.value || error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                                exoPlayer?.seekToDefaultPosition()
+                                exoPlayer?.prepare()
+                                exoPlayer?.play()
                             }
                         }
                     })
@@ -125,10 +137,11 @@ object FeedPlaybackManager {
 
         stop()
         _activeVideoId.value = video.id
+        _isLive.value = video.isLive
         _isReadyToPlay.value = false
         _isFirstFrameRendered.value = false
         _currentPositionMs.value = 0L
-        _durationMs.value = (video.duration * 1000L).coerceAtLeast(0L)
+        _durationMs.value = if (video.isLive) 0L else (video.duration * 1000L).coerceAtLeast(0L)
 
         val player = getPlayer(context)
         player.volume = if (_isMuted.value) 0f else 1f
@@ -187,13 +200,17 @@ object FeedPlaybackManager {
                     mediaId = video.id,
                 )
 
+                val isLiveStream = extraction.isLive || video.isLive
+                _isLive.value = isLiveStream
+                player.repeatMode = if (isLiveStream) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ALL
+
                 val mediaSource = resolver.resolve(
                     videoStreams = filteredVideos,
                     audioStream = convertedAudios.firstOrNull(),
                     dashManifestUrl = extraction.playerResponse.streamingData?.dashManifestUrl,
                     hlsUrl = extraction.liveHlsUrl,
-                    durationSeconds = video.duration.toLong(),
-                    isLiveStream = extraction.isLive,
+                    durationSeconds = if (isLiveStream) 0L else video.duration.toLong(),
+                    isLiveStream = isLiveStream,
                     asAdaptiveLadder = filteredVideos.size > 1,
                 ) ?: run {
                     val muxedUrl = extraction.playerResponse.streamingData?.formats?.firstOrNull { !it.url.isNullOrEmpty() }?.url
@@ -205,9 +222,11 @@ object FeedPlaybackManager {
 
                 player.setMediaSource(mediaSource)
                 player.prepare()
-                if (startPosMs > 0L) {
+                if (!isLiveStream && startPosMs > 0L) {
                     player.seekTo(startPosMs)
                     _currentPositionMs.value = startPosMs
+                } else if (isLiveStream) {
+                    player.seekToDefaultPosition()
                 }
                 player.play()
 
@@ -260,6 +279,7 @@ object FeedPlaybackManager {
         loadJob?.cancel()
         progressJob?.cancel()
         _activeVideoId.value = null
+        _isLive.value = false
         _isReadyToPlay.value = false
         _isFirstFrameRendered.value = false
         _isPlaying.value = false

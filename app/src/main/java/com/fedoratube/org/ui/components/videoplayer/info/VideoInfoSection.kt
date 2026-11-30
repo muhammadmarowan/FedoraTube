@@ -155,28 +155,6 @@ internal fun VideoInfoSection(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (displayChannelName.startsWith("@")) displayChannelName else "@$displayChannelName",
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier =
-                        Modifier
-                            .weight(1f, fill = false)
-                            .clickable(enabled = !isDeviceFile) { openChannelOrCollaborators() },
-                )
-
-                Spacer(modifier = Modifier.width(6.dp))
-
-                Text(
-                    text = "•",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                Spacer(modifier = Modifier.width(6.dp))
-
-                Text(
                     text =
                         when {
                             isUpcoming && viewCount > 0L -> stringResource(R.string.upcoming_waiting_count, formatViewCount(viewCount))
@@ -211,12 +189,15 @@ internal fun VideoInfoSection(
                     val rawLower = uploadDate.lowercase(Locale.US)
                     val isLegitRecent = rawLower.contains("just now") || rawLower.contains("sec") || rawLower.contains("min")
                     if (formattedDate.isNotBlank() && (isLegitRecent || (!formattedDate.equals("now", ignoreCase = true) && !formattedDate.equals("just now", ignoreCase = true)))) {
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text =
-                                stringResource(
-                                    R.string.duration_with_dot_template,
-                                    formattedDate,
-                                ),
+                            text = "•",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = formattedDate,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -225,7 +206,7 @@ internal fun VideoInfoSection(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
 
                 Text(
                     text = stringResource(R.string.desc_more),
@@ -236,7 +217,84 @@ internal fun VideoInfoSection(
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // ============ CHANNEL SECTION (PINNED, NOT SCROLLABLE) ============
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clickable(enabled = !isDeviceFile) { openChannelOrCollaborators() },
+            ) {
+                ChannelAvatarStack(
+                    urls = avatarUrls,
+                    contentDescription = displayChannelName,
+                    avatarSize = 38.dp,
+                )
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Column(modifier = Modifier.weight(1f, fill = false)) {
+                    Text(
+                        text = displayChannelName,
+                        style =
+                            MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 15.sp,
+                            ),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+
+                    val subText = subscriberCount?.let { formatSubscriberCount(it) } ?: ""
+                    if (subText.isNotEmpty()) {
+                        Text(
+                            text = subText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.extendedColors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            if (!isDeviceFile && collaborators.size > 1) {
+                FlowSubscribeButton(
+                    size = FlowSubscribeButtonSize.Compact,
+                    isSubscribed = collaborators.any { it.channelId in subscribedCollaboratorIds },
+                    onSubscribeClick = { showCollaborators = true },
+                    onSubscribedClick = { showCollaborators = true },
+                    showSubscribedLabel = false,
+                    showSubscribeLabel = true,
+                )
+            } else if (!isDeviceFile) {
+                FlowSubscribeButton(
+                    size = FlowSubscribeButtonSize.Compact,
+                    isSubscribed = isSubscribed,
+                    isNotificationsEnabled = isNotificationsEnabled,
+                    onSubscribeClick = onSubscribeClick,
+                    onUnsubscribeClick = onUnsubscribeClick,
+                    onNotificationChange = onNotificationChange,
+                    showSubscribedLabel = false,
+                    showSubscribeLabel = true,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
 
         // ============ YOUTUBE-STYLE ACTION & SUBSCRIPTION BAR ============
         VideoActionRow(

@@ -38,8 +38,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.fedoratube.org.ui.components.shared.FedoraThumbnailsWallpaper
-import com.fedoratube.org.ui.components.shared.FedoraWallpaperRowPitch
 import com.fedoratube.org.ui.components.shared.FlowMaxContentWidth
 import com.fedoratube.org.ui.utils.LocalWindowSizeClass
 import com.fedoratube.org.ui.utils.isExpandedWidth
@@ -76,42 +74,6 @@ fun OnboardingScreen(
     }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        // The step's own wallpaper starts below this screen's top-bar band, so this strip
-        // continues the same grid upward — offset by one row pitch, so the rows land exactly
-        // where the step's wall takes over below. It stays composed through the first steps
-        // (the backdrop behind the scaffold covers it), and the scrim matches the welcome
-        // gradient's top stop so the seam reads as one wall.
-        val bandVisible = state.step == OnboardingStep.WELCOME || shownStep == OnboardingStep.WELCOME
-        AnimatedVisibility(
-            visible = bandVisible,
-            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec<Float>()),
-            exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec<Float>()),
-        ) {
-            Box(
-                modifier = Modifier.fillMaxWidth().height(TopBarHeight).clipToBounds(),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                // Two pitches of wall, pushed up two rows: the band shows the bottom of one row
-                // plus its gap, and the next row lands exactly at the band's edge, where the
-                // step's own wallpaper (also starting at the top-bar height) takes over.
-                Box(
-                    modifier =
-                        Modifier
-                            .widthIn(max = FlowMaxContentWidth)
-                            .fillMaxWidth()
-                            .requiredHeight(TopBarHeight + FedoraWallpaperRowPitch * 2)
-                            .offset(y = TopBarHeight - FedoraWallpaperRowPitch * 2),
-                ) {
-                    FedoraThumbnailsWallpaper(Modifier.fillMaxSize())
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.20f)),
-                    )
-                }
-            }
-        }
         if (shownStep != OnboardingStep.WELCOME) {
             Spacer(
                 Modifier
@@ -123,7 +85,11 @@ fun OnboardingScreen(
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets(0.dp),
             snackbarHost = { SnackbarHost(snackbarHostState) },
-            topBar = { OnboardingTopBar(step = state.step, onSkip = viewModel::next) },
+            topBar = {
+                if (state.step.showsProgress) {
+                    OnboardingTopBar(step = state.step, onSkip = viewModel::next)
+                }
+            },
             bottomBar = {
                 val besideList = LocalWindowSizeClass.current.isExpandedWidth && state.step.showsProgress
                 Box(Modifier.fillMaxWidth(), contentAlignment = if (besideList) Alignment.CenterEnd else Alignment.Center) {

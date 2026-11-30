@@ -70,13 +70,16 @@ internal fun InlineFeedPlayerView(
     val isPlaying by FeedPlaybackManager.isPlaying.collectAsState()
     val isFirstFrameRendered by FeedPlaybackManager.isFirstFrameRendered.collectAsState()
     val isReadyToPlay by FeedPlaybackManager.isReadyToPlay.collectAsState()
+    val isLive by FeedPlaybackManager.isLive.collectAsState()
     val currentPositionMs by FeedPlaybackManager.currentPositionMs.collectAsState()
     val durationMs by FeedPlaybackManager.durationMs.collectAsState()
 
     var isScrubbing by remember { mutableStateOf(false) }
     var scrubFraction by remember { mutableFloatStateOf(0f) }
 
-    val naturalFraction = if (durationMs > 0) {
+    val naturalFraction = if (isLive) {
+        1f
+    } else if (durationMs > 0) {
         (currentPositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
     } else 0f
 
@@ -127,12 +130,9 @@ internal fun InlineFeedPlayerView(
             }
 
             // Bottom interactive timeline / scrubber
-            if (durationMs > 0) {
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.BottomCenter)
-                        .height(36.dp)
+            if (isLive || durationMs > 0) {
+                val gestureModifier = if (!isLive && durationMs > 0) {
+                    Modifier
                         .pointerInput(durationMs) {
                             detectTapGestures { offset ->
                                 if (size.width > 0 && durationMs > 0) {
@@ -167,13 +167,23 @@ internal fun InlineFeedPlayerView(
                                     }
                                 },
                             )
-                        },
+                        }
+                } else Modifier
+
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .height(36.dp)
+                        .then(gestureModifier),
                     contentAlignment = Alignment.BottomStart,
                 ) {
                     val density = androidx.compose.ui.platform.LocalDensity.current
                     val trackWidthPx = constraints.maxWidth.toFloat()
                     val trackHeight = if (isScrubbing) 4.dp else 3.dp
+                    val liveRed = Color(0xFFFF0033)
                     val themeBlue = Color(0xFF00A3FF)
+                    val activeTrackColor = if (isLive) liveRed else themeBlue
 
                     // Floating timestamp badge while scrubbing: "01:23 / 05:40"
                     if (isScrubbing) {
@@ -205,44 +215,42 @@ internal fun InlineFeedPlayerView(
                         (effectiveFraction * trackWidthPx - thumbSize.toPx() / 2f)
                             .coerceIn(0f, trackWidthPx - thumbSize.toPx())
                     }
-                    val thumbOffsetYPx = with(density) {
-                        ((thumbSize.toPx() - trackHeight.toPx()) / 2f)
-                    }
 
-                    // Track and Thumb container anchored at the very bottom edge flush with black border below
+                    // Track and Thumb container anchored at the bottom edge with vertical centering
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(thumbSize)
-                            .align(Alignment.BottomStart),
-                        contentAlignment = Alignment.BottomStart,
+                            .align(Alignment.BottomStart)
+                            .padding(bottom = 2.dp),
+                        contentAlignment = Alignment.CenterStart,
                     ) {
-                        // Background track flush with bottom border
+                        // Background track centered with thumb
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(trackHeight)
-                                .align(Alignment.BottomStart)
+                                .align(Alignment.CenterStart)
                                 .background(Color.White.copy(alpha = 0.35f)),
                         )
 
-                        // Played / Scrubbed track flush with bottom border
+                        // Played / Scrubbed track centered with thumb
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(fraction = effectiveFraction.coerceIn(0f, 1f))
                                 .height(trackHeight)
-                                .align(Alignment.BottomStart)
-                                .background(themeBlue),
+                                .align(Alignment.CenterStart)
+                                .background(activeTrackColor),
                         )
 
-                        // Scrubber thumb circle lowered so its center is aligned with the timeline line
+                        // Scrubber thumb circle vertically centered on the timeline line, safely elevated above the title
                         Box(
                             modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .offset { IntOffset(thumbOffsetXPx.roundToInt(), thumbOffsetYPx.roundToInt()) }
+                                .align(Alignment.CenterStart)
+                                .offset { IntOffset(thumbOffsetXPx.roundToInt(), 0) }
                                 .size(thumbSize)
                                 .clip(CircleShape)
-                                .background(themeBlue),
+                                .background(activeTrackColor),
                         )
                     }
                 }

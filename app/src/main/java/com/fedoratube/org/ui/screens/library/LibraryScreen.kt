@@ -713,7 +713,7 @@ private fun FlowGlassButton(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.primary,
+                tint = Color.White,
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
