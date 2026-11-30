@@ -201,7 +201,7 @@ fun FlowTranscriptBottomSheet(
                     title = stringResource(R.string.transcript),
                     onClose = { sheetState.dismiss() },
                 )
-                if (cues.isNotEmpty() || tracks.size > 1) {
+                if (tracks.size > 1) {
                     Row(
                         modifier =
                             Modifier
@@ -209,23 +209,13 @@ fun FlowTranscriptBottomSheet(
                                 .padding(horizontal = ListHorizontalPadding)
                                 .padding(top = 10.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.End,
                     ) {
-                        if (cues.isNotEmpty()) {
-                            FlowSearchField(
-                                query = query,
-                                onQueryChange = { query = it },
-                                placeholder = stringResource(R.string.transcript_search_hint),
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        if (tracks.size > 1) {
-                            TranscriptLanguageMenu(
-                                tracks = tracks,
-                                selectedTrackUrl = selectedTrackUrl,
-                                onTrackSelected = onTrackSelected,
-                            )
-                        }
+                        TranscriptLanguageMenu(
+                            tracks = tracks,
+                            selectedTrackUrl = selectedTrackUrl,
+                            onTrackSelected = onTrackSelected,
+                        )
                     }
                 }
             }

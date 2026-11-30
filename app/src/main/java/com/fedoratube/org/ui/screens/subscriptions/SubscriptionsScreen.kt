@@ -1,11 +1,18 @@
 package com.fedoratube.org.ui.screens.subscriptions
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -16,8 +23,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.runtime.SideEffect
+import kotlin.math.roundToInt
 import com.fedoratube.org.ui.components.layout.LocalHideBottomBar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -91,9 +104,27 @@ fun SubscriptionsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val feedGridState = rememberLazyGridState()
+    var isManagingSubs by rememberSaveable { mutableStateOf(false) }
+
+    val density = LocalDensity.current
+    val totalTopBarHeight = 56.dp
+    val totalTopBarHeightPx = with(density) { totalTopBarHeight.toPx() }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
-    var isManagingSubs by rememberSaveable { mutableStateOf(false) }
+    SideEffect {
+        if (!isManagingSubs) {
+            if (scrollBehavior.state.heightOffsetLimit != -totalTopBarHeightPx) {
+                scrollBehavior.state.heightOffsetLimit = -totalTopBarHeightPx
+            }
+        } else {
+            if (scrollBehavior.state.heightOffsetLimit != 0f) {
+                scrollBehavior.state.heightOffsetLimit = 0f
+                scrollBehavior.state.heightOffset = 0f
+            }
+        }
+    }
+
+    val currentOffsetPx = if (isManagingSubs) 0 else scrollBehavior.state.heightOffset.roundToInt()
 
     val hideBottomBar = LocalHideBottomBar.current
     LaunchedEffect(isManagingSubs) {
@@ -172,145 +203,169 @@ fun SubscriptionsScreen(
         onDispose { viewModel.updateVisibleVideoIds(emptySet()) }
     }
 
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            if (isManagingSubs) {
-                FlowSearchTopBar(
-                    query = searchQuery,
-                    onQueryChange = { searchQuery = it },
-                    onClose = {
-                        isManagingSubs = false
-                        searchQuery = ""
-                    },
-                    placeholder = stringResource(R.string.subscriptions_search_placeholder),
-                    // Manage mode opens a browsable channel list; popping the keyboard would cover it.
-                    autoFocus = false,
-                    actions = {
-                        Box {
-                            IconButton(onClick = { showSortMenu = true }) {
+    Box(
+        modifier = modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight()
+                        .clipToBounds()
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            val layoutHeight = (placeable.height + currentOffsetPx).coerceAtLeast(0)
+                            layout(placeable.width, layoutHeight) {
+                                placeable.place(0, currentOffsetPx)
+                            }
+                        },
+            ) {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.background)
+                            .windowInsetsPadding(WindowInsets.statusBars),
+                ) {
+                    if (isManagingSubs) {
+                        FlowSearchTopBar(
+                            query = searchQuery,
+                            onQueryChange = { searchQuery = it },
+                            onClose = {
+                                isManagingSubs = false
+                                searchQuery = ""
+                            },
+                            placeholder = stringResource(R.string.subscriptions_search_placeholder),
+                            autoFocus = false,
+                            actions = {
+                                Box {
+                                    IconButton(onClick = { showSortMenu = true }) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.Sort,
+                                            contentDescription = stringResource(R.string.subscriptions_sort_label),
+                                        )
+                                    }
+                                    DropdownMenu(
+                                        expanded = showSortMenu,
+                                        onDismissRequest = { showSortMenu = false },
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.subscriptions_sort_label),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                        )
+                                        SubscriptionSortMode.entries.forEach { mode ->
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(mode.labelRes())) },
+                                                onClick = {
+                                                    viewModel.setSortMode(mode)
+                                                    showSortMenu = false
+                                                },
+                                                trailingIcon = {
+                                                    if (uiState.sortMode == mode) {
+                                                        Icon(Icons.Default.Check, contentDescription = null)
+                                                    }
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                        )
+                    } else {
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(56.dp)
+                                    .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.ic_fedora_tube_wordmark),
+                                contentDescription = stringResource(R.string.app_name),
+                                modifier = Modifier.height(26.dp),
+                                contentScale = ContentScale.FillHeight,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            IconButton(onClick = onNotificationClick) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Sort,
-                                    contentDescription = stringResource(R.string.subscriptions_sort_label),
+                                    imageVector = Icons.Outlined.Notifications,
+                                    contentDescription = stringResource(R.string.notifications),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            DropdownMenu(
-                                expanded = showSortMenu,
-                                onDismissRequest = { showSortMenu = false },
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.subscriptions_sort_label),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            IconButton(onClick = onSearchClick) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Search,
+                                    contentDescription = stringResource(R.string.search_subscriptions),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                                SubscriptionSortMode.entries.forEach { mode ->
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(mode.labelRes())) },
-                                        onClick = {
-                                            viewModel.setSortMode(mode)
-                                            showSortMenu = false
-                                        },
-                                        trailingIcon = {
-                                            if (uiState.sortMode == mode) {
-                                                Icon(Icons.Default.Check, contentDescription = null)
-                                            }
-                                        },
+                            }
+                        }
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) {
+                AnimatedContent(targetState = isManagingSubs, label = "subscriptionsMode") { manageMode ->
+                    if (manageMode) {
+                        SubscriptionsManageContent(
+                            channels = sortedChannels,
+                            searchQuery = searchQuery,
+                            notificationStates = uiState.notificationStates,
+                            excludedShortsChannelIds = uiState.excludedShortsChannelIds,
+                            onChannelClick = onChannelClick,
+                            onNotificationChange = viewModel::updateNotificationState,
+                            onShortsExcludeChange = viewModel::setShortsChannelExcluded,
+                            onUnsubscribe = { channel ->
+                                scope.launch {
+                                    unsubscribeWithUndo(
+                                        viewModel = viewModel,
+                                        channel = channel,
+                                        snackbarHostState = snackbarHostState,
+                                        unsubscribedMessage =
+                                            context.getString(R.string.unsubscribed_from_template, channel.name),
+                                        undoLabel = context.getString(R.string.undo),
                                     )
                                 }
-                            }
-                        }
-                    },
-                )
-            } else {
-                FlowTopBar(
-                    title = {
-                        Image(
-                            painter = painterResource(R.drawable.ic_fedora_tube_wordmark),
-                            contentDescription = stringResource(R.string.app_name),
-                            modifier = Modifier.height(26.dp),
-                            contentScale = ContentScale.FillHeight,
+                            },
                         )
-                    },
-                    actions = {
-                        IconButton(onClick = onNotificationClick) {
-                            Icon(
-                                imageVector = Icons.Outlined.Notifications,
-                                contentDescription = stringResource(R.string.notifications),
-                            )
-                        }
-                        IconButton(onClick = onSearchClick) {
-                            Icon(
-                                imageVector = Icons.Outlined.Search,
-                                contentDescription = stringResource(R.string.search_subscriptions),
-                            )
-                        }
-                    },
-                    globalActions = com.fedoratube.org.ui.components.layout.topbar.FlowGlobalActionsMode.None,
-                    scrollBehavior = scrollBehavior,
-                )
-            }
-        },
-        snackbarHost = {
-            SnackbarHost(snackbarHostState, Modifier.floatAboveBottomChrome(LocalFlowBottomInsets.current))
-        },
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0.dp),
-    ) { padding ->
-        Column(
-            modifier =
-                modifier
-                    .fillMaxSize()
-                    .padding(padding),
-        ) {
-            AnimatedContent(targetState = isManagingSubs, label = "subscriptionsMode") { manageMode ->
-                if (manageMode) {
-                    SubscriptionsManageContent(
-                        channels = sortedChannels,
-                        searchQuery = searchQuery,
-                        notificationStates = uiState.notificationStates,
-                        excludedShortsChannelIds = uiState.excludedShortsChannelIds,
-                        onChannelClick = onChannelClick,
-                        onNotificationChange = viewModel::updateNotificationState,
-                        onShortsExcludeChange = viewModel::setShortsChannelExcluded,
-                        onUnsubscribe = { channel ->
-                            scope.launch {
-                                unsubscribeWithUndo(
-                                    viewModel = viewModel,
-                                    channel = channel,
-                                    snackbarHostState = snackbarHostState,
-                                    unsubscribedMessage =
-                                        context.getString(R.string.unsubscribed_from_template, channel.name),
-                                    undoLabel = context.getString(R.string.undo),
-                                )
-                            }
-                        },
-                    )
-                } else if (uiState.subscribedChannels.isEmpty()) {
-                    SubscriptionsEmptyState(modifier = Modifier.fillMaxSize())
-                } else {
-                    SubscriptionsFeedContent(
-                        state = uiState,
-                        videos = videos,
-                        topChannels = topChannels,
-                        gridState = feedGridState,
-                        columnPreference = columnPreference,
-                        onRefresh = viewModel::refreshFeed,
-                        onVideoClick = onVideoClick,
-                        onChannelClick = { channel ->
-                            viewModel.selectChannel(channel.id)
-                            scope.launch { feedGridState.animateScrollToItem(0) }
-                        },
-                        onChannelLongClick = onChannelClick,
-                        onViewAllClick = {
-                            isManagingSubs = true
-                        },
-                        onRetryFailedChannels = viewModel::retryFailedChannels,
-                        onDismissFailedChannels = viewModel::dismissFailedChannels,
-                    )
+                    } else if (uiState.subscribedChannels.isEmpty()) {
+                        SubscriptionsEmptyState(modifier = Modifier.fillMaxSize())
+                    } else {
+                        SubscriptionsFeedContent(
+                            state = uiState,
+                            videos = videos,
+                            topChannels = topChannels,
+                            gridState = feedGridState,
+                            columnPreference = columnPreference,
+                            onRefresh = viewModel::refreshFeed,
+                            onVideoClick = onVideoClick,
+                            onChannelClick = { channel ->
+                                viewModel.selectChannel(channel.id)
+                                scope.launch { feedGridState.animateScrollToItem(0) }
+                            },
+                            onChannelLongClick = onChannelClick,
+                            onViewAllClick = {
+                                isManagingSubs = true
+                            },
+                            onRetryFailedChannels = viewModel::retryFailedChannels,
+                            onDismissFailedChannels = viewModel::dismissFailedChannels,
+                        )
+                    }
                 }
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).floatAboveBottomChrome(LocalFlowBottomInsets.current),
+        )
     }
 
     if (showGroupsDialog) {

@@ -74,10 +74,10 @@ object FeedPlaybackManager {
         return exoPlayer ?: run {
             val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
                 .setBufferDurationsMs(
-                    /* minBufferMs = */ 30_000,
-                    /* maxBufferMs = */ 90_000,
-                    /* bufferForPlaybackMs = */ 2_500,
-                    /* bufferForPlaybackAfterRebufferMs = */ 3_500,
+                    /* minBufferMs = */ 10_000,
+                    /* maxBufferMs = */ 45_000,
+                    /* bufferForPlaybackMs = */ 1_000,
+                    /* bufferForPlaybackAfterRebufferMs = */ 2_000,
                 )
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .build()
@@ -112,6 +112,10 @@ object FeedPlaybackManager {
                                 }
                                 if (_isFirstFrameRendered.value) {
                                     _isReadyToPlay.value = true
+                                }
+                            } else if (playbackState == Player.STATE_BUFFERING && _isLive.value) {
+                                exoPlayer?.let { p ->
+                                    if (!p.playWhenReady) p.playWhenReady = true
                                 }
                             }
                         }
@@ -197,6 +201,8 @@ object FeedPlaybackManager {
                 val resolver = VideoPlaybackResolver(
                     dashDataSourceFactory = dataSourceFactory,
                     progressiveDataSourceFactory = dataSourceFactory,
+                    liveDashDataSourceFactory = upstream,
+                    liveHlsDataSourceFactory = upstream,
                     mediaId = video.id,
                 )
 

@@ -114,7 +114,7 @@ fun FlowDescriptionBottomSheet(
         collapsedHeight = collapsedHeight,
         dismissible = enableVerticalDismiss,
         dismissOnOutsideTap = dismissOnOutsideTap,
-        shape = if (enableVerticalDismiss) RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp) else RectangleShape,
+        shape = RectangleShape,
         containerColor = MaterialTheme.colorScheme.surface,
         onProgressChange = onSheetProgressChange,
         header = { dragModifier ->

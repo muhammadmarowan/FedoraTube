@@ -67,7 +67,7 @@ fun FlowCommentsBottomSheet(
     collapsedHeight: Dp = 0.dp,
     onSheetProgressChange: (Float) -> Unit = {},
     dismissOnOutsideTap: Boolean = false,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+    shape: androidx.compose.ui.graphics.Shape = androidx.compose.ui.graphics.RectangleShape,
     // Shorts passes both false: no sort-category chips and no cross (close) button — the sheet
     // closes by dragging it down or pressing back, exactly like YouTube Shorts comments.
     showSortChips: Boolean = true,

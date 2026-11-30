@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
@@ -73,6 +74,7 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -84,11 +86,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -98,6 +103,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -291,86 +297,103 @@ fun HomeScreen(
         coroutineScope.launch { DeepFlowManager.toggle(context) }
     }
 
+    val density = LocalDensity.current
+    val totalTopBarHeight = 56.dp
+    val totalTopBarHeightPx = with(density) { totalTopBarHeight.toPx() }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
-    Scaffold(
+    SideEffect {
+        if (!isFocusModeEnabled) {
+            if (scrollBehavior.state.heightOffsetLimit != -totalTopBarHeightPx) {
+                scrollBehavior.state.heightOffsetLimit = -totalTopBarHeightPx
+            }
+        } else {
+            if (scrollBehavior.state.heightOffsetLimit != 0f) {
+                scrollBehavior.state.heightOffsetLimit = 0f
+                scrollBehavior.state.heightOffset = 0f
+            }
+        }
+    }
+
+    val currentOffsetPx = if (isFocusModeEnabled) 0 else scrollBehavior.state.heightOffset.roundToInt()
+
+    Box(
         modifier = modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentWindowInsets = WindowInsets(0.dp),
-        snackbarHost = {
-            SnackbarHost(snackbarHostState, Modifier.floatAboveBottomChrome(LocalFlowBottomInsets.current))
-        },
-        topBar = {
-            if (isFocusModeEnabled) {
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight()
+                        .clipToBounds()
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            val layoutHeight = (placeable.height + currentOffsetPx).coerceAtLeast(0)
+                            layout(placeable.width, layoutHeight) {
+                                placeable.place(0, currentOffsetPx)
+                            }
+                        },
+            ) {
                 Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .background(Color.Black),
+                            .background(MaterialTheme.colorScheme.background)
+                            .windowInsetsPadding(WindowInsets.statusBars),
                 ) {
-                    Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-                    FlowTopBar(
-                        title = {},
-                        leading = null,
-                        actions = {},
-                        globalActions = FlowGlobalActionsMode.None,
-                        windowInsets = WindowInsets(0.dp),
-                        scrollBehavior = null,
-                    )
+                    if (isFocusModeEnabled) {
+                        Spacer(Modifier.height(56.dp))
+                    } else {
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(56.dp)
+                                    .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            FedoraBrandWordmark(
+                                isDeepFlowActive = false,
+                                onLongPress = null,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            IconButton(onClick = onNotificationClick) {
+                                Icon(
+                                    Icons.Outlined.Notifications,
+                                    contentDescription = stringResource(R.string.notifications),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            IconButton(onClick = onSearchClick) {
+                                Icon(
+                                    Icons.Outlined.Search,
+                                    contentDescription = stringResource(R.string.search),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
                 }
-            } else {
-                FlowTopBar(
-                    title = {
-                        FedoraBrandWordmark(
-                            isDeepFlowActive = false,
-                            onLongPress = null,
-                        )
-                    },
-                    leading = null,
-                    actions = {
-                        IconButton(onClick = onNotificationClick) {
-                            Icon(
-                                Icons.Outlined.Notifications,
-                                contentDescription = stringResource(R.string.notifications),
-                            )
-                        }
-                        IconButton(onClick = onSearchClick) {
-                            Icon(
-                                Icons.Outlined.Search,
-                                contentDescription = stringResource(R.string.search),
-                            )
-                        }
-                    },
-                    globalActions = FlowGlobalActionsMode.None,
-                    scrollBehavior = scrollBehavior,
-                    colors =
-                        TopAppBarDefaults.topAppBarColors(
-                            containerColor = Color.Black,
-                            scrolledContainerColor = Color.Black,
-                            titleContentColor = MaterialTheme.colorScheme.onBackground,
-                            navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                )
             }
-        },
-    ) { padding ->
-        if (isFocusModeEnabled) {
-            FocusModeContent(
-                onSearchClick = onSearchClick,
-                onNavigateToSettings = onNavigateToSettings,
-                onNavigateToDownloads = onNavigateToDownloads,
-                onNavigateToWatchLater = onNavigateToWatchLater,
-                modifier = Modifier.fillMaxSize().padding(padding),
-            )
-        } else {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .background(MaterialTheme.colorScheme.background),
-            ) {
-                ResettableHomePullToRefreshBox(
+
+            if (isFocusModeEnabled) {
+                FocusModeContent(
+                    onSearchClick = onSearchClick,
+                    onNavigateToSettings = onNavigateToSettings,
+                    onNavigateToDownloads = onNavigateToDownloads,
+                    onNavigateToWatchLater = onNavigateToWatchLater,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+            } else {
+                Box(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.background),
+                ) {
+                    ResettableHomePullToRefreshBox(
                     resetKey = uiState.isLoading && uiState.videos.isEmpty(),
                     isRefreshing = uiState.isRefreshing,
                     onRefresh = { viewModel.refreshFeed() },
@@ -427,6 +450,12 @@ fun HomeScreen(
             }
         }
     }
+
+    SnackbarHost(
+        hostState = snackbarHostState,
+        modifier = Modifier.align(Alignment.BottomCenter).floatAboveBottomChrome(LocalFlowBottomInsets.current),
+    )
+}
 }
 
 @Composable

@@ -47,6 +47,15 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import com.fedoratube.org.player.feed.FeedPlaybackManager
 import kotlin.math.roundToInt
 
@@ -63,6 +72,7 @@ private fun formatTime(ms: Long): String {
 @OptIn(UnstableApi::class)
 @Composable
 internal fun InlineFeedPlayerView(
+    thumbnailUrl: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -87,12 +97,50 @@ internal fun InlineFeedPlayerView(
     val scrubPositionMs = (effectiveFraction * durationMs).toLong()
 
     Box(modifier = modifier.fillMaxSize().clipToBounds()) {
+        // Ambient animated backdrop filling the letterbox/pillarbox space for non-16:9 videos
+        val ambientTransition = rememberInfiniteTransition(label = "feedAmbientPulse")
+        val ambientScale by ambientTransition.animateFloat(
+            initialValue = 1.05f,
+            targetValue = 1.18f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(4000, easing = EaseInOutSine),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "ambientScale",
+        )
+        val ambientAlpha by ambientTransition.animateFloat(
+            initialValue = 0.55f,
+            targetValue = 0.85f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(3000, easing = EaseInOutSine),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "ambientAlpha",
+        )
+
+        if (!thumbnailUrl.isNullOrEmpty() && isReadyToPlay) {
+            AsyncImage(
+                model = thumbnailUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = ambientScale
+                        scaleY = ambientScale
+                        alpha = ambientAlpha
+                    }
+                    .blur(24.dp),
+            )
+        }
+
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
                     useController = false
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    setShutterBackgroundColor(android.graphics.Color.BLACK)
+                    setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
                     layoutParams = ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -210,19 +258,18 @@ internal fun InlineFeedPlayerView(
                     }
 
                     // Scrubber thumb circle in Theme Blue, vertically centered on the bottom track line
-                    val thumbSize = if (isScrubbing) 14.dp else 10.dp
+                    val thumbSize = if (isScrubbing) 16.dp else 13.dp
                     val thumbOffsetXPx = with(density) {
                         (effectiveFraction * trackWidthPx - thumbSize.toPx() / 2f)
                             .coerceIn(0f, trackWidthPx - thumbSize.toPx())
                     }
 
-                    // Track and Thumb container anchored at the bottom edge with vertical centering
+                    // Track and Thumb container anchored flush at the bottom edge with vertical centering
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(thumbSize)
-                            .align(Alignment.BottomStart)
-                            .padding(bottom = 2.dp),
+                            .align(Alignment.BottomStart),
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         // Background track centered with thumb

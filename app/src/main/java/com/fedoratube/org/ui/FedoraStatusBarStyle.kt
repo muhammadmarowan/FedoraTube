@@ -47,12 +47,7 @@ internal fun ApplyStatusBarStyle(
         val insetsController = WindowCompat.getInsetsController(window, view)
         val shouldDrawBehindStatusBar = isFullscreen || isMusicPlayerImmersive || heroUnderStatusBar
 
-        window.statusBarColor =
-            if (shouldDrawBehindStatusBar) {
-                android.graphics.Color.TRANSPARENT
-            } else {
-                colorScheme.background.toArgb()
-            }
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
 
         val musicImmersiveOnLightSurface =
             isMusicPlayerImmersive && musicPlayerFollowsTheme && !isDarkTheme && !isFullscreen
