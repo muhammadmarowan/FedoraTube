@@ -92,9 +92,6 @@ fun DownloadsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val isFocusModeEnabled by
-        remember(context) { PlayerPreferences(context).focusModeEnabled }
-            .collectAsStateWithLifecycle(initialValue = false)
     val snackbarHostState = remember { SnackbarHostState() }
     var access by remember { mutableStateOf(StorageAccess.read(context)) }
     var recoveryDismissed by rememberSaveable { mutableStateOf(false) }
@@ -179,8 +176,6 @@ fun DownloadsScreen(
                     onBack =
                         if (selectionMode) {
                             exitSelection
-                        } else if (isFocusModeEnabled) {
-                            onBackClick
                         } else if (isTabRoot) {
                             null
                         } else {

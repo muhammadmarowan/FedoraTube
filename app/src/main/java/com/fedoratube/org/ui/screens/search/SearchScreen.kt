@@ -145,14 +145,12 @@ fun SearchScreen(
     onAlbumClick: (String) -> Unit = {},
     onArtistClick: (String) -> Unit = {},
     onMusicPlaylistClick: (String) -> Unit = {},
-    isFocusMode: Boolean? = null,
     modifier: Modifier = Modifier,
     viewModel: SearchViewModel = hiltViewModel(),
     musicSearchViewModel: MusicSearchViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val focusPreferences = remember(context) { com.fedoratube.org.data.local.PlayerPreferences(context) }
     val pageCount = 1
     val pagerState = rememberPagerState(initialPage = 0) { pageCount }
     val coroutineScope = rememberCoroutineScope()
@@ -162,7 +160,6 @@ fun SearchScreen(
     val musicQuery by musicSearchViewModel.query.collectAsState()
     val musicMatchingHistory by musicSearchViewModel.matchingHistory.collectAsState()
     val state = rememberSearchState(viewModel)
-    val isFocusModeEnabled = isFocusMode ?: focusPreferences.focusModeEnabled.collectAsState(initial = false).value
 
     val combinedHistory =
         remember(state.matchingHistory, musicMatchingHistory) {
@@ -288,10 +285,10 @@ fun SearchScreen(
             .forEach { quickActions.loadSubscriptionState(it.channel.id) }
     }
 
-    BackHandler(enabled = showResults || (!isFocusModeEnabled && state.isTyping)) {
+    BackHandler(enabled = showResults || state.isTyping) {
         if (showResults) {
             resetSearch()
-        } else if (!isFocusModeEnabled && state.isTyping) {
+        } else if (state.isTyping) {
             state.stopTyping()
         }
     }
@@ -469,7 +466,7 @@ fun SearchScreen(
                                                 feedLayout,
                                                 state.isGridMode,
                                                 actions,
-                                                showSubscribe = !isFocusModeEnabled,
+                                                showSubscribe = true,
                                             )
                                         }
                                     }

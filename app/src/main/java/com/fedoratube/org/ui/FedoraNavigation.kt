@@ -227,9 +227,6 @@ fun NavGraphBuilder.flowAppGraph(
 
     composable("search") {
         currentRoute.value = "search"
-        val context = androidx.compose.ui.platform.LocalContext.current
-        val preferences = remember(context) { com.fedoratube.org.data.local.PlayerPreferences(context) }
-        val isFocusModeEnabled by preferences.focusModeEnabled.collectAsStateWithLifecycle(initialValue = false)
         val musicPlayerViewModel = sharedMusicPlayerViewModel()
         SearchScreen(
             onVideoClick = { video ->
@@ -255,7 +252,6 @@ fun NavGraphBuilder.flowAppGraph(
                 mediaNavigator.openMusicPlaylist(playlistId)
             },
             onBack = { navController.popBackStack() },
-            isFocusMode = isFocusModeEnabled,
         )
     }
 
@@ -283,22 +279,9 @@ fun NavGraphBuilder.flowAppGraph(
             ),
     ) { backStackEntry ->
         currentRoute.value = "settings"
-        val context = androidx.compose.ui.platform.LocalContext.current
-        val preferences = remember(context) { com.fedoratube.org.data.local.PlayerPreferences(context) }
-        val isFocusModeEnabled by preferences.focusModeEnabled.collectAsStateWithLifecycle(initialValue = false)
-        val exitSettings: () -> Unit = {
-            if (isFocusModeEnabled) {
-                navController.popBackStack("home", inclusive = false)
-            } else {
-                navController.popBackStack()
-            }
-        }
-        androidx.activity.compose.BackHandler(enabled = isFocusModeEnabled) {
-            exitSettings()
-        }
         SettingsHost(
             start = SettingsTarget.decode(backStackEntry.arguments?.getString("target")),
-            onExit = exitSettings,
+            onExit = { navController.popBackStack() },
             onOpenUpdate = { navController.navigate(UPDATE_ROUTE) },
         )
     }

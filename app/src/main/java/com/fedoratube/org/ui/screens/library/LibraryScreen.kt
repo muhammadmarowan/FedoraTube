@@ -152,7 +152,6 @@ fun LibraryScreen(
     val downloadedVideos by viewModel.fullDownloadedVideos.collectAsStateWithLifecycle()
     val watchLaterVideos by viewModel.fullWatchLaterVideos.collectAsStateWithLifecycle()
     val playlists by viewModel.combinedPlaylists.collectAsStateWithLifecycle()
-    val isFocusMode by viewModel.isFocusModeEnabled.collectAsStateWithLifecycle()
 
     var downloadSelectionMode by rememberSaveable { mutableStateOf(false) }
     var selectedDownloadVideoIds by rememberSaveable { mutableStateOf(setOf<String>()) }
@@ -322,7 +321,6 @@ fun LibraryScreen(
                     when (page) {
                         0 -> DownloadsFeed(
                             downloadedVideos = downloadedVideos.orEmpty(),
-                            isFocusMode = isFocusMode,
                             selectionMode = downloadSelectionMode,
                             selectedVideoIds = selectedDownloadVideoIds,
                             onSelect = { id ->
@@ -505,7 +503,6 @@ private fun LibraryCategoryTabsRow(
 @Composable
 private fun DownloadsFeed(
     downloadedVideos: List<DownloadedVideo>,
-    isFocusMode: Boolean,
     selectionMode: Boolean,
     selectedVideoIds: Set<String>,
     onSelect: (String) -> Unit,
@@ -523,7 +520,7 @@ private fun DownloadsFeed(
     } else {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = if (isFocusMode) 4.dp else 8.dp, bottom = flowBottomContentPadding()),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = flowBottomContentPadding()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             itemsIndexed(downloadedVideos, key = { _, v -> "v_${v.video.id}" }) { index, video ->

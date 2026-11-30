@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.Interests
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.MoveToInbox
@@ -50,7 +49,6 @@ private const val BACKDROP_TURN_FAR = -30f
 private fun heroShape(step: OnboardingStep): RoundedPolygon =
     when (step) {
         OnboardingStep.WELCOME -> MaterialShapes.SoftBurst
-        OnboardingStep.MODE -> MaterialShapes.Sunny
         OnboardingStep.INTERESTS -> MaterialShapes.Clover4Leaf
         OnboardingStep.ALERTS -> MaterialShapes.Sunny
         OnboardingStep.READY -> MaterialShapes.Cookie12Sided
@@ -59,7 +57,6 @@ private fun heroShape(step: OnboardingStep): RoundedPolygon =
 private fun backdropShapes(step: OnboardingStep): Pair<RoundedPolygon, RoundedPolygon> =
     when (step) {
         OnboardingStep.WELCOME -> MaterialShapes.Flower to MaterialShapes.Cookie6Sided
-        OnboardingStep.MODE -> MaterialShapes.Flower to MaterialShapes.Cookie4Sided
         OnboardingStep.INTERESTS -> MaterialShapes.Clover8Leaf to MaterialShapes.Cookie4Sided
         OnboardingStep.ALERTS -> MaterialShapes.Burst to MaterialShapes.Cookie12Sided
         OnboardingStep.READY -> MaterialShapes.SoftBurst to MaterialShapes.Flower
@@ -130,7 +127,6 @@ private fun HeroMark(step: OnboardingStep) {
     val icon =
         when (step) {
             OnboardingStep.WELCOME -> null
-            OnboardingStep.MODE -> Icons.Outlined.CenterFocusStrong
             OnboardingStep.INTERESTS -> Icons.Outlined.Interests
             OnboardingStep.ALERTS -> Icons.Outlined.NotificationsActive
             OnboardingStep.READY -> Icons.Rounded.Check

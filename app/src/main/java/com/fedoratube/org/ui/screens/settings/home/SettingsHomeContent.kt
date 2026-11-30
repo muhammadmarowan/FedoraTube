@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.PlayCircle
@@ -72,7 +71,6 @@ internal data class SettingsHomeState(
     val deepFlow: DeepFlowState,
     /** Shown on the update row while a check the user started is running; null when idle. */
     val updateCheckingLabel: String?,
-    val isFocusModeEnabled: Boolean = false,
     val isFeedPlaybackEnabled: Boolean = true,
     val autoClearCacheHours: Int = 12,
 )
@@ -86,7 +84,6 @@ internal class SettingsHomeActions(
     val onShowOnSearchChange: (Boolean) -> Unit,
     val onCheckForUpdates: () -> Unit,
     val onFeedPlaybackChange: (Boolean) -> Unit = {},
-    val onFocusModeChange: (Boolean) -> Unit = {},
     val onAutoClearCacheClick: () -> Unit = {},
     val onToggleBetaProgram: (Boolean) -> Unit = {},
 )
@@ -126,17 +123,6 @@ internal fun SettingsListScope.homeContent(
                 checked = state.isFeedPlaybackEnabled,
                 onCheckedChange = actions.onFeedPlaybackChange,
                 leadingIcon = Icons.Outlined.PlayCircle,
-                shape = shape,
-            )
-        }
-        // F - Focus Mode
-        row(HomeIndex.focusMode.key) { shape ->
-            FlowSwitchRow(
-                title = stringResource(HomeIndex.focusMode.title),
-                supportingText = stringResource(HomeIndex.focusMode.summary ?: R.string.focus_mode_subtitle),
-                checked = state.isFocusModeEnabled,
-                onCheckedChange = actions.onFocusModeChange,
-                leadingIcon = Icons.Outlined.CenterFocusStrong,
                 shape = shape,
             )
         }

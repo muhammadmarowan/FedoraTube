@@ -38,7 +38,6 @@ internal fun SettingsHomeScreen(
 ) {
     val context = LocalContext.current
     val preferences = remember(context) { PlayerPreferences(context) }
-    val isFocusModeEnabled by preferences.focusModeEnabled.collectAsStateWithLifecycle(initialValue = false)
     val isFeedPlaybackEnabled by preferences.feedPlaybackEnabled.collectAsStateWithLifecycle(initialValue = true)
     val autoClearCacheHours by preferences.autoClearCacheHours.collectAsStateWithLifecycle(initialValue = 12)
     val coroutineScope = rememberCoroutineScope()
@@ -75,7 +74,6 @@ internal fun SettingsHomeScreen(
                     persona = persona,
                     deepFlow = deepFlow,
                     updateCheckingLabel = checkingLabel.takeIf { updateCheck == UpdateCheckState.Checking },
-                    isFocusModeEnabled = isFocusModeEnabled,
                     isFeedPlaybackEnabled = isFeedPlaybackEnabled,
                     autoClearCacheHours = autoClearCacheHours,
                 ),
@@ -93,9 +91,6 @@ internal fun SettingsHomeScreen(
                     },
                     onFeedPlaybackChange = { enabled ->
                         coroutineScope.launch { preferences.setFeedPlaybackEnabled(enabled) }
-                    },
-                    onFocusModeChange = { enabled ->
-                        coroutineScope.launch { preferences.setFocusModeEnabled(enabled) }
                     },
                     onAutoClearCacheClick = { showAutoClearDialog = true },
                     onToggleBetaProgram = viewModel::onToggleBetaProgram,

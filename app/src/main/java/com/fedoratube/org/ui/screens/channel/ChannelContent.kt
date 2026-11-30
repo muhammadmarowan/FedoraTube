@@ -100,9 +100,6 @@ internal fun ChannelContent(
                 .PlayerPreferences(context)
         }
     val isGridView by preferences.channelIsGridView.collectAsState(initial = false)
-    // Null until DataStore answers: in focus mode the subscribe button has to be out from the very
-    // first frame — drawing it and then hiding it reads as a broken animation.
-    val isFocusModeEnabled by preferences.focusModeEnabled.map<Boolean, Boolean?> { it }.collectAsState(initial = null)
     val columnPreference by preferences.homeFeedColumns.collectAsState(initial = HomeFeedColumns.AUTO)
     val coroutineScope = rememberCoroutineScope()
 
@@ -309,7 +306,7 @@ internal fun ChannelContent(
                                         isSubscribed = isSubscribed,
                                         onSubscribeClick = { onSubscribeChannel(channel, true) },
                                         onUnsubscribeClick = { onSubscribeChannel(channel, false) },
-                                        showSubscribe = isFocusModeEnabled == false,
+                                        showSubscribe = true,
                                     )
                                 },
                             ),
@@ -359,7 +356,7 @@ internal fun ChannelContent(
                     onManageGroups = onManageGroups.takeIf { uiState.isSubscribed },
                     note = channelNote,
                     onEditNote = onEditNote,
-                    showSubscribe = isFocusModeEnabled == false,
+                    showSubscribe = true,
                     filterGroups = activeFilters,
                     filterSelection = activeSelection,
                     onFilterSelected = { groupIndex, optionIndex -> onFilterSelected(settledTab.kind, groupIndex, optionIndex) },

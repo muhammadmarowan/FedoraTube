@@ -218,13 +218,6 @@ internal fun stepCopy(
     step: OnboardingStep,
 ): StepCopy =
     when (step) {
-        OnboardingStep.MODE -> {
-            StepCopy(
-                stringResource(R.string.onboarding_mode_title),
-                stringResource(R.string.onboarding_mode_subtitle),
-            )
-        }
-
         OnboardingStep.INTERESTS -> {
             StepCopy(
                 stringResource(R.string.onboarding_interests_title),

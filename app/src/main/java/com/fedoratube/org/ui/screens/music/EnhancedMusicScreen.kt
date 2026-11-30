@@ -206,38 +206,24 @@ fun EnhancedMusicScreen(
     val musicMenus = LocalMusicMenus.current
 
     val bottomInsets = LocalFlowBottomInsets.current
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val preferences = remember(context) { com.fedoratube.org.data.local.PlayerPreferences(context) }
-    val isFocusModeEnabled by preferences.focusModeEnabled.collectAsStateWithLifecycle(initialValue = false)
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             FlowTopBar(
                 title = {
-                    if (isFocusModeEnabled) {
-                        Text(
-                            text = stringResource(R.string.nav_music),
-                            style = FlowTopBarDefaults.titleStyle,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        )
-                    } else {
-                        Image(
-                            painter = painterResource(R.drawable.ic_fedora_tube_wordmark),
-                            contentDescription = stringResource(R.string.app_name),
-                            modifier = Modifier.height(26.dp),
-                            contentScale = ContentScale.FillHeight,
-                        )
-                    }
+                    Image(
+                        painter = painterResource(R.drawable.ic_fedora_tube_wordmark),
+                        contentDescription = stringResource(R.string.app_name),
+                        modifier = Modifier.height(26.dp),
+                        contentScale = ContentScale.FillHeight,
+                    )
                 },
-                centeredTitle = isFocusModeEnabled,
-                onBack = if (isFocusModeEnabled) onBack else null,
+                centeredTitle = false,
+                onBack = null,
                 actions = {
-                    if (!isFocusModeEnabled) {
-                        IconButton(onClick = onNotificationClick) {
-                            Icon(Icons.Outlined.Notifications, stringResource(R.string.notifications))
-                        }
+                    IconButton(onClick = onNotificationClick) {
+                        Icon(Icons.Outlined.Notifications, stringResource(R.string.notifications))
                     }
                 },
                 globalActions = com.fedoratube.org.ui.components.layout.topbar.FlowGlobalActionsMode.None,

@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -959,11 +960,7 @@ class PlayerPreferences(
     val effectiveVideoNotesEnabled: Flow<Boolean> =
         combine(notesEnabled, videoNotesEnabled) { master, own -> master && own }
 
-    val focusModeEnabled: Flow<Boolean> =
-        context.playerPreferencesDataStore.data
-            .map { preferences ->
-                preferences[Keys.FOCUS_MODE_ENABLED] ?: false
-            }
+    val focusModeEnabled: Flow<Boolean> = flowOf(false)
 
     val betaProgramEnabled: Flow<Boolean> =
         context.playerPreferencesDataStore.data
@@ -1252,7 +1249,7 @@ class PlayerPreferences(
 
     suspend fun setFocusModeEnabled(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
-            preferences[Keys.FOCUS_MODE_ENABLED] = enabled
+            preferences[Keys.FOCUS_MODE_ENABLED] = false
         }
     }
 

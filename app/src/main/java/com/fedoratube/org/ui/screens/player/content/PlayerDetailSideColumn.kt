@@ -71,7 +71,6 @@ internal fun PlayerDetailSideColumn(
     val commentsUiState = rememberPlayerCommentsUiState(viewModel)
     val scope = rememberCoroutineScope()
     val playerPreferences = prefs.preferences
-    val isFocusModeEnabled by playerPreferences.focusModeEnabled.collectAsStateWithLifecycle(initialValue = false)
     var isCommentsDismissedInLandscape by remember(video.id) { mutableStateOf(false) }
     val closeSheet = {
         isCommentsDismissedInLandscape = true

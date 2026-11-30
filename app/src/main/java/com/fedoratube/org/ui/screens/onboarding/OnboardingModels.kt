@@ -13,7 +13,6 @@ enum class OnboardingStep(
     @StringRes val labelRes: Int?,
 ) {
     WELCOME(null),
-    MODE(R.string.onboarding_step_mode),
     INTERESTS(R.string.onboarding_step_interests),
     ALERTS(R.string.onboarding_step_alerts),
     READY(null),

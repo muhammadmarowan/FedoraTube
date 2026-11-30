@@ -144,7 +144,7 @@ internal fun VideoActionRow(
             )
         }
 
-        if (onNoteClick != null && !isFocusMode) {
+        if (onNoteClick != null) {
             item(key = "action_note") {
                 ActionToggle(
                     icon = if (hasNote) Icons.Filled.StickyNote2 else Icons.Outlined.StickyNote2,

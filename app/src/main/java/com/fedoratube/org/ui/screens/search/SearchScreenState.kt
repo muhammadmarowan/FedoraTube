@@ -135,7 +135,7 @@ fun rememberSearchState(viewModel: SearchViewModel): SearchScreenState {
     val gridMode = preferences.searchIsGridMode.collectAsStateWithLifecycle(false)
     val shortsEnabled =
         remember(preferences) {
-            combine(preferences.shortsContentEnabled, preferences.focusModeEnabled) { _, _ -> false }
+            preferences.shortsContentEnabled
         }.collectAsStateWithLifecycle(false)
     val feedColumns = preferences.homeFeedColumns.collectAsStateWithLifecycle(HomeFeedColumns.AUTO)
     val deepFlow =

@@ -231,8 +231,8 @@ internal fun InlineFeedPlayerView(
                     val trackWidthPx = constraints.maxWidth.toFloat()
                     val trackHeight = if (isScrubbing) 4.dp else 3.dp
                     val liveRed = Color(0xFFFF0033)
-                    val youtubeRed = Color(0xFFFF0000)
-                    val activeTrackColor = if (isLive) liveRed else youtubeRed
+                    val themeBlue = Color(0xFF00A3FF)
+                    val activeTrackColor = if (isLive) liveRed else themeBlue
 
                     // Floating timestamp badge while scrubbing: "01:23 / 05:40"
                     if (isScrubbing) {
@@ -258,7 +258,7 @@ internal fun InlineFeedPlayerView(
                         }
                     }
 
-                    // Scrubber thumb circle in YouTube Red, resting on the bottom track line
+                    // Scrubber thumb circle in Theme Blue, resting flush on the bottom track line
                     val thumbSize = if (isScrubbing) 16.dp else 13.dp
                     val thumbOffsetXPx = with(density) {
                         (effectiveFraction * trackWidthPx - thumbSize.toPx() / 2f)
@@ -274,7 +274,7 @@ internal fun InlineFeedPlayerView(
                             .background(Color.White.copy(alpha = 0.35f)),
                     )
 
-                    // Played / Scrubbed track flush at the bottom edge in YouTube Red
+                    // Played / Scrubbed track flush at the bottom edge in Theme Blue
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(fraction = effectiveFraction.coerceIn(0f, 1f))
@@ -283,14 +283,14 @@ internal fun InlineFeedPlayerView(
                             .background(activeTrackColor),
                     )
 
-                    // Scrubber thumb circle centered on the bottom track line
+                    // Scrubber thumb circle resting completely on the bottom track line, never submerged
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .offset {
                                 IntOffset(
                                     thumbOffsetXPx.roundToInt(),
-                                    with(density) { ((thumbSize - trackHeight) / 2).roundToPx() },
+                                    0,
                                 )
                             }
                             .size(thumbSize)

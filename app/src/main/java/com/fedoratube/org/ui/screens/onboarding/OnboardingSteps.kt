@@ -50,7 +50,6 @@ internal fun SharedTransitionScope.OnboardingSteps(
     state: OnboardingUiState,
     heroFrom: OnboardingStep,
     newVideoAlerts: Boolean,
-    isFocusMode: Boolean,
     interestsRevealed: Boolean,
     actions: StepActions,
 ) {
@@ -89,7 +88,6 @@ internal fun SharedTransitionScope.OnboardingSteps(
                     ReadyStep(
                         state = state,
                         artistCount = artists.picked.size,
-                        isFocusMode = isFocusMode,
                         hero = hero,
                         onEdit = actions.viewModel::goTo,
                         contentPadding = StepPadding,
@@ -102,7 +100,7 @@ internal fun SharedTransitionScope.OnboardingSteps(
                 Row(Modifier.fillMaxSize()) {
                     StepSidePane(hero, copy, Modifier.weight(SIDE_PANE_WEIGHT).fillMaxHeight())
                     Box(Modifier.weight(1f - SIDE_PANE_WEIGHT).fillMaxHeight()) {
-                        Readable { StepBody(step, state, newVideoAlerts, isFocusMode, interestsRevealed, actions, {}, PanePadding) }
+                        Readable { StepBody(step, state, newVideoAlerts, interestsRevealed, actions, {}, PanePadding) }
                     }
                 }
             }
@@ -113,7 +111,6 @@ internal fun SharedTransitionScope.OnboardingSteps(
                     step,
                     state,
                     newVideoAlerts,
-                    isFocusMode,
                     interestsRevealed,
                     actions,
                     { stepHeader(hero, copy.title, copy.subtitle) },
@@ -129,7 +126,6 @@ private fun StepBody(
     step: OnboardingStep,
     state: OnboardingUiState,
     newVideoAlerts: Boolean,
-    isFocusMode: Boolean,
     interestsRevealed: Boolean,
     actions: StepActions,
     header: LazyListScope.() -> Unit,
@@ -137,15 +133,6 @@ private fun StepBody(
 ) {
     val viewModel = actions.viewModel
     when (step) {
-        OnboardingStep.MODE -> {
-            ModeStep(
-                header = header,
-                isFocusMode = isFocusMode,
-                onModeChange = viewModel::setFocusMode,
-                contentPadding = contentPadding,
-            )
-        }
-
         OnboardingStep.INTERESTS -> {
             InterestsStep(
                 selectedTopics = state.topics,

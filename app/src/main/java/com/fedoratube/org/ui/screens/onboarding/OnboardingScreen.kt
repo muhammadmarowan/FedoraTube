@@ -50,7 +50,6 @@ fun OnboardingScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val newVideoAlerts by viewModel.newVideoAlerts.collectAsStateWithLifecycle()
-    val isFocusMode by viewModel.isFocusMode.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -111,7 +110,6 @@ fun OnboardingScreen(
                     state = state,
                     heroFrom = heroFrom,
                     newVideoAlerts = newVideoAlerts,
-                    isFocusMode = isFocusMode,
                     interestsRevealed = interestsRevealed,
                     actions =
                         StepActions(

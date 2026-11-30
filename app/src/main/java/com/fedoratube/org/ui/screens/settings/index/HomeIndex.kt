@@ -19,14 +19,5 @@ internal object HomeIndex {
             availability = SettingAvailability.GithubOnly,
         )
 
-    val focusMode =
-        SettingEntry(
-            key = "home.focus_mode",
-            title = R.string.focus_mode_title,
-            summary = R.string.focus_mode_subtitle,
-            section = R.string.settings_flow_engine_header,
-            destination = home,
-        )
-
-    val all = listOf(focusMode, checkForUpdates)
+    val all = listOf(checkForUpdates)
 }

@@ -190,7 +190,6 @@ fun HomeScreen(
 
     val preferences = remember(context) { PlayerPreferences(context) }
     val columnPreference by preferences.homeFeedColumns.collectAsStateWithLifecycle(HomeFeedColumns.AUTO)
-    val isFocusModeEnabled by preferences.focusModeEnabled.collectAsStateWithLifecycle(initialValue = false)
     val homeFeedEnabled by preferences.homeFeedEnabled.collectAsStateWithLifecycle(initialValue = true)
     val refreshHomeOnReselect by preferences.refreshHomeOnReselect.collectAsStateWithLifecycle(initialValue = true)
     val showAppLogoIcon by preferences.showAppLogoIcon.collectAsStateWithLifecycle(initialValue = true)
@@ -244,7 +243,7 @@ fun HomeScreen(
     }
 
     LifecycleStartEffect(viewModel, homeFeedEnabled) {
-        if (homeFeedEnabled && !isFocusModeEnabled) {
+        if (homeFeedEnabled) {
             viewModel.onHomeVisible()
         } else {
             viewModel.onHomeHidden()
@@ -300,7 +299,7 @@ fun HomeScreen(
     val density = LocalDensity.current
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
-    val currentOffsetPx = if (isFocusModeEnabled) 0 else scrollBehavior.state.heightOffset.roundToInt()
+    val currentOffsetPx = scrollBehavior.state.heightOffset.roundToInt()
 
     Box(
         modifier = modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -314,16 +313,9 @@ fun HomeScreen(
                         .clipToBounds()
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
-                            if (!isFocusModeEnabled) {
-                                val limit = -placeable.height.toFloat()
-                                if (scrollBehavior.state.heightOffsetLimit != limit) {
-                                    scrollBehavior.state.heightOffsetLimit = limit
-                                }
-                            } else {
-                                if (scrollBehavior.state.heightOffsetLimit != 0f) {
-                                    scrollBehavior.state.heightOffsetLimit = 0f
-                                    scrollBehavior.state.heightOffset = 0f
-                                }
+                            val limit = -placeable.height.toFloat()
+                            if (scrollBehavior.state.heightOffsetLimit != limit) {
+                                scrollBehavior.state.heightOffsetLimit = limit
                             }
                             val layoutHeight = (placeable.height + currentOffsetPx).coerceIn(0, placeable.height)
                             layout(placeable.width, layoutHeight) {
@@ -338,17 +330,14 @@ fun HomeScreen(
                             .background(MaterialTheme.colorScheme.background)
                             .windowInsetsPadding(WindowInsets.statusBars),
                 ) {
-                    if (isFocusModeEnabled) {
-                        Spacer(Modifier.height(56.dp))
-                    } else {
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(56.dp)
-                                    .padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(56.dp)
+                                .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                             FedoraBrandWordmark(
                                 isDeepFlowActive = false,
                                 onLongPress = null,
@@ -371,24 +360,14 @@ fun HomeScreen(
                         }
                     }
                 }
-            }
 
-            if (isFocusModeEnabled) {
-                FocusModeContent(
-                    onSearchClick = onSearchClick,
-                    onNavigateToSettings = onNavigateToSettings,
-                    onNavigateToDownloads = onNavigateToDownloads,
-                    onNavigateToWatchLater = onNavigateToWatchLater,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                )
-            } else {
-                Box(
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.background),
-                ) {
+            Box(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.background),
+            ) {
                     ResettableHomePullToRefreshBox(
                     resetKey = uiState.isLoading && uiState.videos.isEmpty(),
                     isRefreshing = uiState.isRefreshing,
@@ -445,152 +424,12 @@ fun HomeScreen(
                 }
             }
         }
-    }
 
     SnackbarHost(
         hostState = snackbarHostState,
         modifier = Modifier.align(Alignment.BottomCenter).floatAboveBottomChrome(LocalFlowBottomInsets.current),
     )
 }
-}
-
-@Composable
-private fun FocusModeContent(
-    onSearchClick: () -> Unit,
-    onNavigateToSettings: () -> Unit,
-    onNavigateToDownloads: () -> Unit,
-    onNavigateToWatchLater: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var showQrDialog by rememberSaveable { mutableStateOf(false) }
-
-    Box(
-        modifier = modifier.fillMaxSize().padding(horizontal = 24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth().offset(y = (-60).dp),
-        ) {
-            Image(
-                painter = painterResource(R.drawable.ic_fedora_tube_wordmark),
-                contentDescription = stringResource(R.string.app_name),
-                modifier = Modifier.height(36.dp),
-                contentScale = ContentScale.FillHeight,
-            )
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            Surface(
-                onClick = onSearchClick,
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 3.dp,
-                shadowElevation = 2.dp,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Search,
-                        contentDescription = stringResource(R.string.search),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Text(
-                        text = stringResource(R.string.focus_mode_search_placeholder),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            // Centered actions row: Settings on the left, Watch Later to its right, Downloads, QR code
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FilledTonalIconButton(
-                    onClick = onNavigateToSettings,
-                    modifier = Modifier.size(52.dp),
-                    colors =
-                        IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Settings,
-                        contentDescription = stringResource(R.string.settings),
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-
-                FilledTonalIconButton(
-                    onClick = onNavigateToWatchLater,
-                    modifier = Modifier.size(52.dp),
-                    colors =
-                        IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.WatchLater,
-                        contentDescription = stringResource(R.string.watch_later),
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-
-                FilledTonalIconButton(
-                    onClick = onNavigateToDownloads,
-                    modifier = Modifier.size(52.dp),
-                    colors =
-                        IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.FileDownload,
-                        contentDescription = stringResource(R.string.library_downloads_label),
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-
-                FilledTonalIconButton(
-                    onClick = { showQrDialog = true },
-                    modifier = Modifier.size(52.dp),
-                    colors =
-                        IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.QrCode2,
-                        contentDescription = stringResource(R.string.share_app_qr),
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
-        }
-    }
-
-    if (showQrDialog) {
-        ShareAppQrDialog(onDismiss = { showQrDialog = false })
-    }
 }
 
 // Deliberately not data/model's VideoHistoryEntry.toVideo(): that one carries isShort, which would

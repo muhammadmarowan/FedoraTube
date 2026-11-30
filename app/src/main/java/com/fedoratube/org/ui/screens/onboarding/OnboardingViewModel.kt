@@ -61,9 +61,6 @@ class OnboardingViewModel
         val newVideoAlerts: StateFlow<Boolean> =
             preferences.notifNewVideosEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
-        val isFocusMode: StateFlow<Boolean> =
-            preferences.focusModeEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
-
         /** Trending region picked on the alerts step; same preference Settings writes. */
         val trendingRegion: StateFlow<String> =
             preferences.trendingRegion.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "US")
@@ -156,10 +153,6 @@ class OnboardingViewModel
 
         fun setNewVideoAlerts(enabled: Boolean) {
             viewModelScope.launch { preferences.setNotifNewVideosEnabled(enabled) }
-        }
-
-        fun setFocusMode(enabled: Boolean) {
-            viewModelScope.launch { preferences.setFocusModeEnabled(enabled) }
         }
 
         /** Seeds the engine once; a second tap while it runs does nothing. */

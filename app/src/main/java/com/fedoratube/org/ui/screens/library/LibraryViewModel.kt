@@ -172,10 +172,6 @@ class LibraryViewModel
             playerPreferences.separatePlaylistKinds
                 .stateIn(viewModelScope, sharing, false)
 
-        internal val isFocusModeEnabled: StateFlow<Boolean> =
-            playerPreferences.focusModeEnabled
-                .stateIn(viewModelScope, sharing, false)
-
         /** Null until the stored choice is read, so a hidden section never shows for a frame. */
         internal val hiddenSections: StateFlow<Set<LibrarySection>?> =
             playerPreferences.hiddenLibrarySections

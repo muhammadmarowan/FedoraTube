@@ -119,7 +119,6 @@ fun FedoraApp(
     val defaultNavTabIndex by preferences.defaultNavTabIndex.collectAsState(initial = 0)
     val subscriptionRefreshOnStartup by preferences.subscriptionRefreshOnStartup.collectAsState(initial = false)
     val bottomNavHideOnScroll by preferences.bottomNavHideOnScroll.collectAsState(initial = true)
-    val isFocusModeEnabled by preferences.focusModeEnabled.collectAsState(initial = false)
     val sleepTimerCloseAppOnExpiry by preferences.sleepTimerCloseAppOnExpiry.collectAsState(
         initial = SleepTimerManager.preferredCloseAppOnExpiry,
     )
@@ -208,9 +207,9 @@ fun FedoraApp(
     val hidesBarOnScroll = currentRoute.value in BAR_HIDES_ON_SCROLL_ROUTES
     val navScrollState =
         rememberFlowNavigationScrollState(
-            hideOnScroll = bottomNavHideOnScroll && hidesBarOnScroll && !isFocusModeEnabled,
+            hideOnScroll = bottomNavHideOnScroll && hidesBarOnScroll,
             routeKey = currentRoute.value,
-            locked = (!hidesBarOnScroll) || isFocusModeEnabled,
+            locked = !hidesBarOnScroll,
         )
 
     val isInPipMode by GlobalPlayerState.isInPipMode.collectAsState()
@@ -383,7 +382,6 @@ fun FedoraApp(
             !isInPipMode &&
                 currentTab.showsNavigationBar() &&
                 !isPlayerCoveringContent &&
-                !isFocusModeEnabled &&
                 !hideBottomBarOverride.value
         val isBottomNavShown = !usesNavigationRail && showBottomNav && navScrollState.isBarVisible
         // The rail is hidden only where content goes truly full screen; the expanded players cover
@@ -392,8 +390,7 @@ fun FedoraApp(
         val isNavigationRailVisible =
             !isInPipMode &&
                 needsOnboarding != null &&
-                currentDestinationRoute != "onboarding" &&
-                !isFocusModeEnabled
+                currentDestinationRoute != "onboarding"
         val showVideoBar = activeMiniPlayer == ActiveMiniPlayer.VideoBar && !isInPipMode
         val isMiniBarObscuringContent =
             (isMusicSheetShown && !musicPlayerSheetState.isDismissed && !musicPlayerSheetState.isExpanded) || showVideoBar

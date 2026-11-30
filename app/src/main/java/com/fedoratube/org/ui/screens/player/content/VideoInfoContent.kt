@@ -209,7 +209,7 @@ internal fun VideoInfoContent(
             Toast.makeText(context, context.getString(R.string.link_with_timestamp_copied), Toast.LENGTH_SHORT).show()
         },
         onDescriptionClick = { screenState.open(PlayerSheet.Description) },
-        isFocusMode = isFocusMode,
+        isFocusMode = false,
     )
 
     if (uiState.isLiveChatAvailable) {
@@ -218,7 +218,7 @@ internal fun VideoInfoContent(
         )
     }
 
-    if (commentsEnabled && !isFocusMode) {
+    if (commentsEnabled) {
         CommentsPreview(
             latestComment = if (showCommentsPreview) commentsUiState.comments.firstOrNull()?.text else null,
             authorAvatar = if (showCommentsPreview) commentsUiState.comments.firstOrNull()?.authorThumbnail else null,

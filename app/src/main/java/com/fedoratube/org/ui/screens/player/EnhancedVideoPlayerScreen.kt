@@ -98,7 +98,6 @@ internal fun EnhancedVideoPlayerScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val commentsUiState = rememberPlayerCommentsUiState(viewModel)
-    val isFocusModeEnabled by prefs.preferences.focusModeEnabled.collectAsStateWithLifecycle(initialValue = false)
 
     val isLocalMedia = LocalMediaIds.isLocal(video.id)
     val showRelatedVideos = prefs.showRelatedVideos && !isLocalMedia
@@ -176,9 +175,7 @@ internal fun EnhancedVideoPlayerScreen(
                 isFullscreen = isFullscreenShown,
                 isInPipMode = isInPipMode,
             )
-        // Focus mode hides the supporting pane, so a wide window falls back to the single-column
-        // layout instead of leaving an empty reserved column beside the video.
-        val isWideLayout = layoutMode == PlayerLayoutMode.WIDE && !isFocusModeEnabled
+        val isWideLayout = layoutMode == PlayerLayoutMode.WIDE
         val isMediumLayout = layoutMode == PlayerLayoutMode.MEDIUM
 
         val queueVideos by EnhancedPlayerManager.getInstance().queueVideos.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -237,7 +234,7 @@ internal fun EnhancedVideoPlayerScreen(
                                 scope = scope,
                                 snackbarHostState = snackbarHostState,
                                 onChannelClick = onChannelClick,
-                                isFocusMode = isFocusModeEnabled,
+                                isFocusMode = false,
                             )
                         }
                     }
@@ -252,7 +249,7 @@ internal fun EnhancedVideoPlayerScreen(
                             screenState = screenState,
                             prefs = prefs,
                             commentsEnabled = commentsEnabled,
-                            showRelatedVideos = if (isFocusModeEnabled) false else showRelatedVideos,
+                            showRelatedVideos = showRelatedVideos,
                             relatedCardStyle = relatedCardStyle,
                             onVideoClick = onVideoClick,
                             onChannelClick = onChannelClick,
@@ -282,10 +279,24 @@ internal fun EnhancedVideoPlayerScreen(
                 // Kept through fullscreen: the layout hides the page there, and keeping the list
                 // means leaving fullscreen, or waiting for the turn into it, never shows it empty.
                 if (!isInPipMode) {
-                    if (isFocusModeEnabled) {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                        ) {
+                    val relatedListState = rememberLazyListState()
+                    LaunchedEffect(relatedListState, uiState.relatedVideos.size) {
+                        snapshotFlow {
+                            val lastVisible = relatedListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                            val total = relatedListState.layoutInfo.totalItemsCount
+                            total > 0 && lastVisible >= total - 3
+                        }.collect { nearEnd ->
+                            if (nearEnd) {
+                                viewModel.loadMoreRelatedVideos()
+                            }
+                        }
+                    }
+                    LazyColumn(
+                        state = relatedListState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = maxOf(ListEndPadding, dockReserve + QueueDockGap)),
+                    ) {
+                        item {
                             VideoInfoContent(
                                 video = video,
                                 uiState = uiState,
@@ -299,76 +310,23 @@ internal fun EnhancedVideoPlayerScreen(
                                 scope = scope,
                                 snackbarHostState = snackbarHostState,
                                 onChannelClick = onChannelClick,
-                                isFocusMode = true,
+                                isFocusMode = false,
                             )
-                            var isFocusCommentsDismissed by remember(video.id) { mutableStateOf(false) }
-                            if (commentsEnabled && !isFocusCommentsDismissed) {
-                                PlayerCommentsPanelHost(
-                                    videoId = video.id,
-                                    screenState = screenState,
-                                    viewModel = viewModel,
-                                    commentsUiState = commentsUiState,
-                                    artworkUrl = video.thumbnailUrl,
-                                    onNavigateToChannel = onChannelClick,
-                                    onClose = {
-                                        isFocusCommentsDismissed = true
-                                        screenState.closeSheet()
-                                    },
-                                    showCloseButton = true,
-                                    modifier = Modifier.fillMaxWidth().weight(1f),
-                                )
-                            }
                         }
-                    } else {
-                        val relatedListState = rememberLazyListState()
-                        LaunchedEffect(relatedListState, uiState.relatedVideos.size) {
-                            snapshotFlow {
-                                val lastVisible = relatedListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                                val total = relatedListState.layoutInfo.totalItemsCount
-                                total > 0 && lastVisible >= total - 3
-                            }.collect { nearEnd ->
-                                if (nearEnd) {
-                                    viewModel.loadMoreRelatedVideos()
-                                }
-                            }
-                        }
-                        LazyColumn(
-                            state = relatedListState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = maxOf(ListEndPadding, dockReserve + QueueDockGap)),
-                        ) {
-                            item {
-                                VideoInfoContent(
-                                    video = video,
-                                    uiState = uiState,
-                                    viewModel = viewModel,
-                                    screenState = screenState,
-                                    commentsUiState = commentsUiState,
-                                    commentsEnabled = commentsEnabled,
-                                    showCommentsPreview = showCommentsPreview,
-                                    deArrowEnabled = prefs.deArrowEnabled,
-                                    context = context,
-                                    scope = scope,
-                                    snackbarHostState = snackbarHostState,
-                                    onChannelClick = onChannelClick,
-                                    isFocusMode = false,
+                        if (showRelatedVideos) {
+                            if (relatedListUsesGrid(isMediumLayout, relatedCardStyle, relatedLayout)) {
+                                relatedVideosGridContent(
+                                    relatedVideos = uiState.relatedVideos,
+                                    layout = relatedLayout,
+                                    onVideoClick = onVideoClick,
+                                    cardStyle = relatedCardStyle,
                                 )
-                            }
-                            if (showRelatedVideos) {
-                                if (relatedListUsesGrid(isMediumLayout, relatedCardStyle, relatedLayout)) {
-                                    relatedVideosGridContent(
-                                        relatedVideos = uiState.relatedVideos,
-                                        layout = relatedLayout,
-                                        onVideoClick = onVideoClick,
-                                        cardStyle = relatedCardStyle,
-                                    )
-                                } else {
-                                    relatedVideosContent(
-                                        relatedVideos = uiState.relatedVideos,
-                                        onVideoClick = onVideoClick,
-                                        cardStyle = relatedCardStyle,
-                                    )
-                                }
+                            } else {
+                                relatedVideosContent(
+                                    relatedVideos = uiState.relatedVideos,
+                                    onVideoClick = onVideoClick,
+                                    cardStyle = relatedCardStyle,
+                                )
                             }
                         }
                     }

@@ -21,9 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.Interests
-import androidx.compose.material.icons.outlined.SmartDisplay
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,7 +60,6 @@ private val PortraitOrbit =
 internal fun ReadyStep(
     state: OnboardingUiState,
     artistCount: Int,
-    isFocusMode: Boolean,
     hero: HeroSlot,
     onEdit: (OnboardingStep) -> Unit,
     contentPadding: PaddingValues,
@@ -124,10 +121,6 @@ internal fun ReadyStep(
                 horizontalArrangement = Arrangement.spacedBy(ChipSpacing),
                 verticalArrangement = Arrangement.spacedBy(ChipSpacing),
             ) {
-                SummaryChip(
-                    text = if (isFocusMode) stringResource(R.string.focus_mode_title) else stringResource(R.string.onboarding_mode_normal_title),
-                    icon = if (isFocusMode) Icons.Outlined.CenterFocusStrong else Icons.Outlined.SmartDisplay,
-                ) { onEdit(OnboardingStep.MODE) }
                 SummaryChip(
                     text = pluralStringResource(R.plurals.onboarding_ready_interests, state.topics.size, state.topics.size),
                     icon = Icons.Outlined.Interests,
