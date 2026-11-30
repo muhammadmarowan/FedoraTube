@@ -82,7 +82,7 @@ internal fun PlayerDetailSideColumn(
         val paneHeight = maxHeight
         val paneModifier = Modifier.fillMaxSize()
         when {
-            screenState.activeSheet == PlayerSheet.Comments() && commentsEnabled -> {
+            screenState.activeSheet is PlayerSheet.Comments && commentsEnabled -> {
                 BackHandler(onBack = closeSheet)
                 PlayerCommentsPanelHost(
                     videoId = video.id,
@@ -92,6 +92,7 @@ internal fun PlayerDetailSideColumn(
                     artworkUrl = video.thumbnailUrl,
                     onNavigateToChannel = onChannelClick,
                     onClose = closeSheet,
+                    showCloseButton = true,
                     modifier = paneModifier,
                 )
             }

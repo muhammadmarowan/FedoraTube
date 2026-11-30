@@ -338,21 +338,6 @@ private fun AnimatedNavIcon(
     tab: FlowTab,
     selected: Boolean,
 ) {
-    val pop = remember { Animatable(1f) }
-    LaunchedEffect(selected) {
-        if (selected) {
-            pop.snapTo(0.88f)
-            pop.animateTo(
-                1f,
-                spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMediumLow,
-                ),
-            )
-        } else {
-            pop.snapTo(1f)
-        }
-    }
     Icon(
         imageVector = tab.icon(selected = selected),
         contentDescription = stringResource(tab.labelRes),
@@ -365,10 +350,6 @@ private fun AnimatedNavIcon(
         modifier =
             Modifier
                 .semantics { this.selected = selected }
-                .graphicsLayer {
-                    scaleX = pop.value
-                    scaleY = pop.value
-                }
                 .size(NavIconSize),
     )
 }

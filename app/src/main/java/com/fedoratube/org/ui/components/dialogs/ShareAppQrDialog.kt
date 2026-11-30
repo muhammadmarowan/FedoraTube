@@ -190,93 +190,25 @@ fun ShareAppQrDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
-            tonalElevation = 8.dp,
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            tonalElevation = 6.dp,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
         ) {
             Column(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 22.dp, vertical = 20.dp),
+                        .padding(horizontal = 20.dp, vertical = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Top close bar
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier =
-                            Modifier
-                                .align(Alignment.TopEnd)
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = stringResource(R.string.close),
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                // App badge with glowing container
-                Box(
-                    modifier =
-                        Modifier
-                            .size(62.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_notification_logo),
-                        contentDescription = null,
-                        modifier = Modifier.size(36.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = stringResource(R.string.share_app_qr_title),
-                    style =
-                        MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                        ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = "Scan this QR code with another phone to download or share APK directly",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                LatestReleasePill(tag = latestTag, resolved = resolved)
-
-                Spacer(modifier = Modifier.height(18.dp))
-
                 // QR Card with clean white rounded container and subtle elevation
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = Color.White,
-                    shadowElevation = 6.dp,
-                    modifier = Modifier.size(224.dp),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.size(220.dp),
                 ) {
                     Box(
                         modifier = Modifier.fillMaxSize().padding(14.dp),
@@ -289,7 +221,7 @@ fun ShareAppQrDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
                 // Quick Share Button
                 Button(
@@ -308,7 +240,7 @@ fun ShareAppQrDialog(
                     },
                     enabled = !preparing,
                     shape = RoundedCornerShape(50),
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
                 ) {
                     if (preparing) {
                         CircularProgressIndicator(

@@ -4,9 +4,17 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -35,17 +43,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fedoratube.org.player.GlobalPlayerState
 import kotlinx.coroutines.launch
 
 private fun sheetSpring() =
@@ -262,6 +275,7 @@ fun FlowBottomSheet(
                         },
             )
         }
+        val liveAmbientFrame by GlobalPlayerState.ambientFrame.collectAsStateWithLifecycle()
         Surface(
             modifier =
                 Modifier
@@ -278,26 +292,69 @@ fun FlowBottomSheet(
             tonalElevation = 0.dp,
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
         ) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding(),
-            ) {
-                if (header != null) {
-                    header(dragModifier)
-                } else {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                val currentFrame = liveAmbientFrame
+                if (currentFrame != null) {
+                    val pulseFactor by rememberInfiniteTransition(label = "sheetAmbientPulse").animateFloat(
+                        initialValue = 0.95f,
+                        targetValue = 1.05f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(durationMillis = 2800, easing = EaseInOutSine),
+                            repeatMode = RepeatMode.Reverse,
+                        ),
+                        label = "pulse",
+                    )
                     Box(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .then(dragModifier),
-                        contentAlignment = Alignment.Center,
+                                .height(260.dp),
                     ) {
-                        BottomSheetDefaults.DragHandle()
+                        Image(
+                            bitmap = currentFrame,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            filterQuality = FilterQuality.Low,
+                            modifier =
+                                Modifier
+                                    .matchParentSize()
+                                    .graphicsLayer { alpha = (0.32f * pulseFactor).coerceIn(0f, 0.45f) },
+                        )
+                        Box(
+                            modifier =
+                                Modifier
+                                    .matchParentSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            0.0f to Color.Transparent,
+                                            0.40f to containerColor.copy(alpha = 0.65f),
+                                            1.0f to containerColor,
+                                        ),
+                                    ),
+                        )
                     }
                 }
-                content()
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding(),
+                ) {
+                    if (header != null) {
+                        header(dragModifier)
+                    } else {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .then(dragModifier),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            BottomSheetDefaults.DragHandle()
+                        }
+                    }
+                    content()
+                }
             }
         }
     }

@@ -293,6 +293,8 @@ internal fun BoxScope.FullscreenSidePanel(
                 artworkUrl = video.thumbnailUrl,
                 onNavigateToChannel = onNavigateToChannel,
                 onClose = closeFullscreenSidePanel,
+                showCloseButton = true,
+                modifier = Modifier.fillMaxSize(),
             )
         }
     }

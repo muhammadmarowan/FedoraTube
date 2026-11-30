@@ -133,7 +133,11 @@ fun SubscriptionsScreen(
         TabScrollEventBus.scrollToTopEvents
             .filter { it == "subscriptions" }
             .collectLatest {
+                if (feedGridState.firstVisibleItemIndex > 4) {
+                    feedGridState.scrollToItem(4)
+                }
                 feedGridState.animateScrollToItem(0)
+                delay(120)
                 viewModel.refreshFeed()
             }
     }

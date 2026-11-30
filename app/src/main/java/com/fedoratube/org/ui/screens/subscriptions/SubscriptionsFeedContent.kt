@@ -95,7 +95,7 @@ internal fun SubscriptionsFeedContent(
                 contentPadding = PaddingValues(top = FeedTopPadding, bottom = flowBottomContentPadding()),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                item(key = "quick_access_header", span = { GridItemSpan(maxLineSpan) }) {
                     Column {
                         SubscriptionsQuickAccessRow(
                             channels = topChannels,
@@ -117,7 +117,7 @@ internal fun SubscriptionsFeedContent(
                 }
 
                 if (feedRows.isEmpty() && state.selectedChannelId != null) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
+                    item(key = "quick_access_header", span = { GridItemSpan(maxLineSpan) }) {
                         Box(
                             modifier =
                                 Modifier

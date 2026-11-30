@@ -45,8 +45,8 @@ internal fun FactoidCard(
 ) {
     Surface(
         shape = MaterialTheme.shapes.large,
-        color = tint.container,
-        contentColor = tint.onContainer,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = modifier,
     ) {
         Column(
@@ -91,8 +91,8 @@ internal fun DescriptionBody(
 
     Surface(
         shape = MaterialTheme.shapes.large,
-        color = tint.container,
-        contentColor = tint.onContainer,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -105,7 +105,7 @@ internal fun DescriptionBody(
                     inlineContent = inlineContent,
                     style =
                         MaterialTheme.typography.bodyMedium.copy(
-                            color = tint.onContainer,
+                            color = MaterialTheme.colorScheme.onSurface,
                             lineHeight = 24.sp,
                             fontSize = 15.sp,
                         ),
@@ -172,8 +172,8 @@ internal fun ChannelCard(
 ) {
     Surface(
         shape = MaterialTheme.shapes.large,
-        color = tint.container,
-        contentColor = tint.onContainer,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -270,8 +270,8 @@ internal fun DescriptionSectionRow(
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
-        color = tint.container,
-        contentColor = tint.onContainer,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
