@@ -102,22 +102,28 @@ internal fun SearchResultsPage.toResultItems(shortsEnabled: Boolean): List<Searc
     val items = mutableListOf<SearchResultItem>()
     var index = 0
     while (index < sections.size) {
-        val item =
-            when (val section = sections[index]) {
-                is SearchSection.Result -> section.item.toResultItem(shortsEnabled)
-                is SearchSection.Strip -> section.shelf.toShelfItem(shortsEnabled)
+        when (val section = sections[index]) {
+            is SearchSection.Result -> {
+                val item = section.item.toResultItem(shortsEnabled)
+                val latest = (item as? SearchResultItem.ChannelResult)?.let { sections.latestStripAfter(index) }
+                if (latest != null) {
+                    items +=
+                        (item as SearchResultItem.ChannelResult).copy(
+                            latestTitle = latest.title,
+                            latestVideos = latest.videos,
+                        )
+                    index += 2
+                    continue
+                }
+                item?.let(items::add)
             }
-        val latest = (item as? SearchResultItem.ChannelResult)?.let { sections.latestStripAfter(index) }
-        if (latest != null) {
-            items +=
-                (item as SearchResultItem.ChannelResult).copy(
-                    latestTitle = latest.title,
-                    latestVideos = latest.videos,
-                )
-            index += 2
-            continue
+            is SearchSection.Strip -> {
+                // Flatten shelf videos directly without showing shelf category headers ("Messi song", "Messi edit", etc.)
+                if (section.shelf.style != FeedShelfStyle.Grid) {
+                    section.shelf.items.mapNotNull { it.videoOrNull() }.forEach { items += SearchResultItem.VideoResult(it) }
+                }
+            }
         }
-        item?.let(items::add)
         index++
     }
     return items

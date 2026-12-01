@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Comment
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.ClosedCaption
@@ -87,6 +88,7 @@ internal fun VideoPlayerTopBar(
     lockModeEnabled: Boolean,
     isLiveChatAvailable: Boolean,
     hasQueue: Boolean,
+    showCommentsButton: Boolean = false,
     topPadding: Dp,
     horizontalPadding: Dp,
     verticalPadding: Dp,
@@ -273,6 +275,16 @@ internal fun VideoPlayerTopBar(
                         iconSize = actionIconSize,
                         icon = Icons.Outlined.ChatBubbleOutline,
                         contentDescription = stringResource(R.string.live_chat),
+                    )
+                }
+
+                if (showCommentsButton) {
+                    TopBarIconButton(
+                        onClick = actions.onCommentsClick,
+                        buttonSize = actionButtonSize,
+                        iconSize = actionIconSize,
+                        icon = Icons.Outlined.Comment,
+                        contentDescription = stringResource(R.string.comments),
                     )
                 }
 

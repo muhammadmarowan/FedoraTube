@@ -305,6 +305,11 @@ internal fun PlayerControlsOverlay(
                             lockModeEnabled = state.lockModeEnabled,
                             isLiveChatAvailable = state.isLiveChatAvailable,
                             hasQueue = state.hasQueue,
+                            showCommentsButton =
+                                overlayCommentsEnabled &&
+                                    state.isCommentsAvailable &&
+                                    isFullscreen &&
+                                    !isPortraitFullscreen,
                             topPadding = fullscreenTopPadding,
                             horizontalPadding = topControlHorizontalPadding,
                             verticalPadding = topControlVerticalPadding,
@@ -349,11 +354,7 @@ internal fun PlayerControlsOverlay(
                         isFullscreen = isFullscreen,
                         isPortraitFullscreen = isPortraitFullscreen,
                         showRemainingTime = state.showRemainingTime,
-                        showCommentsButton =
-                            overlayCommentsEnabled &&
-                                state.isCommentsAvailable &&
-                                isFullscreen &&
-                                !isPortraitFullscreen,
+                        showCommentsButton = false,
                         isCommentsPanelOpen = state.isCommentsPanelOpen,
                         currentChapter = currentChapter,
                         compactQualityLabel = compactQualityLabel,

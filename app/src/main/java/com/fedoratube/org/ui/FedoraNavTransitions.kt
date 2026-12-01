@@ -9,6 +9,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.navigation.NavBackStackEntry
 
 internal object FlowNavTransitions {
@@ -28,21 +29,39 @@ internal object FlowNavTransitions {
         return fromRoute in tabOrder && toRoute in tabOrder && fromRoute != toRoute
     }
 
-    // Instant, zero-shake tab transitions; smooth fade for pushed screens
+    // YouTube-style subtle upward rise on tab switch; smooth fade for pushed screens
     val enter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-        if (isTabSwitch()) EnterTransition.None else fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing))
+        if (isTabSwitch()) {
+            slideInVertically(animationSpec = tween(220, easing = FastOutSlowInEasing)) { (it * 0.04f).toInt() } +
+                fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing))
+        } else {
+            fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing))
+        }
     }
 
     val exit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-        if (isTabSwitch()) ExitTransition.None else fadeOut(animationSpec = tween(140, easing = FastOutLinearInEasing))
+        if (isTabSwitch()) {
+            fadeOut(animationSpec = tween(120, easing = FastOutLinearInEasing))
+        } else {
+            fadeOut(animationSpec = tween(140, easing = FastOutLinearInEasing))
+        }
     }
 
     val popEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-        if (isTabSwitch()) EnterTransition.None else fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing))
+        if (isTabSwitch()) {
+            slideInVertically(animationSpec = tween(220, easing = FastOutSlowInEasing)) { (it * 0.04f).toInt() } +
+                fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing))
+        } else {
+            fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing))
+        }
     }
 
     val popExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-        if (isTabSwitch()) ExitTransition.None else fadeOut(animationSpec = tween(140, easing = FastOutLinearInEasing))
+        if (isTabSwitch()) {
+            fadeOut(animationSpec = tween(120, easing = FastOutLinearInEasing))
+        } else {
+            fadeOut(animationSpec = tween(140, easing = FastOutLinearInEasing))
+        }
     }
 
     // A back gesture seeks these by its progress, so every part shares one linear duration.

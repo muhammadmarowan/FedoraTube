@@ -37,7 +37,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.MusicNote
@@ -243,17 +242,6 @@ fun LibraryScreen(
                 title = stringResource(R.string.library),
                 globalActions = FlowGlobalActionsMode.None,
                 actions = {
-                    IconButton(onClick = {
-                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                        val clip = android.content.ClipData.newPlainText("FedoraTube Download", "https://github.com/muhammadmarowan/FedoraTube/releases/latest")
-                        clipboard.setPrimaryClip(clip)
-                        android.widget.Toast.makeText(context, "Download link copied", android.widget.Toast.LENGTH_SHORT).show()
-                    }) {
-                        Icon(
-                            imageVector = Icons.Outlined.ContentCopy,
-                            contentDescription = "Copy download link",
-                        )
-                    }
                     val globalActions = LocalFlowGlobalActions.current
                     if (globalActions != null) {
                         IconButton(onClick = globalActions.onOpenSettings) {
