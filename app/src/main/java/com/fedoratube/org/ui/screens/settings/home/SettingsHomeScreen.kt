@@ -87,7 +87,6 @@ internal fun SettingsHomeScreen(
                     onShowOnSearchChange = viewModel::setDeepFlowOnSearch,
                     onCheckForUpdates = {
                         viewModel.checkForUpdates()
-                        onOpenUpdate()
                     },
                     onFeedPlaybackChange = { enabled ->
                         coroutineScope.launch { preferences.setFeedPlaybackEnabled(enabled) }

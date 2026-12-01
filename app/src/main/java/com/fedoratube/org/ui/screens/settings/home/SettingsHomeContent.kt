@@ -102,20 +102,7 @@ internal fun SettingsListScope.homeContent(
             showChevron = state.selected == null,
         )
 
-    group(key = "home.general", header = R.string.settings_group_general) {
-        // A - Auto clear cache
-        row("home.data.auto_clear_cache") { shape ->
-            FlowNavRow(
-                title = stringResource(R.string.auto_clear_cache_title),
-                supportingText = autoClearCacheLabel(state.autoClearCacheHours),
-                onClick = actions.onAutoClearCacheClick,
-                leadingIcon = Icons.Outlined.CleaningServices,
-                shape = shape,
-            )
-        }
-        // B - Blocked channels
-        page(SettingsDestination.HIDDEN_CONTENT)
-        // F - Feed playback
+    group(key = "home.playback", header = R.string.settings_playback_title) {
         row("home.general.feed_playback") { shape ->
             FlowSwitchRow(
                 title = stringResource(R.string.feed_playback_title),
@@ -126,18 +113,28 @@ internal fun SettingsListScope.homeContent(
                 shape = shape,
             )
         }
-        // H - History
-        page(SettingsDestination.HISTORY)
-        // L - Language & region
-        page(SettingsDestination.LANGUAGE_REGION)
-        // N - Notifications
-        page(SettingsDestination.NOTIFICATIONS)
-        // P - Playback
         page(SettingsDestination.PLAYBACK)
-        // Q - Quality
         page(SettingsDestination.QUALITY)
-        // W - Wellbeing
+    }
+
+    group(key = "home.content", header = R.string.settings_history_title) {
+        page(SettingsDestination.HISTORY)
+        page(SettingsDestination.HIDDEN_CONTENT)
         page(SettingsDestination.WELLBEING)
+    }
+
+    group(key = "home.general", header = R.string.settings_group_general) {
+        page(SettingsDestination.LANGUAGE_REGION)
+        page(SettingsDestination.NOTIFICATIONS)
+        row("home.data.auto_clear_cache") { shape ->
+            FlowNavRow(
+                title = stringResource(R.string.auto_clear_cache_title),
+                supportingText = autoClearCacheLabel(state.autoClearCacheHours),
+                onClick = actions.onAutoClearCacheClick,
+                leadingIcon = Icons.Outlined.CleaningServices,
+                shape = shape,
+            )
+        }
     }
     group(key = "home.about", header = R.string.settings_header_about) {
         page(SettingsDestination.ABOUT)

@@ -188,40 +188,60 @@ fun ShareAppQrDialog(
         resolved = true
     }
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
-            tonalElevation = 6.dp,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        ) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        androidx.compose.material3.Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                com.fedoratube.org.ui.components.layout.topbar.FlowTopBar(
+                    title = stringResource(R.string.share_app_qr),
+                    onBack = onDismiss,
+                    globalActions = com.fedoratube.org.ui.components.layout.topbar.FlowGlobalActionsMode.None,
+                )
+            },
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = 24.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                // QR Card with clean white rounded container and subtle elevation
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = Color.White,
-                    shadowElevation = 4.dp,
-                    modifier = Modifier.size(220.dp),
+                    shape = RoundedCornerShape(28.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
+                    tonalElevation = 6.dp,
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize().padding(14.dp),
-                        contentAlignment = Alignment.Center,
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp, vertical = 28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        QrCodeImage(
-                            text = downloadUrl,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                }
+                        // QR Card with clean white rounded container and subtle elevation
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color.White,
+                            shadowElevation = 4.dp,
+                            modifier = Modifier.size(240.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxSize().padding(16.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                QrCodeImage(
+                                    text = downloadUrl,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                        }
 
-                Spacer(modifier = Modifier.height(18.dp))
+                        Spacer(modifier = Modifier.height(24.dp))
 
                 // Quick Share Button
                 Button(
@@ -281,6 +301,8 @@ fun ShareAppQrDialog(
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                     )
                 }
+            }
+        }
             }
         }
     }

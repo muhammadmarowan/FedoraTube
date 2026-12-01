@@ -10,6 +10,8 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
@@ -51,6 +53,52 @@ fun SearchResults(
     // Focus mode hides the subscribe system on search results too.
     showSubscribe: Boolean = true,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val preferences = androidx.compose.runtime.remember(context) { com.fedoratube.org.data.local.PlayerPreferences(context) }
+    val isFeedPlaybackEnabled by preferences.feedPlaybackEnabled.collectAsState(initial = true)
+
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            com.fedoratube.org.player.feed.FeedPlaybackManager.stop()
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(gridState, pagingItems.itemSnapshotList, isFeedPlaybackEnabled) {
+        if (!isFeedPlaybackEnabled) {
+            com.fedoratube.org.player.feed.FeedPlaybackManager.stop()
+            return@LaunchedEffect
+        }
+        androidx.compose.runtime.snapshotFlow {
+            val info = gridState.layoutInfo
+            val visible = info.visibleItemsInfo
+            val vStart = info.viewportStartOffset
+            val vEnd = info.viewportEndOffset
+            var bestVideo: com.fedoratube.org.data.model.Video? = null
+            var bestFrac = 0f
+            for (item in visible) {
+                val entry = pagingItems.peek(item.index) as? SearchResultItem.VideoResult ?: continue
+                val top = item.offset.y
+                val bottom = top + item.size.height
+                val vis = (minOf(bottom, vEnd) - maxOf(top, vStart)).coerceAtLeast(0)
+                val frac = if (item.size.height > 0) vis.toFloat() / item.size.height else 0f
+                if (frac >= 0.50f && frac > bestFrac) {
+                    bestFrac = frac
+                    bestVideo = entry.video
+                }
+            }
+            bestVideo
+        }.collect { video ->
+            kotlinx.coroutines.delay(500L)
+            if (video != null) {
+                if (com.fedoratube.org.player.feed.FeedPlaybackManager.activeVideoId.value != video.id) {
+                    com.fedoratube.org.player.feed.FeedPlaybackManager.play(video, context)
+                }
+            } else {
+                com.fedoratube.org.player.feed.FeedPlaybackManager.stop()
+            }
+        }
+    }
+
     // The toggle's stored flag is named for its icon: set means the thumbnail-left rows, which are a
     // single full-width column at every size.
     val plan =

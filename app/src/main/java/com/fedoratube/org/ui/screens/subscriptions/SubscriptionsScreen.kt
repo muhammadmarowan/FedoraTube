@@ -184,6 +184,51 @@ fun SubscriptionsScreen(
         }
     }
 
+    val subPreferences = androidx.compose.runtime.remember(context) { com.fedoratube.org.data.local.PlayerPreferences(context) }
+    val isFeedPlaybackEnabled by subPreferences.feedPlaybackEnabled.collectAsStateWithLifecycle(initialValue = true)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            com.fedoratube.org.player.feed.FeedPlaybackManager.stop()
+        }
+    }
+
+    LaunchedEffect(feedGridState, videos, isManagingSubs, isFeedPlaybackEnabled) {
+        if (!isFeedPlaybackEnabled || isManagingSubs || videos.isEmpty()) {
+            com.fedoratube.org.player.feed.FeedPlaybackManager.stop()
+            return@LaunchedEffect
+        }
+        snapshotFlow {
+            val info = feedGridState.layoutInfo
+            val visible = info.visibleItemsInfo
+            val vStart = info.viewportStartOffset
+            val vEnd = info.viewportEndOffset
+            var bestVideo: com.fedoratube.org.data.model.Video? = null
+            var bestFrac = 0f
+            for (item in visible) {
+                val key = item.key as? String ?: continue
+                val video = videos.firstOrNull { it.id == key } ?: continue
+                val top = item.offset.y
+                val bottom = top + item.size.height
+                val vis = (minOf(bottom, vEnd) - maxOf(top, vStart)).coerceAtLeast(0)
+                val frac = if (item.size.height > 0) vis.toFloat() / item.size.height else 0f
+                if (frac >= 0.50f && frac > bestFrac) {
+                    bestFrac = frac
+                    bestVideo = video
+                }
+            }
+            bestVideo
+        }.collectLatest { video ->
+            kotlinx.coroutines.delay(500L)
+            if (video != null) {
+                if (com.fedoratube.org.player.feed.FeedPlaybackManager.activeVideoId.value != video.id) {
+                    com.fedoratube.org.player.feed.FeedPlaybackManager.play(video, context)
+                }
+            } else {
+                com.fedoratube.org.player.feed.FeedPlaybackManager.stop()
+            }
+        }
+    }
+
     DisposableEffect(viewModel) {
         onDispose { viewModel.updateVisibleVideoIds(emptySet()) }
     }
