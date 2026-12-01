@@ -289,14 +289,9 @@ fun SubscriptionsScreen(
                                 isManagingSubs = false
                                 searchQuery = ""
                             },
+                            windowInsets = WindowInsets(0),
                             globalActions = com.fedoratube.org.ui.components.layout.topbar.FlowGlobalActionsMode.None,
                             actions = {
-                                IconButton(onClick = onSearchClick) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Search,
-                                        contentDescription = stringResource(R.string.search),
-                                    )
-                                }
                                 Box {
                                     IconButton(onClick = { showSortMenu = true }) {
                                         Icon(
@@ -329,6 +324,12 @@ fun SubscriptionsScreen(
                                             )
                                         }
                                     }
+                                }
+                                IconButton(onClick = onSearchClick) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Search,
+                                        contentDescription = stringResource(R.string.search),
+                                    )
                                 }
                             },
                         )

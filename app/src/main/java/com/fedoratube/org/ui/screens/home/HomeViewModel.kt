@@ -539,6 +539,7 @@ class HomeViewModel
 
         private fun hydratePersistentHomeFeed() {
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
+                runCatching { FlowNeuroEngine.initialize(appContext) }
                 val cached =
                     runCatching {
                         persistentHomeFeedCache.loadLastFeed(cacheFilters())

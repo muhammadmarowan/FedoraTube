@@ -75,8 +75,10 @@ fun SearchResults(
             val vEnd = info.viewportEndOffset
             var bestVideo: com.fedoratube.org.data.model.Video? = null
             var bestFrac = 0f
+            val count = pagingItems.itemCount
             for (item in visible) {
-                val entry = pagingItems.peek(item.index) as? SearchResultItem.VideoResult ?: continue
+                if (item.index < 0 || item.index >= count) continue
+                val entry = runCatching { pagingItems.peek(item.index) }.getOrNull() as? SearchResultItem.VideoResult ?: continue
                 val top = item.offset.y
                 val bottom = top + item.size.height
                 val vis = (minOf(bottom, vEnd) - maxOf(top, vStart)).coerceAtLeast(0)
@@ -120,11 +122,24 @@ fun SearchResults(
     ) {
         items(
             count = pagingItems.itemCount,
-            key = { index -> pagingItems.peek(index).itemKey(index) },
-            contentType = { index -> pagingItems.peek(index).contentType() },
+            key = { index ->
+                if (index in 0 until pagingItems.itemCount) {
+                    runCatching { pagingItems.peek(index).itemKey(index) }.getOrElse { "search_item_$index" }
+                } else {
+                    "search_item_$index"
+                }
+            },
+            contentType = { index ->
+                if (index in 0 until pagingItems.itemCount) {
+                    runCatching { pagingItems.peek(index).contentType() }.getOrElse { "unknown" }
+                } else {
+                    "unknown"
+                }
+            },
             span = { _ -> GridItemSpan(1) },
         ) { index ->
-            when (val item = pagingItems[index]) {
+            if (index !in 0 until pagingItems.itemCount) return@items
+            when (val item = runCatching { pagingItems[index] }.getOrNull()) {
                 is SearchResultItem.VideoResult -> {
                     MediaVideoCard(
                         video = item.video,
