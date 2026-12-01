@@ -147,7 +147,7 @@ internal fun SubscriptionsFeedContent(
                                         onVideoClick(row.video)
                                     },
                                     useInternalPadding = false,
-                                    enableFeedPlayback = false,
+                                    enableFeedPlayback = true,
                                 )
                             }
                         }

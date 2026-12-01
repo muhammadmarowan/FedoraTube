@@ -166,7 +166,18 @@ fun SubscriptionsScreen(
         remember(sortedChannels) {
             quickAccessOrder(sortedChannels)
         }
-    val videos = uiState.recentVideos
+    val subscribedChannelIds =
+        remember(uiState.subscribedChannels) {
+            uiState.subscribedChannels.mapTo(HashSet(uiState.subscribedChannels.size)) { it.id }
+        }
+    val videos =
+        remember(uiState.recentVideos, subscribedChannelIds) {
+            if (subscribedChannelIds.isEmpty()) {
+                emptyList()
+            } else {
+                uiState.recentVideos.filter { it.channelId in subscribedChannelIds }
+            }
+        }
 
     LaunchedEffect(feedGridState, videos, isManagingSubs) {
         if (isManagingSubs) {
@@ -206,7 +217,8 @@ fun SubscriptionsScreen(
             var bestFrac = 0f
             for (item in visible) {
                 val key = item.key as? String ?: continue
-                val video = videos.firstOrNull { it.id == key } ?: continue
+                val videoId = key.removePrefix("v_")
+                val video = videos.firstOrNull { it.id == videoId } ?: continue
                 val top = item.offset.y
                 val bottom = top + item.size.height
                 val vis = (minOf(bottom, vEnd) - maxOf(top, vStart)).coerceAtLeast(0)

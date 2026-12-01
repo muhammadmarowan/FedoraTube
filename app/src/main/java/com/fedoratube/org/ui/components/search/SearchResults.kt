@@ -131,6 +131,7 @@ fun SearchResults(
                         layout = VideoCardLayout.Stacked,
                         onClick = { actions.onVideoClick(item.video) },
                         useInternalPadding = false,
+                        enableFeedPlayback = true,
                     )
                 }
 
