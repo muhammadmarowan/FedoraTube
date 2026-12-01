@@ -98,11 +98,13 @@ internal fun VideoActionRow(
     subscribedCollaboratorIds: Set<String> = emptySet(),
     onCollaboratorsClick: () -> Unit = {},
     isFocusMode: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(ActionSpacing),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+        modifier = modifier.fillMaxWidth(),
     ) {
         if (isDeviceFile) {
             deviceFileActions(onShareClick)

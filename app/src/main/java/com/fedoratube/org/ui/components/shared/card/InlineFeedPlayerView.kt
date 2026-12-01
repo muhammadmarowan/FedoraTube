@@ -5,8 +5,10 @@ import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -30,6 +33,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -131,7 +135,13 @@ internal fun InlineFeedPlayerView(
                         scaleY = ambientScale
                         alpha = ambientAlpha
                     }
-                    .blur(24.dp),
+                    .blur(48.dp),
+            )
+            // Soft dark scrim so only ambient color glow is visible, never a sharp thumbnail picture
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.60f)),
             )
         }
 
@@ -159,23 +169,52 @@ internal fun InlineFeedPlayerView(
         )
 
         if (isReadyToPlay) {
-            // Top right controls: Mute button only (forward +10s button removed as timeline scrubber is present)
-            IconButton(
-                onClick = { FeedPlaybackManager.toggleMute() },
+            val doubleTapSeekSeconds by remember(context) {
+                com.fedoratube.org.data.local.PlayerPreferences(context).doubleTapSeekSeconds
+            }.collectAsStateWithLifecycle(initialValue = 10)
+
+            // Top right controls: Mute button + Fast-forward button below it
+            Column(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(8.dp)
-                    .size(34.dp),
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = Color.Black.copy(alpha = 0.65f),
-                    contentColor = Color.White,
-                ),
+                    .padding(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    imageVector = if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                    contentDescription = if (isMuted) "Unmute" else "Mute",
-                    modifier = Modifier.size(18.dp),
-                )
+                IconButton(
+                    onClick = { FeedPlaybackManager.toggleMute() },
+                    modifier = Modifier.size(34.dp),
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = Color.Black.copy(alpha = 0.65f),
+                        contentColor = Color.White,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                        contentDescription = if (isMuted) "Unmute" else "Mute",
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+
+                if (!isLive && durationMs > 0) {
+                    IconButton(
+                        onClick = {
+                            val target = (currentPositionMs + doubleTapSeekSeconds * 1000L).coerceAtMost(durationMs)
+                            FeedPlaybackManager.seekTo(target)
+                        },
+                        modifier = Modifier.size(34.dp),
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = Color.Black.copy(alpha = 0.65f),
+                            contentColor = Color.White,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.FastForward,
+                            contentDescription = "Fast forward",
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
             }
 
             // Bottom interactive timeline / scrubber
@@ -258,13 +297,6 @@ internal fun InlineFeedPlayerView(
                         }
                     }
 
-                    // Scrubber thumb circle in Theme Blue, resting flush on the bottom track line
-                    val thumbSize = if (isScrubbing) 16.dp else 13.dp
-                    val thumbOffsetXPx = with(density) {
-                        (effectiveFraction * trackWidthPx - thumbSize.toPx() / 2f)
-                            .coerceIn(0f, trackWidthPx - thumbSize.toPx())
-                    }
-
                     // Background track flush at the absolute bottom edge with 0 gap
                     Box(
                         modifier = Modifier
@@ -280,21 +312,6 @@ internal fun InlineFeedPlayerView(
                             .fillMaxWidth(fraction = effectiveFraction.coerceIn(0f, 1f))
                             .height(trackHeight)
                             .align(Alignment.BottomStart)
-                            .background(activeTrackColor),
-                    )
-
-                    // Scrubber thumb circle resting completely on the bottom track line, never submerged
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .offset {
-                                IntOffset(
-                                    thumbOffsetXPx.roundToInt(),
-                                    0,
-                                )
-                            }
-                            .size(thumbSize)
-                            .clip(CircleShape)
                             .background(activeTrackColor),
                     )
                 }

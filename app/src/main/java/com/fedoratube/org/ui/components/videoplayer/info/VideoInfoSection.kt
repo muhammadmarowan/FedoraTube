@@ -12,6 +12,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -220,6 +222,54 @@ internal fun VideoInfoSection(
         Spacer(modifier = Modifier.height(6.dp))
 
         // ============ CHANNEL SECTION (PINNED, NOT SCROLLABLE) ============
+        // ============ YOUTUBE-STYLE ACTION & WATCH LATER BAR ============
+        VideoActionRow(
+            likeState = likeState,
+            likeCount = likeCount,
+            dislikeCount = dislikeCount,
+            onLikeClick = onLikeClick,
+            onDislikeClick = onDislikeClick,
+            onShareClick = onShareClick,
+            onDownloadClick = onDownloadClick,
+            onSaveClick = onSaveClick,
+            onWatchLaterClick = onWatchLaterClick,
+            isWatchLater = isWatchLater,
+            onCopyLinkClick = onCopyLinkClick,
+            onCopyLinkAtTimeClick = onCopyLinkAtTimeClick,
+            isSaved = isSaved,
+            isDownloaded = isDownloaded,
+            onNoteClick = onNoteClick,
+            hasNote = hasNote,
+            isDeviceFile = isDeviceFile,
+            avatarUrls = avatarUrls,
+            channelName = displayChannelName,
+            onChannelClick = openChannelOrCollaborators,
+            isSubscribed = isSubscribed,
+            isNotificationsEnabled = isNotificationsEnabled,
+            onSubscribeClick = onSubscribeClick,
+            onUnsubscribeClick = onUnsubscribeClick,
+            onNotificationChange = onNotificationChange,
+            collaborators = collaborators,
+            subscribedCollaboratorIds = subscribedCollaboratorIds,
+            onCollaboratorsClick = { showCollaborators = true },
+            isFocusMode = isFocusMode,
+            modifier = Modifier.layout { measurable, constraints ->
+                val extraPx = 32.dp.roundToPx()
+                val placeable = measurable.measure(
+                    constraints.copy(
+                        minWidth = (constraints.minWidth + extraPx).coerceAtLeast(0),
+                        maxWidth = if (constraints.maxWidth == Constraints.Infinity) Constraints.Infinity else constraints.maxWidth + extraPx,
+                    ),
+                )
+                layout(placeable.width, placeable.height) {
+                    placeable.place(0, 0)
+                }
+            },
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // ============ CHANNEL ROW ============
         Row(
             modifier =
                 Modifier
@@ -293,41 +343,6 @@ internal fun VideoInfoSection(
                 )
             }
         }
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        // ============ YOUTUBE-STYLE ACTION & SUBSCRIPTION BAR ============
-        VideoActionRow(
-            likeState = likeState,
-            likeCount = likeCount,
-            dislikeCount = dislikeCount,
-            onLikeClick = onLikeClick,
-            onDislikeClick = onDislikeClick,
-            onShareClick = onShareClick,
-            onDownloadClick = onDownloadClick,
-            onSaveClick = onSaveClick,
-            onWatchLaterClick = onWatchLaterClick,
-            isWatchLater = isWatchLater,
-            onCopyLinkClick = onCopyLinkClick,
-            onCopyLinkAtTimeClick = onCopyLinkAtTimeClick,
-            isSaved = isSaved,
-            isDownloaded = isDownloaded,
-            onNoteClick = onNoteClick,
-            hasNote = hasNote,
-            isDeviceFile = isDeviceFile,
-            avatarUrls = avatarUrls,
-            channelName = displayChannelName,
-            onChannelClick = openChannelOrCollaborators,
-            isSubscribed = isSubscribed,
-            isNotificationsEnabled = isNotificationsEnabled,
-            onSubscribeClick = onSubscribeClick,
-            onUnsubscribeClick = onUnsubscribeClick,
-            onNotificationChange = onNotificationChange,
-            collaborators = collaborators,
-            subscribedCollaboratorIds = subscribedCollaboratorIds,
-            onCollaboratorsClick = { showCollaborators = true },
-            isFocusMode = isFocusMode,
-        )
     }
 
     if (showCollaborators) {
