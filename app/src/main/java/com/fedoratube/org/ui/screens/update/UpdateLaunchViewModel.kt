@@ -6,7 +6,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,20 +30,22 @@ class UpdateLaunchViewModel
         private val updates: UpdateRepository,
         private val prompts: LaunchPrompts,
     ) : ViewModel() {
-        private var checked = false
+        private var lastAttemptMs = 0L
         private val _openUpdate = MutableStateFlow(false)
         val openUpdate: StateFlow<Boolean> = _openUpdate.asStateFlow()
 
         fun check() {
-            if (checked) return
-            checked = true
+            val nowMs = System.currentTimeMillis()
+            if (lastAttemptMs > 0L && nowMs - lastAttemptMs < com.fedoratube.org.data.update.UpdateSchedule.COOLDOWN_MS) return
+            val firstLaunchCheck = lastAttemptMs == 0L
+            lastAttemptMs = nowMs
             if (!BuildConfig.UPDATER_ENABLED) {
-                prompts.updateCheckFinished(shownUpdate = false)
+                if (firstLaunchCheck) prompts.updateCheckFinished(shownUpdate = false)
                 return
             }
             viewModelScope.launch {
-                val release = runCatching { updates.releaseToAnnounce(UpdateAnnouncement.LAUNCH_PAGE) }.getOrNull()
-                prompts.updateCheckFinished(shownUpdate = release != null)
+                val release = runCatching { updates.releaseToAnnounce(UpdateAnnouncement.LAUNCH_PAGE, nowMs) }.getOrNull()
+                if (firstLaunchCheck) prompts.updateCheckFinished(shownUpdate = release != null)
                 if (release != null) _openUpdate.value = true
             }
         }
@@ -61,6 +65,9 @@ fun UpdateLaunchEffect(
     val viewModel: UpdateLaunchViewModel = hiltViewModel(activity)
     val openUpdate by viewModel.openUpdate.collectAsStateWithLifecycle()
     LaunchedEffect(needsOnboarding) { if (needsOnboarding == false) viewModel.check() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (needsOnboarding == false) viewModel.check()
+    }
     LaunchedEffect(openUpdate) {
         if (openUpdate) {
             viewModel.consumeOpenUpdate()

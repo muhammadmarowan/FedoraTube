@@ -55,7 +55,7 @@ android {
         applicationId = "com.fedoratube.org"
         minSdk = 26
         targetSdk = 37
-        versionCode = 49
+        versionCode = 50
         versionName = "2.0.0"
 
         buildConfigField("String", "APP_LANGUAGE_TAGS", "\"${(listOf("en") + translatedLocaleTags()).joinToString(",")}\"")

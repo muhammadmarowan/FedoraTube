@@ -1,6 +1,7 @@
 package com.fedoratube.org.data.update
 
 import com.google.common.truth.Truth.assertThat
+import com.fedoratube.org.data.update.NoteSpan.Italic
 import com.fedoratube.org.data.update.NoteSpan.Link
 import com.fedoratube.org.data.update.NoteSpan.Plain
 import com.fedoratube.org.data.update.NoteSpan.Strong
@@ -53,7 +54,7 @@ class ReleaseNotesTest {
         val items = parseReleaseNotes(body).sections.first().items
 
         assertThat(items[0].spans.last()).isEqualTo(Link("@PastaHimself", "https://github.com/PastaHimself"))
-        assertThat(items[1].spans.last()).isEqualTo(Link("#823", "https://github.com/Flow-Tube/Flow/issues/823"))
+        assertThat(items[1].spans.last()).isEqualTo(Link("#823", "https://github.com/muhammadmarowan/FedoraTube/issues/823"))
         assertThat(items[2].spans).containsExactly(Plain("A "), Strong("bold"), Plain(" claim")).inOrder()
     }
 
@@ -72,8 +73,40 @@ class ReleaseNotesTest {
 
     @Test
     fun `bare links become links`() {
-        val spans = parseInline("See https://github.com/Flow-Tube/Flow/releases for more").spans
+        val spans = parseInline("See https://github.com/muhammadmarowan/FedoraTube/releases for more").spans
 
-        assertThat(spans[1]).isEqualTo(Link("https://github.com/Flow-Tube/Flow/releases", "https://github.com/Flow-Tube/Flow/releases"))
+        assertThat(spans[1]).isEqualTo(Link("https://github.com/muhammadmarowan/FedoraTube/releases", "https://github.com/muhammadmarowan/FedoraTube/releases"))
+    }
+
+    @Test
+    fun `github release bold headings ordered lists and multiline italics match github`() {
+        val githubBody =
+            """
+            ​✨ **New Features & Improvements :**
+
+            1. Feed Play (Auto-Preview): Watch videos directly while browsing your feed without having to open them first.
+            2. ​Refreshed New UI : Enjoy a cleaner, faster, and more modern interface designed for effortless navigation.
+            3. Channel Blocking  : Take full control of your feed—you can now easily block channels you don't want to see.
+
+            ​🗑️ **Removed Features :**  
+
+            _1. ​Music Hub
+            2. ​Friend Sharing via QR Code
+            3. ​In-app Notes
+            4. ​Focus Mode_
+            """.trimIndent()
+
+        val notes = parseReleaseNotes(githubBody)
+        assertThat(notes.intro).isEmpty()
+        assertThat(notes.sections.map { it.title })
+            .containsExactly("✨ New Features & Improvements :", "🗑️ Removed Features :")
+            .inOrder()
+        assertThat(notes.sections[0].items).hasSize(3)
+        assertThat(notes.sections[0].items[0].spans).containsExactly(
+            Plain("1. Feed Play (Auto-Preview): Watch videos directly while browsing your feed without having to open them first."),
+        )
+        assertThat(notes.sections[1].items).hasSize(4)
+        assertThat(notes.sections[1].items[0].spans).containsExactly(Italic("1. Music Hub"))
+        assertThat(notes.sections[1].items[3].spans).containsExactly(Italic("4. Focus Mode"))
     }
 }

@@ -46,19 +46,23 @@ private const val WHATS_NEW_MAX_CHARS = 1_200
  * or the first content lines when a release carries no bullet list.
  */
 private fun whatsNewBullets(notes: String): List<String> {
-    val bullets =
+    val cleanLines =
         notes
+            .replace("\u200B", "")
+            .replace("\uFEFF", "")
             .lineSequence()
-            .map { it.trim() }
-            .filter { it.startsWith("- ") || it.startsWith("* ") }
-            .map { it.substring(2).trim() }
+            .map { it.trim().removePrefix("_").removeSuffix("_").trim() }
+    val bullets =
+        cleanLines
+            .filter { it.startsWith("- ") || it.startsWith("* ") || it.matches(Regex("""^\d+\.\s+.*""")) }
+            .map { line ->
+                if (line.startsWith("- ") || line.startsWith("* ")) line.substring(2) else line
+            }
             .map { it.replace("**", "").replace("`", "").trim() }
             .filter { it.isNotEmpty() }
             .toList()
     if (bullets.isNotEmpty()) return bullets
-    return notes
-        .lineSequence()
-        .map { it.trim() }
+    return cleanLines
         .filter { it.isNotEmpty() && !it.startsWith("#") }
         .map { it.replace("**", "").replace("`", "").trim() }
         .filter { it.isNotEmpty() }

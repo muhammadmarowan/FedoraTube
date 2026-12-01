@@ -29,7 +29,7 @@ enum class UpdateAnnouncement { LAUNCH_PAGE, NOTIFICATION }
 
 /** How the automatic checks space themselves out and which releases they may show. */
 internal object UpdateSchedule {
-    val COOLDOWN_MS: Long = TimeUnit.MINUTES.toMillis(5)
+    val COOLDOWN_MS: Long = TimeUnit.HOURS.toMillis(12)
 
     fun isDue(
         lastCheckMs: Long,
@@ -79,8 +79,12 @@ class UpdateRepository
             nowMs: Long = System.currentTimeMillis(),
         ): AppRelease? =
             mutex.withLock {
-                if (!UpdateSchedule.isDue(dataManager.lastUpdateCheck.first(), nowMs)) return@withLock null
-                val release = runCatching { fetchLocked() }.getOrNull() ?: return@withLock null
+                val release =
+                    if (UpdateSchedule.isDue(dataManager.lastUpdateCheck.first(), nowMs)) {
+                        runCatching { fetchLocked() }.getOrNull() ?: return@withLock null
+                    } else {
+                        _latest.value ?: return@withLock null
+                    }
                 val announced =
                     when (announcement) {
                         UpdateAnnouncement.LAUNCH_PAGE -> dataManager.promptedUpdateVersion.first()

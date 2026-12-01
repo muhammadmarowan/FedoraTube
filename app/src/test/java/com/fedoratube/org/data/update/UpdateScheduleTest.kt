@@ -2,9 +2,15 @@ package com.fedoratube.org.data.update
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import java.util.concurrent.TimeUnit
 
 class UpdateScheduleTest {
     private val now = 1_000_000_000L
+
+    @Test
+    fun `automatic cooldown is 12 hours`() {
+        assertThat(UpdateSchedule.COOLDOWN_MS).isEqualTo(TimeUnit.HOURS.toMillis(12))
+    }
 
     @Test
     fun `a check inside the cooldown is not due, one after it is`() {

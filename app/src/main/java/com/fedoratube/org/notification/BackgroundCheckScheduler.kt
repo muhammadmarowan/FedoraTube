@@ -25,7 +25,7 @@ internal object BackgroundCheckScheduler {
         notificationsEnabled: Boolean,
         updatesEnabled: Boolean,
         focusModeEnabled: Boolean = false,
-    ): Boolean = notificationsEnabled && updatesEnabled && !focusModeEnabled
+    ): Boolean = notificationsEnabled && updatesEnabled
 
     /**
      * Runs for the life of the process. The first value only confirms the schedule a previous
