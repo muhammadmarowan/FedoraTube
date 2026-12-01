@@ -58,14 +58,13 @@ internal fun VideoCardStacked(
         )
 
         // Modern YouTube card details layout: 36 dp avatar, 12 dp margin, sleek 14.5 sp typography,
-        // and tight spacing seamlessly fitting under the player timeline.
-        val isFeedPlaying = enableFeedPlayback && FeedPlaybackManager.activeVideoId.collectAsState().value == video.id
+        // with fixed top padding so the title never jumps when feed playback starts or stops.
         CardDetailsRow(
             spacing = 12.dp,
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 4.dp, top = if (isFeedPlaying) 6.dp else 10.dp, bottom = 16.dp),
+                    .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 16.dp),
             avatar = {
                 if (showChannel) {
                     ChannelAvatarStack(

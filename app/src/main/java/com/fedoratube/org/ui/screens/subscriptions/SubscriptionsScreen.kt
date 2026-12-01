@@ -259,7 +259,7 @@ fun SubscriptionsScreen(
     }
 
     Box(
-        modifier = modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).nestedScroll(scrollBehavior.nestedScrollConnection),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Box(

@@ -29,11 +29,11 @@ internal object FlowNavTransitions {
         return fromRoute in tabOrder && toRoute in tabOrder && fromRoute != toRoute
     }
 
-    // YouTube-style subtle upward rise on tab switch; smooth fade for pushed screens
+    // Crisp, subtle YouTube-style tab switch without bounce or double-fade ghosting
     val enter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
         if (isTabSwitch()) {
-            slideInVertically(animationSpec = tween(220, easing = FastOutSlowInEasing)) { (it * 0.04f).toInt() } +
-                fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing))
+            slideInVertically(animationSpec = tween(150, easing = FastOutSlowInEasing)) { (it * 0.02f).toInt() } +
+                fadeIn(animationSpec = tween(130, easing = FastOutSlowInEasing))
         } else {
             fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing))
         }
@@ -41,7 +41,7 @@ internal object FlowNavTransitions {
 
     val exit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
         if (isTabSwitch()) {
-            fadeOut(animationSpec = tween(120, easing = FastOutLinearInEasing))
+            fadeOut(animationSpec = tween(80, easing = FastOutLinearInEasing))
         } else {
             fadeOut(animationSpec = tween(140, easing = FastOutLinearInEasing))
         }
@@ -49,8 +49,8 @@ internal object FlowNavTransitions {
 
     val popEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
         if (isTabSwitch()) {
-            slideInVertically(animationSpec = tween(220, easing = FastOutSlowInEasing)) { (it * 0.04f).toInt() } +
-                fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing))
+            slideInVertically(animationSpec = tween(150, easing = FastOutSlowInEasing)) { (it * 0.02f).toInt() } +
+                fadeIn(animationSpec = tween(130, easing = FastOutSlowInEasing))
         } else {
             fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing))
         }
@@ -58,7 +58,7 @@ internal object FlowNavTransitions {
 
     val popExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
         if (isTabSwitch()) {
-            fadeOut(animationSpec = tween(120, easing = FastOutLinearInEasing))
+            fadeOut(animationSpec = tween(80, easing = FastOutLinearInEasing))
         } else {
             fadeOut(animationSpec = tween(140, easing = FastOutLinearInEasing))
         }
