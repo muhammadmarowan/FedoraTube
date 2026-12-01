@@ -179,21 +179,6 @@ object NotificationHelper {
                     lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
                 }
 
-            // Music playback channel - Low importance for background music
-            val musicPlaybackChannel =
-                NotificationChannel(
-                    CHANNEL_MUSIC_PLAYBACK,
-                    context.getString(R.string.notification_channel_music_playback),
-                    NotificationManager.IMPORTANCE_LOW,
-                ).apply {
-                    description = context.getString(R.string.notification_channel_music_playback_description)
-                    setShowBadge(false)
-                    enableLights(false)
-                    enableVibration(false)
-                    lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-                }
-
-            // General notifications channel
             val generalChannel =
                 NotificationChannel(
                     CHANNEL_GENERAL,
@@ -225,30 +210,20 @@ object NotificationHelper {
                     setShowBadge(true)
                 }
 
-            val importsChannel =
-                NotificationChannel(
-                    CHANNEL_IMPORTS,
-                    context.getString(R.string.notification_channel_imports),
-                    NotificationManager.IMPORTANCE_LOW,
-                ).apply {
-                    description = context.getString(R.string.notification_channel_import_description)
-                    setShowBadge(false)
-                    enableLights(false)
-                    enableVibration(false)
-                }
-
             notificationManager.createNotificationChannels(
                 listOf(
                     downloadsChannel,
                     subscriptionsChannel,
                     playbackChannel,
-                    musicPlaybackChannel,
                     generalChannel,
                     remindersChannel,
                     updatesChannel,
-                    importsChannel,
                 ),
             )
+            runCatching {
+                notificationManager.deleteNotificationChannel(CHANNEL_MUSIC_PLAYBACK)
+                notificationManager.deleteNotificationChannel(CHANNEL_IMPORTS)
+            }
 
             channelsCreated = true
         }
@@ -293,7 +268,7 @@ object NotificationHelper {
         val contentText = if (total > 0) "$current / $total" else "Starting…"
         val builder =
             NotificationCompat
-                .Builder(context, CHANNEL_IMPORTS)
+                .Builder(context, CHANNEL_GENERAL)
                 .setSmallIcon(R.drawable.ic_notification_logo)
                 .setContentTitle(context.getString(R.string.notification_importing, label))
                 .setContentText(contentText)
@@ -322,7 +297,7 @@ object NotificationHelper {
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_IMPORT_PROGRESS)
         val builder =
             NotificationCompat
-                .Builder(context, CHANNEL_IMPORTS)
+                .Builder(context, CHANNEL_GENERAL)
                 .setSmallIcon(R.drawable.ic_notification_logo)
                 .setContentTitle(context.getString(R.string.notification_import_complete))
                 .setContentText(message ?: context.getString(R.string.notification_imported, count, label.lowercase()))

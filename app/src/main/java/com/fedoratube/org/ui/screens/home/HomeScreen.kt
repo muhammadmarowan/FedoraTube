@@ -298,6 +298,15 @@ fun HomeScreen(
 
     val density = LocalDensity.current
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val statusTopPx = WindowInsets.statusBars.getTop(density)
+    val topBarHeightPx = with(density) { 56.dp.toPx() } + statusTopPx.toFloat()
+
+    SideEffect {
+        val limit = -topBarHeightPx
+        if (scrollBehavior.state.heightOffsetLimit != limit) {
+            scrollBehavior.state.heightOffsetLimit = limit
+        }
+    }
 
     val currentOffsetPx = scrollBehavior.state.heightOffset.roundToInt()
 
@@ -313,10 +322,6 @@ fun HomeScreen(
                         .clipToBounds()
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
-                            val limit = -placeable.height.toFloat()
-                            if (scrollBehavior.state.heightOffsetLimit != limit) {
-                                scrollBehavior.state.heightOffsetLimit = limit
-                            }
                             val layoutHeight = (placeable.height + currentOffsetPx).coerceIn(0, placeable.height)
                             layout(placeable.width, layoutHeight) {
                                 placeable.place(0, currentOffsetPx)

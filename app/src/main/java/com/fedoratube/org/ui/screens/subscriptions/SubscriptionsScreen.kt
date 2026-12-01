@@ -109,6 +109,18 @@ fun SubscriptionsScreen(
 
     val density = LocalDensity.current
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val statusTopPx = WindowInsets.statusBars.getTop(density)
+    val topBarHeightPx = with(density) { 56.dp.toPx() } + statusTopPx.toFloat()
+
+    SideEffect {
+        val targetLimit = if (isManagingSubs) 0f else -topBarHeightPx
+        if (scrollBehavior.state.heightOffsetLimit != targetLimit) {
+            scrollBehavior.state.heightOffsetLimit = targetLimit
+        }
+        if (isManagingSubs && scrollBehavior.state.heightOffset != 0f) {
+            scrollBehavior.state.heightOffset = 0f
+        }
+    }
 
     val currentOffsetPx = if (isManagingSubs) 0 else scrollBehavior.state.heightOffset.roundToInt()
 
@@ -258,17 +270,6 @@ fun SubscriptionsScreen(
                         .clipToBounds()
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
-                            if (!isManagingSubs) {
-                                val limit = -placeable.height.toFloat()
-                                if (scrollBehavior.state.heightOffsetLimit != limit) {
-                                    scrollBehavior.state.heightOffsetLimit = limit
-                                }
-                            } else {
-                                if (scrollBehavior.state.heightOffsetLimit != 0f) {
-                                    scrollBehavior.state.heightOffsetLimit = 0f
-                                    scrollBehavior.state.heightOffset = 0f
-                                }
-                            }
                             val layoutHeight = (placeable.height + currentOffsetPx).coerceIn(0, placeable.height)
                             layout(placeable.width, layoutHeight) {
                                 placeable.place(0, currentOffsetPx)

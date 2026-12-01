@@ -1677,7 +1677,7 @@ class Media3MusicService : MediaLibraryService() {
         DefaultMediaNotificationProvider(
             this@Media3MusicService,
             { NotificationHelper.NOTIFICATION_MUSIC_PLAYBACK },
-            NotificationHelper.CHANNEL_MUSIC_PLAYBACK,
+            NotificationHelper.CHANNEL_PLAYBACK,
             R.string.notification_channel_music_playback,
         ) {
         override fun addNotificationActions(

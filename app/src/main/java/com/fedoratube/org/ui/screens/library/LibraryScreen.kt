@@ -37,11 +37,11 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PlaylistPlay
-import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.WatchLater
@@ -96,7 +96,6 @@ import com.fedoratube.org.data.video.DownloadedVideo
 import com.fedoratube.org.ui.OnTabReselected
 import com.fedoratube.org.ui.components.PlaylistCard
 import com.fedoratube.org.ui.components.PlaylistCardLayout
-import com.fedoratube.org.ui.components.dialogs.ShareAppQrDialog
 import com.fedoratube.org.ui.components.layout.flowBottomContentPadding
 import com.fedoratube.org.ui.components.layout.navigation.FlowTab
 import com.fedoratube.org.ui.components.layout.topbar.FlowGlobalActionsMode
@@ -145,10 +144,9 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val pagerState = rememberPagerState(initialPage = 0) { 3 }
-    var showQrDialog by rememberSaveable { mutableStateOf(false) }
-
     val downloadedVideos by viewModel.fullDownloadedVideos.collectAsStateWithLifecycle()
     val watchLaterVideos by viewModel.fullWatchLaterVideos.collectAsStateWithLifecycle()
     val playlists by viewModel.combinedPlaylists.collectAsStateWithLifecycle()
@@ -245,10 +243,15 @@ fun LibraryScreen(
                 title = stringResource(R.string.library),
                 globalActions = FlowGlobalActionsMode.None,
                 actions = {
-                    IconButton(onClick = { showQrDialog = true }) {
+                    IconButton(onClick = {
+                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        val clip = android.content.ClipData.newPlainText("FedoraTube Download", "https://github.com/muhammadmarowan/FedoraTube/releases/latest")
+                        clipboard.setPrimaryClip(clip)
+                        android.widget.Toast.makeText(context, "Download link copied", android.widget.Toast.LENGTH_SHORT).show()
+                    }) {
                         Icon(
-                            imageVector = Icons.Outlined.QrCode2,
-                            contentDescription = stringResource(R.string.share_app_qr),
+                            imageVector = Icons.Outlined.ContentCopy,
+                            contentDescription = "Copy download link",
                         )
                     }
                     val globalActions = LocalFlowGlobalActions.current
@@ -414,10 +417,6 @@ fun LibraryScreen(
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
-    }
-
-    if (showQrDialog) {
-        ShareAppQrDialog(onDismiss = { showQrDialog = false })
     }
 }
 

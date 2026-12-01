@@ -118,7 +118,6 @@ fun FedoraSearchField(
                         Modifier
                             .size(28.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                             .clickable(
                                 role = Role.Button,
                                 onClick = {
