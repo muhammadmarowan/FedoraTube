@@ -36,6 +36,7 @@ private const val KEY_SUB_THUMBS = "subscribedThumbs"
 private const val KEY_IMPORTED = "importedSources"
 private const val KEY_NOTIFYING = "notifying"
 private const val KEY_REGION_SELECTED = "regionSelected"
+private const val KEY_CUSTOM_TOPICS = "customTopics"
 
 /**
  * First-run setup. Everything a person picks is kept in [SavedStateHandle], so a recreated
@@ -100,6 +101,25 @@ class OnboardingViewModel
             edit { state ->
                 state.copy(topics = if (topic in state.topics) state.topics - topic else state.topics + topic)
             }
+
+        fun addCustomTopic(rawTopic: String) {
+            val cleaned = rawTopic.trim().replace(Regex("\\s+"), " ")
+            if (cleaned.isBlank()) return
+            edit { state ->
+                val existingCaseMatch = state.customTopics.firstOrNull { it.equals(cleaned, ignoreCase = true) }
+                val updatedCustom =
+                    if (existingCaseMatch != null) {
+                        state.customTopics
+                    } else {
+                        state.customTopics + cleaned
+                    }
+                val finalTag = existingCaseMatch ?: cleaned
+                state.copy(
+                    customTopics = updatedCustom,
+                    topics = state.topics + finalTag,
+                )
+            }
+        }
 
         fun search(query: String) {
             edit { it.copy(query = query) }
@@ -178,6 +198,7 @@ class OnboardingViewModel
             savedState[KEY_IMPORTED] = ArrayList(state.importedSources)
             savedState[KEY_NOTIFYING] = ArrayList(state.notifying)
             savedState[KEY_REGION_SELECTED] = state.regionSelected
+            savedState[KEY_CUSTOM_TOPICS] = ArrayList(state.customTopics)
         }
 
         private fun restore(): OnboardingUiState {
@@ -191,6 +212,7 @@ class OnboardingViewModel
                         ?.let { name -> OnboardingStep.entries.firstOrNull { it.name == name } }
                         ?: OnboardingStep.entries.first(),
                 topics = savedState.get<ArrayList<String>>(KEY_TOPICS).orEmpty().toSet(),
+                customTopics = savedState.get<ArrayList<String>>(KEY_CUSTOM_TOPICS).orEmpty(),
                 regionSelected = savedState.get<Boolean>(KEY_REGION_SELECTED) ?: false,
                 query = savedState.get<String>(KEY_QUERY).orEmpty(),
                 subscribed =

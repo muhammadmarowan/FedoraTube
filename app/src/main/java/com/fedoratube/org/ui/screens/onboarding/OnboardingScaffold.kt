@@ -3,10 +3,15 @@
 package com.fedoratube.org.ui.screens.onboarding
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,27 +29,30 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -52,6 +60,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.fedoratube.org.R
 import com.fedoratube.org.ui.components.layout.LocalFlowBottomInsets
 import com.fedoratube.org.ui.components.shared.FlowActionButton
@@ -60,13 +69,13 @@ import com.fedoratube.org.ui.components.shared.drawSegmentedProgress
 /** Draws the current step's hero at the given size; the screen builds it so it can be shared between steps. */
 internal typealias HeroSlot = @Composable (size: Dp) -> Unit
 
-internal val TopBarHeight = 60.dp
+internal val TopBarHeight = 56.dp
 private val TopBarStartPadding = 20.dp
 private val TopBarEndPadding = 12.dp
-private val ProgressHeight = 5.dp
+private val ProgressHeight = 4.dp
 private val BarSpacing = 12.dp
-private val BottomBarPadding = 16.dp
-private val HeaderBottomPadding = 16.dp
+private val BottomBarHorizontalPadding = 20.dp
+private val HeaderBottomPadding = 8.dp
 private val SidePanePadding = 40.dp
 private val SidePaneSpacing = 18.dp
 private const val CURRENT_SEGMENT_WEIGHT = 2.4f
@@ -131,8 +140,8 @@ private fun StepProgress(
                 .semantics { contentDescription = label }
                 .drawSegmentedProgress(
                     count = steps.size,
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = Color.White.copy(alpha = 0.12f),
+                    color = Color.White,
+                    trackColor = Color.White.copy(alpha = 0.14f),
                     weight = { weights[it].value },
                 ) { index -> if (index <= current) 1f else 0f },
         )
@@ -153,88 +162,112 @@ internal fun OnboardingBottomBar(
     onRestore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (state.step == OnboardingStep.WELCOME) {
+        Row(
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .padding(bottom = LocalFlowBottomInsets.current.contentBottom)
+                    .padding(horizontal = BottomBarHorizontalPadding, vertical = 16.dp),
+        ) {
+            FlowActionButton(
+                stringResource(R.string.onboarding_get_started),
+                onNext,
+                Modifier.fillMaxWidth(),
+                trailing = Icons.AutoMirrored.Outlined.ArrowForward,
+            )
+        }
+        return
+    }
+
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
-                .background(
-                    if (state.step == OnboardingStep.WELCOME) {
-                        Color.Transparent
-                    } else {
-                        MaterialTheme.colorScheme.background.copy(alpha = 0.94f)
-                    },
-                ),
+                .background(Color(0xFF0A0A0D)),
     ) {
-        if (state.step != OnboardingStep.WELCOME) {
-            HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
-        }
+        HorizontalDivider(thickness = 0.5.dp, color = Color.White.copy(alpha = 0.08f))
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .padding(bottom = LocalFlowBottomInsets.current.contentBottom)
-                    .padding(horizontal = BottomBarPadding, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(BarSpacing),
+                    .padding(horizontal = BottomBarHorizontalPadding, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (state.step == OnboardingStep.WELCOME) {
-                FlowActionButton(
-                    stringResource(R.string.onboarding_get_started),
-                    onNext,
-                    Modifier.fillMaxWidth(),
-                    trailing = Icons.AutoMirrored.Outlined.ArrowForward,
-                )
-                return@Row
-            }
-            FilledTonalIconButton(
-                onClick = onBack,
-                shapes = IconButtonDefaults.shapes(),
-                colors =
-                    IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = Color(0xFF1D1D20),
-                        contentColor = Color.White,
-                    ),
-                modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
+            val backInteraction = remember { MutableInteractionSource() }
+            val backPressed by backInteraction.collectIsPressedAsState()
+            val backScale by animateFloatAsState(
+                targetValue = if (backPressed) 0.93f else 1f,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                label = "backBtnScale",
+            )
+
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFF17171B),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                modifier =
+                    Modifier
+                        .size(width = 52.dp, height = 48.dp)
+                        .graphicsLayer {
+                            scaleX = backScale
+                            scaleY = backScale
+                        }
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(
+                            interactionSource = backInteraction,
+                            indication = ripple(bounded = true, color = Color.White),
+                            onClick = onBack,
+                        ),
             ) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = stringResource(R.string.onboarding_btn_back),
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.onboarding_btn_back),
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
+
             when {
                 state.step == OnboardingStep.READY -> {
-                    FlowActionButton(
-                        stringResource(R.string.onboarding_start_watching),
-                        onNext,
-                        Modifier.weight(1f),
-                        leading = Icons.Rounded.PlayArrow,
+                    ModernCtaPillButton(
+                        text = stringResource(R.string.onboarding_start_watching),
+                        enabled = true,
+                        leadingIcon = Icons.Rounded.PlayArrow,
+                        onClick = onNext,
+                        modifier = Modifier.weight(1f),
                     )
                 }
 
                 state.step == OnboardingStep.INTERESTS && !state.canAdvance -> {
-                    FlowActionButton(
+                    ModernCtaPillButton(
                         text = pluralStringResource(R.plurals.onboarding_pick_more, state.topicsLeft, state.topicsLeft),
+                        enabled = false,
                         onClick = onNext,
                         modifier = Modifier.weight(1f),
-                        enabled = false,
                     )
                 }
 
                 state.step == OnboardingStep.ALERTS && !state.canAdvance -> {
-                    FlowActionButton(
+                    ModernCtaPillButton(
                         text = stringResource(R.string.onboarding_select_region_continue),
+                        enabled = false,
                         onClick = onNext,
                         modifier = Modifier.weight(1f),
-                        enabled = false,
                     )
                 }
 
                 else -> {
-                    FlowActionButton(
-                        stringResource(R.string.onboarding_btn_continue),
-                        onNext,
-                        Modifier.weight(1f),
-                        trailing = Icons.AutoMirrored.Outlined.ArrowForward,
+                    ModernCtaPillButton(
+                        text = stringResource(R.string.onboarding_btn_continue),
+                        enabled = true,
+                        trailingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
+                        onClick = onNext,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -242,7 +275,92 @@ internal fun OnboardingBottomBar(
     }
 }
 
-/** Sleek header block for each setup step. */
+@Composable
+private fun ModernCtaPillButton(
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null,
+    trailingIcon: ImageVector? = null,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (enabled && pressed) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "ctaScale",
+    )
+    val containerColor by animateColorAsState(
+        targetValue = if (enabled) Color.White else Color(0xFF151519),
+        animationSpec = tween(durationMillis = 180),
+        label = "ctaContainerColor",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (enabled) Color(0xFF0A0A0D) else Color(0xFF7D7D87),
+        animationSpec = tween(durationMillis = 180),
+        label = "ctaContentColor",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (enabled) Color.White else Color.White.copy(alpha = 0.08f),
+        animationSpec = tween(durationMillis = 180),
+        label = "ctaBorderColor",
+    )
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
+        modifier =
+            modifier
+                .height(48.dp)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(
+                    enabled = enabled,
+                    interactionSource = interaction,
+                    indication = ripple(bounded = true, color = Color.Black),
+                    onClick = onClick,
+                ),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
+                fontWeight = if (enabled) FontWeight.Bold else FontWeight.Medium,
+                color = contentColor,
+                maxLines = 1,
+            )
+            if (trailingIcon != null) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    imageVector = trailingIcon,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Clean typography header block with NO left-side icon box. */
 internal fun LazyListScope.stepHeader(
     hero: HeroSlot,
     title: String,
@@ -251,32 +369,22 @@ internal fun LazyListScope.stepHeader(
 ) {
     item(key = "header") {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(bottom = HeaderBottomPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = HeaderBottomPadding),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                hero(HeroSmall)
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                    )
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 27.sp),
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             if (topicsCount != null) {
+                Spacer(modifier = Modifier.height(4.dp))
                 TopicsProgressBar(count = topicsCount)
             }
         }
@@ -299,7 +407,7 @@ private fun TopicsProgressBar(count: Int) {
     )
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xFF151518),
+        color = Color(0xFF141418),
         border = BorderStroke(1.dp, borderColor),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -325,7 +433,7 @@ private fun TopicsProgressBar(count: Int) {
                         modifier =
                             Modifier
                                 .clip(CircleShape)
-                                .background(accent.copy(alpha = 0.16f))
+                                .background(accent.copy(alpha = 0.18f))
                                 .padding(horizontal = 8.dp, vertical = 3.dp),
                     ) {
                         Icon(
@@ -345,9 +453,9 @@ private fun TopicsProgressBar(count: Int) {
             }
             LinearProgressIndicator(
                 progress = { progress },
-                modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
-                color = accent,
-                trackColor = Color.White.copy(alpha = 0.10f),
+                modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
+                color = if (isReady) accent else Color.White,
+                trackColor = Color.White.copy(alpha = 0.12f),
                 strokeCap = StrokeCap.Round,
                 drawStopIndicator = {},
             )
@@ -386,7 +494,7 @@ internal fun stepCopy(
         }
     }
 
-/** The start pane of the two-pane layout: the hero, a large title and the subtitle. */
+/** The start pane of the two-pane layout: clean title and subtitle. */
 @Composable
 internal fun StepSidePane(
     hero: HeroSlot,
@@ -397,7 +505,6 @@ internal fun StepSidePane(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(SidePanePadding),
         verticalArrangement = Arrangement.spacedBy(SidePaneSpacing),
     ) {
-        hero(HeroSide)
         Text(
             text = copy.title,
             style = MaterialTheme.typography.headlineLarge,

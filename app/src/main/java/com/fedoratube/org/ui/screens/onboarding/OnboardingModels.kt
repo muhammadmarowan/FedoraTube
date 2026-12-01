@@ -31,6 +31,7 @@ enum class OnboardingStep(
 data class OnboardingUiState(
     val step: OnboardingStep = OnboardingStep.entries.first(),
     val topics: Set<String> = emptySet(),
+    val customTopics: List<String> = emptyList(),
     val regionSelected: Boolean = false,
     val query: String = "",
     val results: List<Channel> = emptyList(),

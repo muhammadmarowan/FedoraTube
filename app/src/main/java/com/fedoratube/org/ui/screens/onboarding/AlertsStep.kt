@@ -16,8 +16,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,6 +36,7 @@ import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +60,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -119,8 +119,14 @@ internal fun AlertsStep(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding =
+            PaddingValues(
+                start = contentPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
+                top = contentPadding.calculateTopPadding(),
+                end = contentPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
+                bottom = 24.dp,
+            ),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         header()
 
@@ -162,7 +168,7 @@ internal fun AlertsStep(
                 text = stringResource(R.string.onboarding_alerts_footnote),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
     }
@@ -183,7 +189,6 @@ internal fun AlertsStep(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RegionSelectionCard(
     trendingRegion: String,
@@ -192,100 +197,97 @@ private fun RegionSelectionCard(
     onPickRegion: (String) -> Unit,
     onOpenAllRegions: () -> Unit,
 ) {
-    val accent = MaterialTheme.colorScheme.primary
     val borderColor by animateColorAsState(
-        targetValue = if (!regionSelected) accent.copy(alpha = 0.72f) else accent.copy(alpha = 0.30f),
+        targetValue = if (!regionSelected) Color(0xFFFFB74D).copy(alpha = 0.65f) else Color.White.copy(alpha = 0.12f),
         animationSpec = tween(durationMillis = 200),
         label = "regionCardBorder",
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.onboarding_region_section).uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.onboarding_region_section).uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Surface(
+                shape = CircleShape,
+                color = if (regionSelected) Color(0xFF132D1F) else Color(0xFF2B2010),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (regionSelected) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = Color(0xFF4ADE80),
+                            modifier = Modifier.size(12.dp),
+                        )
+                    }
+                    Text(
+                        text =
+                            stringResource(
+                                if (regionSelected) {
+                                    R.string.onboarding_region_selected_badge
+                                } else {
+                                    R.string.onboarding_region_required_badge
+                                },
+                            ),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (regionSelected) Color(0xFF4ADE80) else Color(0xFFFFB74D),
+                    )
+                }
+            }
+        }
 
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = Color(0xFF151518),
-            border = BorderStroke(if (!regionSelected) 1.5.dp else 1.dp, borderColor),
+            shape = RoundedCornerShape(18.dp),
+            color = Color(0xFF141418),
+            border = BorderStroke(1.dp, borderColor),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(14.dp)) {
                 Row(
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .clickable(onClick = onOpenAllRegions)
-                            .padding(vertical = 2.dp),
+                            .padding(horizontal = 4.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Box(
                         modifier =
                             Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(accent.copy(alpha = 0.16f)),
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(Color(0xFF212127)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Public,
                             contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(22.dp),
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
 
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.settings_item_region),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White,
-                            )
-                            Surface(
-                                shape = CircleShape,
-                                color = if (regionSelected) Color(0xFF1E3A2A) else accent.copy(alpha = 0.18f),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                ) {
-                                    if (regionSelected) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Check,
-                                            contentDescription = null,
-                                            tint = Color(0xFF5CE08B),
-                                            modifier = Modifier.size(12.dp),
-                                        )
-                                    }
-                                    Text(
-                                        text =
-                                            stringResource(
-                                                if (regionSelected) {
-                                                    R.string.onboarding_region_selected_badge
-                                                } else {
-                                                    R.string.onboarding_region_required_badge
-                                                },
-                                            ),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (regionSelected) Color(0xFF5CE08B) else accent,
-                                    )
-                                }
-                            }
-                        }
-
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = stringResource(R.string.settings_item_region),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                         Text(
                             text =
                                 if (regionSelected) {
@@ -293,9 +295,9 @@ private fun RegionSelectionCard(
                                 } else {
                                     stringResource(R.string.onboarding_region_prompt)
                                 },
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = if (regionSelected) FontWeight.Medium else FontWeight.Normal,
-                            color = if (regionSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
                         )
                     }
 
@@ -306,32 +308,64 @@ private fun RegionSelectionCard(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    quickCodes.forEach { code ->
-                        val isPicked = regionSelected && trendingRegion == code
-                        QuickRegionPill(
-                            label = RegionCatalog.displayName(code),
-                            selected = isPicked,
-                            onClick = { onPickRegion(code) },
-                        )
+                // Balanced 2x2 quick-pick grid so country buttons align symmetrically
+                val rows = quickCodes.chunked(2)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rows.forEach { rowCodes ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            rowCodes.forEach { code ->
+                                val isPicked = regionSelected && trendingRegion == code
+                                QuickRegionTile(
+                                    code = code,
+                                    name = RegionCatalog.displayName(code),
+                                    selected = isPicked,
+                                    onClick = { onPickRegion(code) },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            if (rowCodes.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
-                    Surface(
-                        onClick = onOpenAllRegions,
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFF222227),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Surface(
+                    onClick = onOpenAllRegions,
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFF1D1D22),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
                         Text(
-                            text = stringResource(R.string.onboarding_region_more),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = accent,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            text = stringResource(R.string.onboarding_region_browse_all),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White.copy(alpha = 0.9f),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 }
@@ -341,37 +375,56 @@ private fun RegionSelectionCard(
 }
 
 @Composable
-private fun QuickRegionPill(
-    label: String,
+private fun QuickRegionTile(
+    code: String,
+    name: String,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val accent = MaterialTheme.colorScheme.primary
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color = if (selected) accent else Color(0xFF1F1F23),
-        border = BorderStroke(1.dp, if (selected) accent else Color.White.copy(alpha = 0.08f)),
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) Color.White else Color(0xFF1C1C21),
+        border = BorderStroke(1.dp, if (selected) Color.White else Color.White.copy(alpha = 0.08f)),
+        modifier = modifier,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            Box(
+                modifier =
+                    Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (selected) Color(0xFF0A0A0D).copy(alpha = 0.12f) else Color(0xFF282830))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = code,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (selected) Color(0xFF0A0A0D) else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = name,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) Color(0xFF0A0A0D) else Color.White.copy(alpha = 0.9f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
             if (selected) {
                 Icon(
                     imageVector = Icons.Rounded.Check,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(14.dp),
+                    tint = Color(0xFF0A0A0D),
+                    modifier = Modifier.size(15.dp),
                 )
             }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (selected) MaterialTheme.colorScheme.onPrimary else Color.White.copy(alpha = 0.9f),
-            )
         }
     }
 }
@@ -398,8 +451,8 @@ private fun NotificationsSettingsCard(
         )
 
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = Color(0xFF141416),
+            shape = RoundedCornerShape(18.dp),
+            color = Color(0xFF141418),
             border = BorderStroke(1.dp, CardBorderDefault),
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -425,16 +478,25 @@ private fun NotificationsSettingsCard(
                         Modifier
                             .fillMaxWidth()
                             .clickable { onNewVideoAlertsChange(!newVideoAlerts) }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                            .padding(horizontal = 14.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.NewReleases,
-                        contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.85f),
-                        modifier = Modifier.size(22.dp),
-                    )
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFF212127)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.NewReleases,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.88f),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = stringResource(R.string.onboarding_alerts_new_videos),
@@ -484,16 +546,25 @@ private fun AlertsActionRow(
             Modifier
                 .fillMaxWidth()
                 .clickable(enabled = !isAllowed, onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.85f),
-            modifier = Modifier.size(22.dp),
-        )
+        Box(
+            modifier =
+                Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF212127)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.88f),
+                modifier = Modifier.size(18.dp),
+            )
+        }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
@@ -510,7 +581,7 @@ private fun AlertsActionRow(
         if (isAllowed) {
             Surface(
                 shape = CircleShape,
-                color = Color(0xFF1E3A2A),
+                color = Color(0xFF132D1F),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
@@ -520,14 +591,14 @@ private fun AlertsActionRow(
                     Icon(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = null,
-                        tint = Color(0xFF5CE08B),
+                        tint = Color(0xFF4ADE80),
                         modifier = Modifier.size(13.dp),
                     )
                     Text(
                         text = stringResource(R.string.onboarding_alerts_allowed),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF5CE08B),
+                        color = Color(0xFF4ADE80),
                     )
                 }
             }

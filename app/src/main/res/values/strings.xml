@@ -4464,4 +4464,14 @@
     <string name="onboarding_ready_skipped">Skipped • Tap to pick</string>
     <string name="onboarding_ready_enabled">Enabled</string>
     <string name="onboarding_ready_disabled">Off</string>
+    <string name="onboarding_add_interest_title">Add your own interest</string>
+    <string name="onboarding_add_interest_subtitle">Type any topic you want in your feed</string>
+    <string name="onboarding_add_interest_dialog_title">Custom interest</string>
+    <string name="onboarding_add_interest_hint">e.g. Cricket, AI, Anime, Music</string>
+    <string name="onboarding_add_interest_btn">Add</string>
+    <string name="onboarding_custom_topics_section">Your Custom Topics</string>
+    <string name="onboarding_region_browse_all">Search all countries &amp; regions</string>
+    <string name="onboarding_setup_complete_badge">SETUP COMPLETE</string>
+    <string name="onboarding_ready_edit">Edit</string>
+    <string name="onboarding_ready_perks">Ad-free • Private offline videos • Tailored feed</string>
 </resources>

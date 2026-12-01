@@ -159,7 +159,9 @@ private fun StepBody(
         OnboardingStep.INTERESTS -> {
             InterestsStep(
                 selectedTopics = state.topics,
+                customTopics = state.customTopics,
                 onTopicToggle = actions.onTopicToggle,
+                onAddCustomTopic = viewModel::addCustomTopic,
                 header = header,
                 revealed = interestsRevealed,
                 onRevealed = actions.onInterestsRevealed,
