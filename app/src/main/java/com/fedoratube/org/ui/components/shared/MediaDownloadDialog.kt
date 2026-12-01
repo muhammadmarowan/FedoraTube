@@ -40,11 +40,6 @@ fun MediaDownloadDialog(
                 .PlayerPreferences(context)
         }
     val preferredLang by audioLangPref.preferredAudioLanguage.collectAsState(initial = "")
-    val lastSubtitleLanguage by audioLangPref.lastDownloadSubtitleLanguage.collectAsState(initial = null)
-    val subtitleOptions = remember(subtitles) { downloadableSubtitles(subtitles) }
-    var subtitleChoice by remember(subtitleOptions, lastSubtitleLanguage) {
-        mutableStateOf(defaultDownloadSubtitle(subtitleOptions, lastSubtitleLanguage))
-    }
 
     BasicAlertDialog(onDismissRequest = onDismiss) {
         Surface(
@@ -78,15 +73,6 @@ fun MediaDownloadDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-
-                if (subtitleOptions.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    DownloadSubtitleRow(
-                        options = subtitleOptions,
-                        selected = subtitleChoice,
-                        onSelect = { subtitleChoice = it },
-                    )
-                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -159,12 +145,7 @@ fun MediaDownloadDialog(
                                     video,
                                     format,
                                     compatibleAudio,
-                                    subtitle =
-                                        subtitleChoice?.toDownloadSubtitle() ?: DownloadSubtitle.OFF.takeIf {
-                                            subtitleOptions.isNotEmpty()
-                                        },
                                 )
-                                if (subtitleOptions.isNotEmpty()) rememberDownloadSubtitleChoice(audioLangPref, subtitleChoice)
                             },
                             shape = flowRowGroupShape(streamIndex, distinctFormats.size),
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,

@@ -91,11 +91,6 @@ fun MediaDownloadDialogCompact(
     val lastHeight by prefs.lastDownloadHeight.collectAsState(initial = null)
     val lastCodec by prefs.lastDownloadCodec.collectAsState(initial = null)
     val lastAudioLabel by prefs.lastDownloadAudioLabel.collectAsState(initial = null)
-    val lastSubtitleLanguage by prefs.lastDownloadSubtitleLanguage.collectAsState(initial = null)
-    val subtitleOptions = remember(subtitles) { downloadableSubtitles(subtitles) }
-    var subtitleChoice by remember(subtitleOptions, lastSubtitleLanguage) {
-        mutableStateOf(defaultDownloadSubtitle(subtitleOptions, lastSubtitleLanguage))
-    }
     val defaultDownloadCodec by prefs.defaultDownloadCodec.collectAsState(initial = VideoCodec.AUTO)
     val preferredDownloadCodecKey = defaultDownloadCodec.takeIf { it != VideoCodec.AUTO }?.codecKey
 
@@ -162,9 +157,7 @@ fun MediaDownloadDialogCompact(
             Toast.makeText(context, context.getString(R.string.download_no_compatible_audio), Toast.LENGTH_LONG).show()
             return
         }
-        val subtitle = subtitleChoice?.toDownloadSubtitle() ?: DownloadSubtitle.OFF.takeIf { subtitleOptions.isNotEmpty() }
-        DownloadLauncher.startVideoDownload(context, taggedVideo, stream, audio, threads, subtitle)
-        if (subtitleOptions.isNotEmpty()) rememberDownloadSubtitleChoice(prefs, subtitleChoice)
+        DownloadLauncher.startVideoDownload(context, taggedVideo, stream, audio, threads)
         downloadPrefsScope.launch {
             prefs.setLastDownloadVideoChoice(selectedHeight, selectedCodec)
             prefs.setDownloadThreads(threads)
@@ -231,14 +224,6 @@ fun MediaDownloadDialogCompact(
                                 codecOptionLabel(codec, separatorDot) to { selectedCodec = codec }
                             },
                     )
-                    if (subtitleOptions.isNotEmpty()) {
-                        Spacer(Modifier.height(10.dp))
-                        DownloadSubtitleRow(
-                            options = subtitleOptions,
-                            selected = subtitleChoice,
-                            onSelect = { subtitleChoice = it },
-                        )
-                    }
                 } else {
                     Text(
                         text = stringResource(R.string.no_download_streams),

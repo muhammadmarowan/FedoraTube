@@ -35,6 +35,7 @@ private const val KEY_SUB_NAMES = "subscribedNames"
 private const val KEY_SUB_THUMBS = "subscribedThumbs"
 private const val KEY_IMPORTED = "importedSources"
 private const val KEY_NOTIFYING = "notifying"
+private const val KEY_REGION_SELECTED = "regionSelected"
 
 /**
  * First-run setup. Everything a person picks is kept in [SavedStateHandle], so a recreated
@@ -66,6 +67,7 @@ class OnboardingViewModel
             preferences.trendingRegion.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "US")
 
         fun setTrendingRegion(region: String) {
+            edit { it.copy(regionSelected = true) }
             viewModelScope.launch { preferences.setTrendingRegion(region) }
         }
 
@@ -175,6 +177,7 @@ class OnboardingViewModel
             savedState[KEY_SUB_THUMBS] = ArrayList(state.subscribed.map { it.thumbnailUrl })
             savedState[KEY_IMPORTED] = ArrayList(state.importedSources)
             savedState[KEY_NOTIFYING] = ArrayList(state.notifying)
+            savedState[KEY_REGION_SELECTED] = state.regionSelected
         }
 
         private fun restore(): OnboardingUiState {
@@ -188,6 +191,7 @@ class OnboardingViewModel
                         ?.let { name -> OnboardingStep.entries.firstOrNull { it.name == name } }
                         ?: OnboardingStep.entries.first(),
                 topics = savedState.get<ArrayList<String>>(KEY_TOPICS).orEmpty().toSet(),
+                regionSelected = savedState.get<Boolean>(KEY_REGION_SELECTED) ?: false,
                 query = savedState.get<String>(KEY_QUERY).orEmpty(),
                 subscribed =
                     ids.mapIndexed { index, id ->

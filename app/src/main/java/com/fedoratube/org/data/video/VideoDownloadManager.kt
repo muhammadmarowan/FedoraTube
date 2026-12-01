@@ -180,6 +180,7 @@ class VideoDownloadManager
             mimeType: String = "video/mp4",
         ) {
             try {
+                if (isAppPrivatePath(filePath)) return
                 val file = File(filePath)
                 if (!file.exists()) {
                     Log.e(TAG, "scanFile: File does not exist: $filePath")
@@ -196,6 +197,13 @@ class VideoDownloadManager
             } catch (e: Exception) {
                 Log.e(TAG, "scanFile failed", e)
             }
+        }
+
+        private fun isAppPrivatePath(filePath: String): Boolean {
+            val internalRoot = context.filesDir.absolutePath
+            val externalPackageRoot = context.getExternalFilesDir(null)?.parentFile?.absolutePath
+            return filePath.startsWith(internalRoot) ||
+                (externalPackageRoot != null && filePath.startsWith(externalPackageRoot))
         }
 
         /** App-private working space for downloads in progress, never visible to other apps. */
@@ -229,8 +237,9 @@ class VideoDownloadManager
                     publicDirectory(Environment.DIRECTORY_DOWNLOADS, AUDIO_DIR)?.let(::add)
                     context.getExternalFilesDir(Environment.DIRECTORY_MUSIC)?.let { add(File(it, AUDIO_DIR)) }
                 } else {
-                    publicDirectory(Environment.DIRECTORY_DOWNLOADS, VIDEO_DIR)?.let(::add)
-                    if (hasAllFilesAccess()) publicDirectory(Environment.DIRECTORY_MOVIES, VIDEO_DIR)?.let(::add)
+                    // Store downloaded videos inside the app-private Android/data/<pkg>/files directory
+                    // so they stay playable in-app without appearing in the system Gallery.
+                    context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)?.let { add(File(it, VIDEO_DIR)) }
                     context.getExternalFilesDir(Environment.DIRECTORY_MOVIES)?.let { add(File(it, VIDEO_DIR)) }
                 }
                 add(File(context.filesDir, INTERNAL_DIR))
@@ -242,7 +251,14 @@ class VideoDownloadManager
         ): File? = runCatching { File(Environment.getExternalStoragePublicDirectory(type), folder) }.getOrNull()
 
         private fun isUsableDirectory(directory: File): Boolean =
-            runCatching { (directory.mkdirs() || directory.isDirectory) && directory.canWrite() }.getOrDefault(false)
+            runCatching {
+                val writable = (directory.mkdirs() || directory.isDirectory) && directory.canWrite()
+                if (writable && isAppPrivatePath(directory.absolutePath)) {
+                    val nomedia = File(directory, ".nomedia")
+                    if (!nomedia.exists()) nomedia.createNewFile()
+                }
+                writable
+            }.getOrDefault(false)
 
         // ===== Database Operations =====
 

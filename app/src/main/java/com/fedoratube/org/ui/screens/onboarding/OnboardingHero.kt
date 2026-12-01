@@ -1,73 +1,42 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.fedoratube.org.ui.screens.onboarding
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Interests
-import androidx.compose.material.icons.outlined.LibraryMusic
-import androidx.compose.material.icons.outlined.MoveToInbox
 import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.graphics.shapes.Morph
-import androidx.graphics.shapes.RoundedPolygon
 import com.fedoratube.org.ui.components.shared.FlowLogo
-import com.fedoratube.org.ui.components.shared.drawMorph
-import kotlinx.coroutines.flow.first
 
-private const val HERO_TURN = -45f
-private const val HERO_ICON_SHARE = 0.44f
-private const val LOGO_SHARE = 0.46f
-private const val ENTRY_SCALE_FROM = 0.86f
-private const val BACKDROP_NEAR = 0.95f
-private const val BACKDROP_FAR = 0.7f
-private const val BACKDROP_TURN_NEAR = 40f
-private const val BACKDROP_TURN_FAR = -30f
-
-private fun heroShape(step: OnboardingStep): RoundedPolygon =
-    when (step) {
-        OnboardingStep.WELCOME -> MaterialShapes.SoftBurst
-        OnboardingStep.INTERESTS -> MaterialShapes.Clover4Leaf
-        OnboardingStep.ALERTS -> MaterialShapes.Sunny
-        OnboardingStep.READY -> MaterialShapes.Cookie12Sided
-    }.normalized()
-
-private fun backdropShapes(step: OnboardingStep): Pair<RoundedPolygon, RoundedPolygon> =
-    when (step) {
-        OnboardingStep.WELCOME -> MaterialShapes.Flower to MaterialShapes.Cookie6Sided
-        OnboardingStep.INTERESTS -> MaterialShapes.Clover8Leaf to MaterialShapes.Cookie4Sided
-        OnboardingStep.ALERTS -> MaterialShapes.Burst to MaterialShapes.Cookie12Sided
-        OnboardingStep.READY -> MaterialShapes.SoftBurst to MaterialShapes.Flower
-    }.let { (near, far) -> near.normalized() to far.normalized() }
-
-private val PetalMorph: Morph by lazy { Morph(MaterialShapes.Clover4Leaf.normalized(), MaterialShapes.Clover8Leaf.normalized()) }
+private const val HERO_ICON_SHARE = 0.48f
+private const val LOGO_SHARE = 0.52f
+private const val ENTRY_SCALE_FROM = 0.85f
 
 /**
- * The step's shape with its icon inside. It morphs from [fromStep]'s shape when the step appears,
- * and on Interests grows from four leaves to eight as [petals] goes from 0 to 1. Every value is
- * read while drawing, and nothing runs once the shape has settled.
+ * Modern squircle badge representing the current setup step with subtle glass border and accent glow.
  */
 @Composable
 internal fun OnboardingHero(
@@ -77,18 +46,15 @@ internal fun OnboardingHero(
     modifier: Modifier = Modifier,
     petals: Float = 0f,
 ) {
-    val entry = remember { Animatable(if (step == fromStep) 1f else 0f) }
-    val petal = remember { Animatable(0f) }
-    val entrySpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
-    val petalSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
-    val shapes = remember { Morph(heroShape(fromStep), heroShape(step)) }
-    val container = MaterialTheme.colorScheme.primaryContainer
-
-    LaunchedEffect(Unit) { entry.animateTo(1f, entrySpec) }
-    LaunchedEffect(petals) {
-        snapshotFlow { entry.value >= 1f }.first { it }
-        petal.animateTo(petals, petalSpec)
+    val entry = remember(step) { Animatable(if (step == fromStep) 1f else 0f) }
+    LaunchedEffect(step) {
+        if (step != fromStep) {
+            entry.animateTo(1f, animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing))
+        }
     }
+
+    val primary = MaterialTheme.colorScheme.primary
+    val cornerRadius = (size * 0.28f)
 
     Box(
         modifier =
@@ -98,32 +64,41 @@ internal fun OnboardingHero(
                     val scale = ENTRY_SCALE_FROM + (1f - ENTRY_SCALE_FROM) * entry.value
                     scaleX = scale
                     scaleY = scale
-                }.drawWithCache {
-                    val path = Path()
-                    onDrawBehind {
-                        val settled = entry.value >= 1f
-                        val morph = if (step == OnboardingStep.INTERESTS && settled) PetalMorph else shapes
-                        val progress = if (morph === PetalMorph) petal.value else entry.value
-                        drawMorph(
-                            morph = morph,
-                            progress = progress.coerceIn(0f, 1f),
-                            path = path,
-                            center = center,
-                            extent = this.size.minDimension,
-                            degrees = HERO_TURN * (1f - entry.value),
-                            color = container,
-                        )
-                    }
+                    alpha = 0.5f + 0.5f * entry.value
                 },
         contentAlignment = Alignment.Center,
     ) {
-        HeroMark(step)
+        Surface(
+            modifier = Modifier.size(size),
+            shape = RoundedCornerShape(cornerRadius),
+            color = Color.Transparent,
+            border = BorderStroke(1.dp, primary.copy(alpha = 0.35f)),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .background(
+                            Brush.linearGradient(
+                                colors =
+                                    listOf(
+                                        primary.copy(alpha = 0.22f),
+                                        primary.copy(alpha = 0.08f),
+                                    ),
+                            ),
+                        ),
+                contentAlignment = Alignment.Center,
+            ) {
+                HeroMark(step = step, tint = primary)
+            }
+        }
     }
 }
 
 @Composable
-private fun HeroMark(step: OnboardingStep) {
-    val tint = MaterialTheme.colorScheme.onPrimaryContainer
+private fun HeroMark(
+    step: OnboardingStep,
+    tint: Color,
+) {
     val icon =
         when (step) {
             OnboardingStep.WELCOME -> null
@@ -132,15 +107,19 @@ private fun HeroMark(step: OnboardingStep) {
             OnboardingStep.READY -> Icons.Rounded.Check
         }
     if (icon != null) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.fillMaxWidth(HERO_ICON_SHARE).aspectRatio(1f))
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.fillMaxWidth(HERO_ICON_SHARE).aspectRatio(1f),
+        )
     } else {
         FlowLogo(Modifier.fillMaxWidth(LOGO_SHARE))
     }
 }
 
 /**
- * Two large shapes behind the whole setup that morph from [fromStep]'s pair into [step]'s as
- * [progress] runs, drawn in a solid container colour.
+ * Clean ambient radial glow backdrop for onboarding screens, replacing legacy polygon shapes.
  */
 internal fun Modifier.onboardingBackdrop(
     fromStep: OnboardingStep,
@@ -149,22 +128,34 @@ internal fun Modifier.onboardingBackdrop(
     progress: () -> Float,
 ): Modifier =
     drawWithCache {
-        val (nearFrom, farFrom) = backdropShapes(fromStep)
-        val (nearTo, farTo) = backdropShapes(step)
-        val near = Morph(nearFrom, nearTo)
-        val far = Morph(farFrom, farTo)
-        val path = Path()
-        val nearSize = size.minDimension * BACKDROP_NEAR
-        val farSize = size.minDimension * BACKDROP_FAR
+        val topGlow =
+            Brush.radialGradient(
+                colors =
+                    listOf(
+                        color.copy(alpha = 0.14f),
+                        color.copy(alpha = 0.04f),
+                        Color.Transparent,
+                    ),
+                center = Offset(size.width * 0.85f, size.height * 0.08f),
+                radius = size.maxDimension * 0.72f,
+            )
+        val bottomGlow =
+            Brush.radialGradient(
+                colors =
+                    listOf(
+                        color.copy(alpha = 0.08f),
+                        Color.Transparent,
+                    ),
+                center = Offset(size.width * 0.15f, size.height * 0.92f),
+                radius = size.maxDimension * 0.55f,
+            )
         onDrawBehind {
-            val t = progress().coerceIn(0f, 1f)
-            val turn = fromStep.index + (step.index - fromStep.index) * t
-            drawMorph(near, t, path, Offset(size.width, 0f), nearSize, BACKDROP_TURN_NEAR * turn, color)
-            drawMorph(far, t, path, Offset(0f, size.height), farSize, BACKDROP_TURN_FAR * turn, color)
+            drawRect(brush = topGlow)
+            drawRect(brush = bottomGlow)
         }
     }
 
-internal val HeroSmall: Dp = 72.dp
-internal val HeroLarge: Dp = 220.dp
-internal val HeroReady: Dp = 180.dp
-internal val HeroSide: Dp = 132.dp
+internal val HeroSmall: Dp = 52.dp
+internal val HeroLarge: Dp = 180.dp
+internal val HeroReady: Dp = 84.dp
+internal val HeroSide: Dp = 96.dp

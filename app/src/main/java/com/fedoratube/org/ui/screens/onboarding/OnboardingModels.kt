@@ -31,6 +31,7 @@ enum class OnboardingStep(
 data class OnboardingUiState(
     val step: OnboardingStep = OnboardingStep.entries.first(),
     val topics: Set<String> = emptySet(),
+    val regionSelected: Boolean = false,
     val query: String = "",
     val results: List<Channel> = emptyList(),
     val searching: Boolean = false,
@@ -41,7 +42,13 @@ data class OnboardingUiState(
 ) {
     val topicsLeft: Int get() = (MIN_TOPICS - topics.size).coerceAtLeast(0)
 
-    val canAdvance: Boolean get() = step != OnboardingStep.INTERESTS || topicsLeft == 0
+    val canAdvance: Boolean
+        get() =
+            when (step) {
+                OnboardingStep.INTERESTS -> topicsLeft == 0
+                OnboardingStep.ALERTS -> regionSelected
+                else -> true
+            }
 
     fun isSubscribed(channelId: String): Boolean = subscribed.any { it.id == channelId }
 }

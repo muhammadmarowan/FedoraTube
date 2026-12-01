@@ -2,39 +2,54 @@
 
 package com.fedoratube.org.ui.screens.onboarding
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.fedoratube.org.R
@@ -45,15 +60,13 @@ import com.fedoratube.org.ui.components.shared.drawSegmentedProgress
 /** Draws the current step's hero at the given size; the screen builds it so it can be shared between steps. */
 internal typealias HeroSlot = @Composable (size: Dp) -> Unit
 
-/** Height of every step's top bar; the welcome wallpaper continues its grid through this band. */
-internal val TopBarHeight = 64.dp
-private val TopBarStartPadding = 24.dp
-private val TopBarEndPadding = 8.dp
-private val ProgressHeight = 6.dp
+internal val TopBarHeight = 60.dp
+private val TopBarStartPadding = 20.dp
+private val TopBarEndPadding = 12.dp
+private val ProgressHeight = 5.dp
 private val BarSpacing = 12.dp
-private val BottomBarPadding = 20.dp
-private val HeaderSpacing = 12.dp
-private val HeaderBottomPadding = 20.dp
+private val BottomBarPadding = 16.dp
+private val HeaderBottomPadding = 16.dp
 private val SidePanePadding = 40.dp
 private val SidePaneSpacing = 18.dp
 private const val CURRENT_SEGMENT_WEIGHT = 2.4f
@@ -61,6 +74,7 @@ private const val CURRENT_SEGMENT_WEIGHT = 2.4f
 @Composable
 internal fun OnboardingTopBar(
     step: OnboardingStep,
+    showSkip: Boolean,
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -76,7 +90,15 @@ internal fun OnboardingTopBar(
     ) {
         if (!step.showsProgress) return@Row
         StepProgress(step, Modifier.weight(1f))
-        TextButton(onClick = onSkip) { Text(stringResource(R.string.onboarding_btn_skip)) }
+        if (showSkip) {
+            TextButton(onClick = onSkip) {
+                Text(
+                    text = stringResource(R.string.onboarding_btn_skip),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 
@@ -91,29 +113,36 @@ private fun StepProgress(
     val weights =
         steps.indices.map { index ->
             animateFloatAsState(
-                if (index ==
-                    current
-                ) {
-                    CURRENT_SEGMENT_WEIGHT
-                } else {
-                    1f
-                },
+                if (index == current) CURRENT_SEGMENT_WEIGHT else 1f,
                 spec,
                 label = "segment",
             )
         }
     val label = stringResource(R.string.onboarding_progress, current + 1, steps.size)
-    Box(
-        modifier
-            .height(ProgressHeight)
-            .semantics { contentDescription = label }
-            .drawSegmentedProgress(
-                count = steps.size,
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                weight = { weights[it].value },
-            ) { index -> if (index <= current) 1f else 0f },
-    )
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            Modifier
+                .weight(1f)
+                .height(ProgressHeight)
+                .semantics { contentDescription = label }
+                .drawSegmentedProgress(
+                    count = steps.size,
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = Color.White.copy(alpha = 0.12f),
+                    weight = { weights[it].value },
+                ) { index -> if (index <= current) 1f else 0f },
+        )
+        Text(
+            text = "${current + 1} / ${steps.size}",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
@@ -124,83 +153,203 @@ internal fun OnboardingBottomBar(
     onRestore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    Column(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(bottom = LocalFlowBottomInsets.current.contentBottom)
-                .padding(BottomBarPadding),
-        horizontalArrangement = Arrangement.spacedBy(BarSpacing),
-        verticalAlignment = Alignment.CenterVertically,
+                .background(
+                    if (state.step == OnboardingStep.WELCOME) {
+                        Color.Transparent
+                    } else {
+                        MaterialTheme.colorScheme.background.copy(alpha = 0.94f)
+                    },
+                ),
     ) {
-        if (state.step == OnboardingStep.WELCOME) {
-            FlowActionButton(
-                stringResource(R.string.onboarding_get_started),
-                onNext,
-                Modifier.fillMaxWidth(),
-                trailing = Icons.AutoMirrored.Outlined.ArrowForward,
-            )
-            return@Row
+        if (state.step != OnboardingStep.WELCOME) {
+            HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
         }
-        FilledTonalIconButton(
-            onClick = onBack,
-            shapes = IconButtonDefaults.shapes(),
-            modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = LocalFlowBottomInsets.current.contentBottom)
+                    .padding(horizontal = BottomBarPadding, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(BarSpacing),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.onboarding_btn_back))
-        }
-        when {
-            state.step == OnboardingStep.READY -> {
+            if (state.step == OnboardingStep.WELCOME) {
                 FlowActionButton(
-                    stringResource(R.string.onboarding_start_watching),
+                    stringResource(R.string.onboarding_get_started),
                     onNext,
-                    Modifier.weight(1f),
-                    leading = Icons.Rounded.PlayArrow,
-                )
-            }
-
-            !state.canAdvance -> {
-                FlowActionButton(
-                    text = pluralStringResource(R.plurals.onboarding_pick_more, state.topicsLeft, state.topicsLeft),
-                    onClick = onNext,
-                    modifier = Modifier.weight(1f),
-                    enabled = false,
-                )
-            }
-
-            else -> {
-                FlowActionButton(
-                    stringResource(R.string.onboarding_btn_continue),
-                    onNext,
-                    Modifier.weight(1f),
+                    Modifier.fillMaxWidth(),
                     trailing = Icons.AutoMirrored.Outlined.ArrowForward,
                 )
+                return@Row
+            }
+            FilledTonalIconButton(
+                onClick = onBack,
+                shapes = IconButtonDefaults.shapes(),
+                colors =
+                    IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = Color(0xFF1D1D20),
+                        contentColor = Color.White,
+                    ),
+                modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.ArrowBack,
+                    contentDescription = stringResource(R.string.onboarding_btn_back),
+                )
+            }
+            when {
+                state.step == OnboardingStep.READY -> {
+                    FlowActionButton(
+                        stringResource(R.string.onboarding_start_watching),
+                        onNext,
+                        Modifier.weight(1f),
+                        leading = Icons.Rounded.PlayArrow,
+                    )
+                }
+
+                state.step == OnboardingStep.INTERESTS && !state.canAdvance -> {
+                    FlowActionButton(
+                        text = pluralStringResource(R.plurals.onboarding_pick_more, state.topicsLeft, state.topicsLeft),
+                        onClick = onNext,
+                        modifier = Modifier.weight(1f),
+                        enabled = false,
+                    )
+                }
+
+                state.step == OnboardingStep.ALERTS && !state.canAdvance -> {
+                    FlowActionButton(
+                        text = stringResource(R.string.onboarding_select_region_continue),
+                        onClick = onNext,
+                        modifier = Modifier.weight(1f),
+                        enabled = false,
+                    )
+                }
+
+                else -> {
+                    FlowActionButton(
+                        stringResource(R.string.onboarding_btn_continue),
+                        onNext,
+                        Modifier.weight(1f),
+                        trailing = Icons.AutoMirrored.Outlined.ArrowForward,
+                    )
+                }
             }
         }
     }
 }
 
-/** The hero, title and subtitle at the top of a step's list. */
+/** Sleek header block for each setup step. */
 internal fun LazyListScope.stepHeader(
     hero: HeroSlot,
     title: String,
     subtitle: String,
+    topicsCount: Int? = null,
 ) {
     item(key = "header") {
         Column(
             modifier = Modifier.fillMaxWidth().padding(bottom = HeaderBottomPadding),
-            verticalArrangement = Arrangement.spacedBy(HeaderSpacing),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            hero(HeroSmall)
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMediumEmphasized,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                hero(HeroSmall)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (topicsCount != null) {
+                TopicsProgressBar(count = topicsCount)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopicsProgressBar(count: Int) {
+    val isReady = count >= MIN_TOPICS
+    val progress by animateFloatAsState(
+        targetValue = (count.toFloat() / MIN_TOPICS).coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 240),
+        label = "topicsProgress",
+    )
+    val accent = MaterialTheme.colorScheme.primary
+    val borderColor by animateColorAsState(
+        targetValue = if (isReady) accent.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.08f),
+        animationSpec = tween(durationMillis = 200),
+        label = "topicsBorder",
+    )
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = Color(0xFF151518),
+        border = BorderStroke(1.dp, borderColor),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.onboarding_topics_progress_template, count, MIN_TOPICS),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isReady) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (isReady) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier =
+                            Modifier
+                                .clip(CircleShape)
+                                .background(accent.copy(alpha = 0.16f))
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.onboarding_topics_ready_badge),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = accent,
+                        )
+                    }
+                }
+            }
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
+                color = accent,
+                trackColor = Color.White.copy(alpha = 0.10f),
+                strokeCap = StrokeCap.Round,
+                drawStopIndicator = {},
             )
         }
     }
@@ -211,7 +360,6 @@ internal data class StepCopy(
     val subtitle: String,
 )
 
-/** The title and subtitle a step shows, in its list header or beside it in the start pane. */
 @Composable
 internal fun stepCopy(
     state: OnboardingUiState,
@@ -252,7 +400,8 @@ internal fun StepSidePane(
         hero(HeroSide)
         Text(
             text = copy.title,
-            style = MaterialTheme.typography.displaySmallEmphasized,
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Text(

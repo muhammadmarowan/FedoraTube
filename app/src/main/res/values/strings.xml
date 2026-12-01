@@ -4449,4 +4449,19 @@
     <string name="addons_error_fetch_failed">Failed to fetch addon manifest</string>
     <string name="channel_sort_open">Sort channel videos</string>
     <string name="visit_channel">Visit channel</string>
+    <string name="onboarding_region_section">Content Region</string>
+    <string name="onboarding_notifications_section">Notifications &amp; Sync</string>
+    <string name="onboarding_region_required_badge">Required</string>
+    <string name="onboarding_region_selected_badge">Selected</string>
+    <string name="onboarding_region_prompt">Tap to choose your country or region</string>
+    <string name="onboarding_region_more">All regions</string>
+    <string name="onboarding_select_region_continue">Select a region to continue</string>
+    <string name="onboarding_topics_progress_template">%1$d / %2$d selected</string>
+    <string name="onboarding_topics_ready_badge">Ready</string>
+    <string name="onboarding_ready_summary_topics">Interests</string>
+    <string name="onboarding_ready_summary_region">Content region</string>
+    <string name="onboarding_ready_summary_alerts">New video alerts</string>
+    <string name="onboarding_ready_skipped">Skipped • Tap to pick</string>
+    <string name="onboarding_ready_enabled">Enabled</string>
+    <string name="onboarding_ready_disabled">Off</string>
 </resources>

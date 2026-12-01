@@ -132,7 +132,6 @@ internal object DownloadsIndex {
             autoDownloadLikes,
             autoDownloadOpened,
             wifiOnly,
-            subtitleFile,
             retag,
             findEarlier,
             concurrentDownloads,

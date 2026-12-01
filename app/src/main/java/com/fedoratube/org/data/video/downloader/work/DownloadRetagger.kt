@@ -117,7 +117,12 @@ class DownloadRetagger
                         return@withContext false
                     }
                     if (!copy.renameTo(file)) return@withContext false
-                    MediaScannerConnection.scanFile(context, arrayOf(file.absolutePath), null, null)
+                    val isPrivate =
+                        file.absolutePath.startsWith(context.filesDir.absolutePath) ||
+                            context.getExternalFilesDir(null)?.parentFile?.absolutePath?.let { file.absolutePath.startsWith(it) } == true
+                    if (!isPrivate) {
+                        MediaScannerConnection.scanFile(context, arrayOf(file.absolutePath), null, null)
+                    }
                     true
                 } catch (e: IOException) {
                     Log.w(TAG, "${row.download.videoId}: not tagged", e)

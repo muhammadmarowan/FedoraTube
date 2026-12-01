@@ -77,7 +77,7 @@ fun OnboardingScreen(
             Spacer(
                 Modifier
                     .fillMaxSize()
-                    .onboardingBackdrop(backdropFrom, shownStep, MaterialTheme.colorScheme.surfaceContainer) { backdrop.value },
+                    .onboardingBackdrop(backdropFrom, shownStep, MaterialTheme.colorScheme.primary) { backdrop.value },
             )
         }
         Scaffold(
@@ -86,7 +86,11 @@ fun OnboardingScreen(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 if (state.step.showsProgress) {
-                    OnboardingTopBar(step = state.step, onSkip = viewModel::next)
+                    OnboardingTopBar(
+                        step = state.step,
+                        showSkip = state.step == OnboardingStep.INTERESTS,
+                        onSkip = viewModel::next,
+                    )
                 }
             },
             bottomBar = {

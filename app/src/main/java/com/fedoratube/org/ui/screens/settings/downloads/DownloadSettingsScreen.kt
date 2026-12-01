@@ -189,7 +189,6 @@ internal fun DownloadSettingsScreen(
                 stringResource(autoDownloadLabel(autoDownloadOpened))
             }
             switch(DownloadsIndex.wifiOnly, viewModel.wifiOnly, viewModel::setWifiOnly)
-            switch(DownloadsIndex.subtitleFile, viewModel.subtitleFile, viewModel::setSubtitleFile)
         }
         group(key = "downloads.library", header = R.string.local_section_library) {
             info(DownloadsIndex.retag, value = retagValue)

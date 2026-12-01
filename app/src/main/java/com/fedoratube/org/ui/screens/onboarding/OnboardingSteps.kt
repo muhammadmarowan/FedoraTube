@@ -31,8 +31,8 @@ import com.fedoratube.org.ui.utils.isExpandedWidth
 
 private const val HERO_KEY = "onboarding-hero"
 private const val SIDE_PANE_WEIGHT = 0.4f
-private val StepPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp)
-private val PanePadding = PaddingValues(horizontal = 40.dp, vertical = 8.dp)
+private val StepPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+private val PanePadding = PaddingValues(horizontal = 40.dp, vertical = 12.dp)
 
 /** What a step needs from the screen besides its state. */
 internal class StepActions(
@@ -42,7 +42,7 @@ internal class StepActions(
 )
 
 /**
- * The step on screen, sliding between steps while the hero flies from one to the next. From 840 dp
+ * The step on screen, sliding between steps while the hero transitions cleanly. From 840 dp
  * the middle steps put their hero, title and subtitle in a start pane beside the list.
  */
 @Composable
@@ -57,6 +57,8 @@ internal fun SharedTransitionScope.OnboardingSteps(
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val bounds = MaterialTheme.motionScheme.slowSpatialSpec<Rect>()
     val twoPane = LocalWindowSizeClass.current.isExpandedWidth
+    val trendingRegion by actions.viewModel.trendingRegion.collectAsStateWithLifecycle()
+
     AnimatedContent(
         targetState = state.step,
         transitionSpec = {
@@ -82,12 +84,13 @@ internal fun SharedTransitionScope.OnboardingSteps(
             }
 
             step == OnboardingStep.READY -> {
-                val artists by actions.viewModel.artists.state
-                    .collectAsStateWithLifecycle()
+                val artists by actions.viewModel.artists.state.collectAsStateWithLifecycle()
                 Readable {
                     ReadyStep(
                         state = state,
                         artistCount = artists.picked.size,
+                        trendingRegion = trendingRegion,
+                        newVideoAlerts = newVideoAlerts,
                         hero = hero,
                         onEdit = actions.viewModel::goTo,
                         contentPadding = StepPadding,
@@ -100,7 +103,18 @@ internal fun SharedTransitionScope.OnboardingSteps(
                 Row(Modifier.fillMaxSize()) {
                     StepSidePane(hero, copy, Modifier.weight(SIDE_PANE_WEIGHT).fillMaxHeight())
                     Box(Modifier.weight(1f - SIDE_PANE_WEIGHT).fillMaxHeight()) {
-                        Readable { StepBody(step, state, newVideoAlerts, interestsRevealed, actions, {}, PanePadding) }
+                        Readable {
+                            StepBody(
+                                step = step,
+                                state = state,
+                                newVideoAlerts = newVideoAlerts,
+                                trendingRegion = trendingRegion,
+                                interestsRevealed = interestsRevealed,
+                                actions = actions,
+                                header = {},
+                                contentPadding = PanePadding,
+                            )
+                        }
                     }
                 }
             }
@@ -108,13 +122,21 @@ internal fun SharedTransitionScope.OnboardingSteps(
             else -> {
                 val copy = stepCopy(state, step)
                 StepBody(
-                    step,
-                    state,
-                    newVideoAlerts,
-                    interestsRevealed,
-                    actions,
-                    { stepHeader(hero, copy.title, copy.subtitle) },
-                    StepPadding,
+                    step = step,
+                    state = state,
+                    newVideoAlerts = newVideoAlerts,
+                    trendingRegion = trendingRegion,
+                    interestsRevealed = interestsRevealed,
+                    actions = actions,
+                    header = {
+                        stepHeader(
+                            hero = hero,
+                            title = copy.title,
+                            subtitle = copy.subtitle,
+                            topicsCount = state.topics.size.takeIf { step == OnboardingStep.INTERESTS },
+                        )
+                    },
+                    contentPadding = StepPadding,
                 )
             }
         }
@@ -126,6 +148,7 @@ private fun StepBody(
     step: OnboardingStep,
     state: OnboardingUiState,
     newVideoAlerts: Boolean,
+    trendingRegion: String,
     interestsRevealed: Boolean,
     actions: StepActions,
     header: LazyListScope.() -> Unit,
@@ -145,7 +168,6 @@ private fun StepBody(
         }
 
         OnboardingStep.ALERTS -> {
-            val trendingRegion by viewModel.trendingRegion.collectAsStateWithLifecycle()
             AlertsStep(
                 header = header,
                 newVideoAlerts = newVideoAlerts,
@@ -154,6 +176,7 @@ private fun StepBody(
                 promptBackgroundOnEntry = !viewModel.backgroundPromptShown,
                 onBackgroundPromptShown = { viewModel.backgroundPromptShown = true },
                 trendingRegion = trendingRegion,
+                regionSelected = state.regionSelected,
                 onTrendingRegionChange = viewModel::setTrendingRegion,
             )
         }
