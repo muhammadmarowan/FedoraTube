@@ -46,9 +46,9 @@ fun SearchTopBar(
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (onBack != null) {
             IconButton(
@@ -66,38 +66,20 @@ fun SearchTopBar(
         FlowSearchField(
             state = textFieldState,
             placeholder = placeholder,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).height(42.dp),
             onSearch = onSearch,
-            onClear = { textFieldState.clearText() },
-            showClearButton = false,
-            focusRequester = focusRequester,
-            onFieldFocused = onFieldFocused,
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Rounded.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.size(20.dp),
-                )
-            },
-        )
-
-        IconButton(
-            onClick = {
+            onClear = {
                 if (onClear != null) {
                     onClear()
                 } else {
                     textFieldState.clearText()
                 }
             },
-            modifier = Modifier.size(40.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Close,
-                contentDescription = stringResource(R.string.clear),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
+            showClearButton = true,
+            focusRequester = focusRequester,
+            onFieldFocused = onFieldFocused,
+            leadingIcon = null,
+        )
 
         actions?.invoke()
     }

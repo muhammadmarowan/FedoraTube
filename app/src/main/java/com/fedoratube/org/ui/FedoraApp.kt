@@ -3,6 +3,7 @@ package com.fedoratube.org.ui
 import android.app.Activity
 import androidx.compose.animation.*
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
@@ -535,6 +536,17 @@ fun FedoraApp(
                                     }
                                 }
                             }
+                        }
+
+                        if (!isInPipMode && !isPlayerCoveringContent) {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .windowInsetsTopHeight(WindowInsets.statusBars)
+                                        .align(Alignment.TopCenter)
+                                        .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.50f)),
+                            )
                         }
                     }
                 }
