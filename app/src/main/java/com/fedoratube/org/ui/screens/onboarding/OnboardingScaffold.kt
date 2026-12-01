@@ -3,11 +3,8 @@
 package com.fedoratube.org.ui.screens.onboarding
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -26,18 +23,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
@@ -66,19 +58,17 @@ import com.fedoratube.org.ui.components.layout.LocalFlowBottomInsets
 import com.fedoratube.org.ui.components.shared.FlowActionButton
 import com.fedoratube.org.ui.components.shared.drawSegmentedProgress
 
-/** Draws the current step's hero at the given size; the screen builds it so it can be shared between steps. */
 internal typealias HeroSlot = @Composable (size: Dp) -> Unit
 
-internal val TopBarHeight = 56.dp
+internal val TopBarHeight = 52.dp
 private val TopBarStartPadding = 20.dp
-private val TopBarEndPadding = 12.dp
-private val ProgressHeight = 4.dp
+private val TopBarEndPadding = 10.dp
+private val ProgressHeight = 3.dp
 private val BarSpacing = 12.dp
 private val BottomBarHorizontalPadding = 20.dp
-private val HeaderBottomPadding = 8.dp
 private val SidePanePadding = 40.dp
 private val SidePaneSpacing = 18.dp
-private const val CURRENT_SEGMENT_WEIGHT = 2.4f
+private const val CURRENT_SEGMENT_WEIGHT = 2.0f
 
 @Composable
 internal fun OnboardingTopBar(
@@ -104,7 +94,7 @@ internal fun OnboardingTopBar(
                 Text(
                     text = stringResource(R.string.onboarding_btn_skip),
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = Color(0xFFAAAAAA),
                 )
             }
         }
@@ -128,30 +118,17 @@ private fun StepProgress(
             )
         }
     val label = stringResource(R.string.onboarding_progress, current + 1, steps.size)
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            Modifier
-                .weight(1f)
-                .height(ProgressHeight)
-                .semantics { contentDescription = label }
-                .drawSegmentedProgress(
-                    count = steps.size,
-                    color = Color.White,
-                    trackColor = Color.White.copy(alpha = 0.14f),
-                    weight = { weights[it].value },
-                ) { index -> if (index <= current) 1f else 0f },
-        )
-        Text(
-            text = "${current + 1} / ${steps.size}",
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    Box(
+        modifier
+            .height(ProgressHeight)
+            .semantics { contentDescription = label }
+            .drawSegmentedProgress(
+                count = steps.size,
+                color = Color.White,
+                trackColor = Color(0xFF272727),
+                weight = { weights[it].value },
+            ) { index -> if (index <= current) 1f else 0f },
+    )
 }
 
 @Composable
@@ -180,137 +157,115 @@ internal fun OnboardingBottomBar(
         return
     }
 
-    Column(
+    Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .background(Color(0xFF0A0A0D)),
+                .background(MaterialTheme.colorScheme.background)
+                .padding(bottom = LocalFlowBottomInsets.current.contentBottom)
+                .padding(horizontal = BottomBarHorizontalPadding, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        HorizontalDivider(thickness = 0.5.dp, color = Color.White.copy(alpha = 0.08f))
-        Row(
+        val backInteraction = remember { MutableInteractionSource() }
+        val backPressed by backInteraction.collectIsPressedAsState()
+        val backScale by animateFloatAsState(
+            targetValue = if (backPressed) 0.92f else 1f,
+            animationSpec = tween(durationMillis = 120),
+            label = "backBtnScale",
+        )
+
+        Box(
             modifier =
                 Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = LocalFlowBottomInsets.current.contentBottom)
-                    .padding(horizontal = BottomBarHorizontalPadding, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                    .size(48.dp)
+                    .graphicsLayer {
+                        scaleX = backScale
+                        scaleY = backScale
+                    }
+                    .clip(CircleShape)
+                    .background(Color(0xFF212121))
+                    .clickable(
+                        interactionSource = backInteraction,
+                        indication = ripple(bounded = true, color = Color.White),
+                        onClick = onBack,
+                    ),
+            contentAlignment = Alignment.Center,
         ) {
-            val backInteraction = remember { MutableInteractionSource() }
-            val backPressed by backInteraction.collectIsPressedAsState()
-            val backScale by animateFloatAsState(
-                targetValue = if (backPressed) 0.93f else 1f,
-                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-                label = "backBtnScale",
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = stringResource(R.string.onboarding_btn_back),
+                tint = Color.White,
+                modifier = Modifier.size(20.dp),
             )
+        }
 
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = Color(0xFF17171B),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
-                modifier =
-                    Modifier
-                        .size(width = 52.dp, height = 48.dp)
-                        .graphicsLayer {
-                            scaleX = backScale
-                            scaleY = backScale
-                        }
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable(
-                            interactionSource = backInteraction,
-                            indication = ripple(bounded = true, color = Color.White),
-                            onClick = onBack,
-                        ),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.onboarding_btn_back),
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+        when {
+            state.step == OnboardingStep.READY -> {
+                NativePillActionButton(
+                    text = stringResource(R.string.onboarding_start_watching),
+                    enabled = true,
+                    onClick = onNext,
+                    modifier = Modifier.weight(1f),
+                )
             }
 
-            when {
-                state.step == OnboardingStep.READY -> {
-                    ModernCtaPillButton(
-                        text = stringResource(R.string.onboarding_start_watching),
-                        enabled = true,
-                        leadingIcon = Icons.Rounded.PlayArrow,
-                        onClick = onNext,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+            state.step == OnboardingStep.INTERESTS && !state.canAdvance -> {
+                NativePillActionButton(
+                    text = pluralStringResource(R.plurals.onboarding_pick_more, state.topicsLeft, state.topicsLeft),
+                    enabled = false,
+                    onClick = onNext,
+                    modifier = Modifier.weight(1f),
+                )
+            }
 
-                state.step == OnboardingStep.INTERESTS && !state.canAdvance -> {
-                    ModernCtaPillButton(
-                        text = pluralStringResource(R.plurals.onboarding_pick_more, state.topicsLeft, state.topicsLeft),
-                        enabled = false,
-                        onClick = onNext,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+            state.step == OnboardingStep.ALERTS && !state.canAdvance -> {
+                NativePillActionButton(
+                    text = stringResource(R.string.onboarding_select_region_continue),
+                    enabled = false,
+                    onClick = onNext,
+                    modifier = Modifier.weight(1f),
+                )
+            }
 
-                state.step == OnboardingStep.ALERTS && !state.canAdvance -> {
-                    ModernCtaPillButton(
-                        text = stringResource(R.string.onboarding_select_region_continue),
-                        enabled = false,
-                        onClick = onNext,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-
-                else -> {
-                    ModernCtaPillButton(
-                        text = stringResource(R.string.onboarding_btn_continue),
-                        enabled = true,
-                        trailingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
-                        onClick = onNext,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+            else -> {
+                NativePillActionButton(
+                    text = stringResource(R.string.onboarding_btn_continue),
+                    enabled = true,
+                    onClick = onNext,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ModernCtaPillButton(
+private fun NativePillActionButton(
     text: String,
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    leadingIcon: ImageVector? = null,
-    trailingIcon: ImageVector? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (enabled && pressed) 0.97f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        animationSpec = tween(durationMillis = 120),
         label = "ctaScale",
     )
     val containerColor by animateColorAsState(
-        targetValue = if (enabled) Color.White else Color(0xFF151519),
-        animationSpec = tween(durationMillis = 180),
-        label = "ctaContainerColor",
+        targetValue = if (enabled) Color.White else Color(0xFF1E1E1E),
+        animationSpec = tween(durationMillis = 160),
+        label = "ctaBg",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (enabled) Color(0xFF0A0A0D) else Color(0xFF7D7D87),
-        animationSpec = tween(durationMillis = 180),
-        label = "ctaContentColor",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (enabled) Color.White else Color.White.copy(alpha = 0.08f),
-        animationSpec = tween(durationMillis = 180),
-        label = "ctaBorderColor",
+        targetValue = if (enabled) Color(0xFF0F0F0F) else Color(0xFF717171),
+        animationSpec = tween(durationMillis = 160),
+        label = "ctaText",
     )
 
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = containerColor,
-        border = BorderStroke(1.dp, borderColor),
+    Box(
         modifier =
             modifier
                 .height(48.dp)
@@ -318,49 +273,27 @@ private fun ModernCtaPillButton(
                     scaleX = scale
                     scaleY = scale
                 }
-                .clip(RoundedCornerShape(14.dp))
+                .clip(CircleShape)
+                .background(containerColor)
                 .clickable(
                     enabled = enabled,
                     interactionSource = interaction,
                     indication = ripple(bounded = true, color = Color.Black),
                     onClick = onClick,
                 ),
+        contentAlignment = Alignment.Center,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            if (leadingIcon != null) {
-                Icon(
-                    imageVector = leadingIcon,
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-            Text(
-                text = text,
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
-                fontWeight = if (enabled) FontWeight.Bold else FontWeight.Medium,
-                color = contentColor,
-                maxLines = 1,
-            )
-            if (trailingIcon != null) {
-                Spacer(modifier = Modifier.width(8.dp))
-                Icon(
-                    imageVector = trailingIcon,
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
+            fontWeight = FontWeight.SemiBold,
+            color = contentColor,
+            maxLines = 1,
+        )
     }
 }
 
-/** Clean typography header block with NO left-side icon box. */
+/** Clean native header typography; on Interests includes a slim progress bar directly above the (+) button. */
 internal fun LazyListScope.stepHeader(
     hero: HeroSlot,
     title: String,
@@ -369,96 +302,57 @@ internal fun LazyListScope.stepHeader(
 ) {
     item(key = "header") {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = HeaderBottomPadding),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 27.sp),
+                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp),
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = Color(0xFFAAAAAA),
             )
             if (topicsCount != null) {
-                Spacer(modifier = Modifier.height(4.dp))
-                TopicsProgressBar(count = topicsCount)
-            }
-        }
-    }
-}
-
-@Composable
-private fun TopicsProgressBar(count: Int) {
-    val isReady = count >= MIN_TOPICS
-    val progress by animateFloatAsState(
-        targetValue = (count.toFloat() / MIN_TOPICS).coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 240),
-        label = "topicsProgress",
-    )
-    val accent = MaterialTheme.colorScheme.primary
-    val borderColor by animateColorAsState(
-        targetValue = if (isReady) accent.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.08f),
-        animationSpec = tween(durationMillis = 200),
-        label = "topicsBorder",
-    )
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = Color(0xFF141418),
-        border = BorderStroke(1.dp, borderColor),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = stringResource(R.string.onboarding_topics_progress_template, count, MIN_TOPICS),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (isReady) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                val isReady = topicsCount >= MIN_TOPICS
+                val progress by animateFloatAsState(
+                    targetValue = (topicsCount.toFloat() / MIN_TOPICS).coerceIn(0f, 1f),
+                    animationSpec = tween(durationMillis = 220),
+                    label = "topicsProgress",
                 )
-                if (isReady) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier =
-                            Modifier
-                                .clip(CircleShape)
-                                .background(accent.copy(alpha = 0.18f))
-                                .padding(horizontal = 8.dp, vertical = 3.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(14.dp),
-                        )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.onboarding_topics_progress_template, topicsCount, MIN_TOPICS),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isReady) Color.White else Color(0xFFAAAAAA),
+                    )
+                    if (isReady) {
                         Text(
                             text = stringResource(R.string.onboarding_topics_ready_badge),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = accent,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF3EA6FF),
                         )
                     }
                 }
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth().height(3.dp).clip(CircleShape),
+                    color = if (isReady) Color(0xFF3EA6FF) else Color.White,
+                    trackColor = Color(0xFF272727),
+                    strokeCap = StrokeCap.Round,
+                    drawStopIndicator = {},
+                )
             }
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
-                color = if (isReady) accent else Color.White,
-                trackColor = Color.White.copy(alpha = 0.12f),
-                strokeCap = StrokeCap.Round,
-                drawStopIndicator = {},
-            )
         }
     }
 }
@@ -514,7 +408,7 @@ internal fun StepSidePane(
         Text(
             text = copy.subtitle,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = Color(0xFFAAAAAA),
         )
     }
 }

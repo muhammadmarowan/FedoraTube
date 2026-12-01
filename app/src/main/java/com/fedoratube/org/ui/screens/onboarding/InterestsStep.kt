@@ -2,13 +2,10 @@ package com.fedoratube.org.ui.screens.onboarding
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -34,7 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.BasicAlertDialog
@@ -73,15 +69,14 @@ import androidx.compose.ui.unit.dp
 import com.fedoratube.org.R
 import com.fedoratube.org.data.recommendation.NeuroTopicCatalog
 import com.fedoratube.org.data.recommendation.TopicCategory
-import com.fedoratube.org.ui.components.topicCategoryIcon
 import com.fedoratube.org.ui.components.topicCategoryNameRes
 import kotlinx.coroutines.delay
 
-private val CardSpacing = 14.dp
+private val SectionSpacing = 24.dp
 
 /**
- * Modern card-grouped topic picker for onboarding Page 1 with a (+) custom interest adder directly
- * below the progress indicator bar.
+ * Clean YouTube-style topic picker: borderless tonal pills over pure dark background, plus an
+ * understated (+) custom interest trigger right below the progress indicator.
  */
 @Composable
 internal fun InterestsStep(
@@ -119,12 +114,12 @@ internal fun InterestsStep(
                 end = contentPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
                 bottom = 24.dp,
             ),
-        verticalArrangement = Arrangement.spacedBy(CardSpacing),
+        verticalArrangement = Arrangement.spacedBy(SectionSpacing),
     ) {
         header()
 
         item(key = "add_custom_interest") {
-            AddCustomInterestCard(
+            AddCustomInterestBar(
                 customTopics = customTopics,
                 selectedTopics = selectedTopics,
                 onTopicToggle = onTopicToggle,
@@ -141,7 +136,7 @@ internal fun InterestsStep(
                 enter = fadeIn(effects) + slideInVertically(spatial) { it / 8 },
                 modifier = Modifier.animateItem(),
             ) {
-                InterestCategoryCard(
+                NativeTopicCategorySection(
                     category = category,
                     selectedTopics = selectedTopics,
                     onTopicToggle = onTopicToggle,
@@ -164,126 +159,65 @@ internal fun InterestsStep(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AddCustomInterestCard(
+private fun AddCustomInterestBar(
     customTopics: List<String>,
     selectedTopics: Set<String>,
     onTopicToggle: (String) -> Unit,
     onAddClick: () -> Unit,
 ) {
-    val accent = MaterialTheme.colorScheme.primary
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.98f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-        label = "addCustomCardScale",
-    )
-
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Color(0xFF141418),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                },
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFF161616))
+                    .clickable(onClick = onAddClick)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
                 modifier =
                     Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(
-                            interactionSource = interaction,
-                            indication = ripple(bounded = true, color = Color.White),
-                            onClick = onAddClick,
-                        )
-                        .padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF282828)),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(Color.White),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = stringResource(R.string.onboarding_add_interest_title),
-                        tint = Color(0xFF0A0A0D),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.onboarding_add_interest_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
-                    )
-                    Text(
-                        text = stringResource(R.string.onboarding_add_interest_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = accent.copy(alpha = 0.16f),
-                    border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.padding(7.dp).size(16.dp),
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.onboarding_add_interest_title),
+                    tint = Color.White,
+                    modifier = Modifier.size(19.dp),
+                )
             }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = stringResource(R.string.onboarding_add_interest_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White,
+                )
+                Text(
+                    text = stringResource(R.string.onboarding_add_interest_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF8E8E93),
+                )
+            }
+        }
 
-            if (customTopics.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.AutoAwesome,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(14.dp),
+        if (customTopics.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                customTopics.forEach { topic ->
+                    NativeTopicPill(
+                        label = topic,
+                        selected = selectedTopics.contains(topic),
+                        onClick = { onTopicToggle(topic) },
                     )
-                    Text(
-                        text = stringResource(R.string.onboarding_custom_topics_section),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    customTopics.forEach { topic ->
-                        TopicSelectionTag(
-                            label = topic,
-                            selected = selectedTopics.contains(topic),
-                            onClick = { onTopicToggle(topic) },
-                        )
-                    }
                 }
             }
         }
@@ -306,19 +240,18 @@ private fun AddCustomInterestDialog(
 
     BasicAlertDialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(22.dp),
-            color = Color(0xFF18181D),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+            shape = RoundedCornerShape(20.dp),
+            color = Color(0xFF1F1F1F),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
                     text = stringResource(R.string.onboarding_add_interest_dialog_title),
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = Color.White,
                 )
 
@@ -328,20 +261,20 @@ private fun AddCustomInterestDialog(
                     placeholder = {
                         Text(
                             text = stringResource(R.string.onboarding_add_interest_hint),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Color(0xFF8E8E93),
                         )
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors =
                         OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = Color.White,
-                            unfocusedBorderColor = Color.White.copy(alpha = 0.18f),
+                            unfocusedBorderColor = Color(0xFF3A3A3C),
                             focusedTextColor = Color.White,
                             unfocusedTextColor = Color.White,
                             cursorColor = Color.White,
-                            focusedContainerColor = Color(0xFF101014),
-                            unfocusedContainerColor = Color(0xFF101014),
+                            focusedContainerColor = Color(0xFF121212),
+                            unfocusedContainerColor = Color(0xFF121212),
                         ),
                     keyboardOptions =
                         KeyboardOptions(
@@ -363,22 +296,23 @@ private fun AddCustomInterestDialog(
                     TextButton(onClick = onDismiss) {
                         Text(
                             text = stringResource(R.string.cancel),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Color(0xFFAAAAAA),
                         )
                     }
                     Spacer(modifier = Modifier.size(8.dp))
-                    Surface(
-                        onClick = { if (canSubmit) onAdd(input) },
-                        enabled = canSubmit,
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (canSubmit) Color.White else Color(0xFF25252B),
+                    Box(
+                        modifier =
+                            Modifier
+                                .clip(CircleShape)
+                                .background(if (canSubmit) Color.White else Color(0xFF2C2C2E))
+                                .clickable(enabled = canSubmit) { onAdd(input) }
+                                .padding(horizontal = 20.dp, vertical = 10.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.onboarding_add_interest_btn),
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = if (canSubmit) Color(0xFF0A0A0D) else Color(0xFF75757E),
-                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (canSubmit) Color(0xFF0F0F0F) else Color(0xFF717171),
                         )
                     }
                 }
@@ -389,90 +323,49 @@ private fun AddCustomInterestDialog(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun InterestCategoryCard(
+private fun NativeTopicCategorySection(
     category: TopicCategory,
     selectedTopics: Set<String>,
     onTopicToggle: (String) -> Unit,
 ) {
     val selectedCount = category.topics.count(selectedTopics::contains)
-    val accent = MaterialTheme.colorScheme.primary
-    val borderColor by animateColorAsState(
-        targetValue = if (selectedCount > 0) accent.copy(alpha = 0.42f) else Color.White.copy(alpha = 0.08f),
-        animationSpec = tween(durationMillis = 180),
-        label = "categoryBorder",
-    )
-
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = Color(0xFF141418),
-        border = BorderStroke(1.dp, borderColor),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(30.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(if (selectedCount > 0) accent.copy(alpha = 0.16f) else Color(0xFF222227)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = topicCategoryIcon(category.icon),
-                        contentDescription = null,
-                        tint = if (selectedCount > 0) accent else Color.White.copy(alpha = 0.8f),
-                        modifier = Modifier.size(17.dp),
-                    )
-                }
-
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(topicCategoryNameRes(category.name)),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
+            )
+            if (selectedCount > 0) {
                 Text(
-                    text = stringResource(topicCategoryNameRes(category.name)),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.White,
-                    modifier = Modifier.weight(1f),
+                    text = "· $selectedCount",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color(0xFF3EA6FF),
                 )
-
-                if (selectedCount > 0) {
-                    Text(
-                        text = selectedCount.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        modifier =
-                            Modifier
-                                .clip(CircleShape)
-                                .background(accent)
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
-                    )
-                }
             }
+        }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                category.topics.forEach { topic ->
-                    TopicSelectionTag(
-                        label = topic,
-                        selected = selectedTopics.contains(topic),
-                        onClick = { onTopicToggle(topic) },
-                    )
-                }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            category.topics.forEach { topic ->
+                NativeTopicPill(
+                    label = topic,
+                    selected = selectedTopics.contains(topic),
+                    onClick = { onTopicToggle(topic) },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun TopicSelectionTag(
+private fun NativeTopicPill(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
@@ -481,61 +374,51 @@ private fun TopicSelectionTag(
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.94f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-        label = "topicTagScale",
+        animationSpec = tween(durationMillis = 100),
+        label = "topicScale",
     )
-    val containerColor by animateColorAsState(
-        targetValue = if (selected) Color.White else Color(0xFF1F1F24),
-        animationSpec = tween(durationMillis = 150),
+    val bgColor by animateColorAsState(
+        targetValue = if (selected) Color.White else Color(0xFF212121),
+        animationSpec = tween(durationMillis = 140),
         label = "topicBg",
     )
-    val borderColor by animateColorAsState(
-        targetValue = if (selected) Color.White else Color.White.copy(alpha = 0.08f),
-        animationSpec = tween(durationMillis = 150),
-        label = "topicBorder",
-    )
-    val labelColor by animateColorAsState(
-        targetValue = if (selected) Color(0xFF0A0A0D) else Color.White.copy(alpha = 0.9f),
-        animationSpec = tween(durationMillis = 150),
-        label = "topicLabel",
+    val textColor by animateColorAsState(
+        targetValue = if (selected) Color(0xFF0F0F0F) else Color(0xFFF1F1F1),
+        animationSpec = tween(durationMillis = 140),
+        label = "topicText",
     )
 
-    Surface(
-        shape = RoundedCornerShape(11.dp),
-        color = containerColor,
-        border = BorderStroke(1.dp, borderColor),
+    Row(
         modifier =
             Modifier
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
                 }
-                .clip(RoundedCornerShape(11.dp))
+                .clip(CircleShape)
+                .background(bgColor)
                 .clickable(
                     interactionSource = interaction,
                     indication = ripple(bounded = true),
                     onClick = onClick,
-                ),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            if (selected) {
-                Icon(
-                    imageVector = Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = labelColor,
-                    modifier = Modifier.size(15.dp),
                 )
-            }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                color = labelColor,
+                .padding(horizontal = 15.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (selected) {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                tint = textColor,
+                modifier = Modifier.size(16.dp),
             )
         }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = textColor,
+        )
     }
 }

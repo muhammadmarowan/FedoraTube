@@ -73,13 +73,6 @@ fun OnboardingScreen(
     }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        if (shownStep != OnboardingStep.WELCOME) {
-            Spacer(
-                Modifier
-                    .fillMaxSize()
-                    .onboardingBackdrop(backdropFrom, shownStep, MaterialTheme.colorScheme.primary) { backdrop.value },
-            )
-        }
         Scaffold(
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets(0.dp),
