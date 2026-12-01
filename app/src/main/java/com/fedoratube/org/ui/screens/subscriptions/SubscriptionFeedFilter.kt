@@ -61,11 +61,11 @@ internal fun subscriptionFeedSections(
     return SubscriptionFeedSections(
         recentVideos =
             regular
-                .filter { it.id !in filters.watchedVideoIds && it.inSelectedGroup() }
+                .filter { it.inSelectedGroup() }
                 .withRelativeUploadDates(now),
         shorts =
             latestShortPerChannel
-                .filter { it.id !in filters.watchedShortIds && it.inSelectedGroup() }
+                .filter { it.inSelectedGroup() }
                 .filter { it.channelId !in filters.excludedShortsChannelIds }
                 .withRelativeUploadDates(now),
     )

@@ -45,7 +45,7 @@ import com.fedoratube.org.ui.components.shared.FlowToggleOption
 
 private val ContentHorizontalPadding = 16.dp
 private val SelectorVerticalPadding = 8.dp
-private val ListItemSpacing = 12.dp
+private val ListItemSpacing = 4.dp
 private val SelectorIconSize = 18.dp
 private val SelectorIconSpacing = 6.dp
 private val SelectorContentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
@@ -92,20 +92,6 @@ internal fun SubscriptionsManageContent(
                 ),
             verticalArrangement = Arrangement.spacedBy(ListItemSpacing),
         ) {
-            item {
-                Text(
-                    text =
-                        pluralStringResource(
-                            id = R.plurals.channels_count,
-                            count = filteredChannels.size,
-                            filteredChannels.size,
-                        ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.padding(bottom = 4.dp),
-                )
-            }
-
             items(filteredChannels, key = { it.id }) { channel ->
                 SubscriptionManagerItem(
                     channel = channel,

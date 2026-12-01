@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Check
@@ -282,20 +283,24 @@ fun SubscriptionsScreen(
                             .windowInsetsPadding(WindowInsets.statusBars),
                 ) {
                     if (isManagingSubs) {
-                        FlowSearchTopBar(
-                            query = searchQuery,
-                            onQueryChange = { searchQuery = it },
-                            onClose = {
+                        com.fedoratube.org.ui.components.layout.topbar.FlowTopBar(
+                            title = "All subscriptions",
+                            onBack = {
                                 isManagingSubs = false
                                 searchQuery = ""
                             },
-                            placeholder = stringResource(R.string.subscriptions_search_placeholder),
-                            autoFocus = false,
+                            globalActions = com.fedoratube.org.ui.components.layout.topbar.FlowGlobalActionsMode.None,
                             actions = {
+                                IconButton(onClick = onSearchClick) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Search,
+                                        contentDescription = stringResource(R.string.search),
+                                    )
+                                }
                                 Box {
                                     IconButton(onClick = { showSortMenu = true }) {
                                         Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.Sort,
+                                            imageVector = Icons.Outlined.FilterAlt,
                                             contentDescription = stringResource(R.string.subscriptions_sort_label),
                                         )
                                     }

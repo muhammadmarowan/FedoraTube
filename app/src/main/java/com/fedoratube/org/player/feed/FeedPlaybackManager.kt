@@ -236,6 +236,22 @@ object FeedPlaybackManager {
                 }
                 player.play()
 
+                withContext(Dispatchers.IO) {
+                    try {
+                        ViewHistory.getInstance(context.applicationContext).touchHistoryEntry(
+                            videoId = video.id,
+                            title = video.title,
+                            thumbnailUrl = video.thumbnailUrl,
+                            channelName = video.channelName,
+                            channelId = video.channelId,
+                            duration = if (isLiveStream) 0L else (video.duration * 1000L).coerceAtLeast(0L),
+                            isShort = video.isShort,
+                        )
+                    } catch (_: Exception) {
+                        // Ignore history write failure
+                    }
+                }
+
                 startProgressTracking()
             } catch (_: Exception) {
                 // Fail gracefully, keep image thumbnail
