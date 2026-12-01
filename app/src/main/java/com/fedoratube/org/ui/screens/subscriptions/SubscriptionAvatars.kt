@@ -1,14 +1,15 @@
 package com.fedoratube.org.ui.screens.subscriptions
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -26,8 +27,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +42,8 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -71,25 +76,40 @@ internal fun subscriptionAvatarShape(isMusic: Boolean): Shape = CircleShape
 internal fun ChannelAvatarItem(
     channel: Channel,
     selected: Boolean = false,
+    hasSelection: Boolean = false,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val shape = CircleShape
-    val animatedBorderWidth by animateDpAsState(
-        targetValue = if (selected) 2.5.dp else 0.dp,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "avatarBorderWidth",
+    val cardShape = RoundedCornerShape(12.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
+
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.92f else 1f,
+        animationSpec =
+            spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMedium,
+            ),
+        label = "avatarPressScale",
     )
-    val animatedPadding by animateDpAsState(
-        targetValue = if (selected) 3.dp else 0.dp,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "avatarPadding",
+    val itemAlpha by animateFloatAsState(
+        targetValue = if (hasSelection && !selected) 0.42f else 1f,
+        animationSpec = tween(durationMillis = 180),
+        label = "avatarDimAlpha",
     )
-    val animatedScale by animateFloatAsState(
-        targetValue = if (selected) 0.93f else 1f,
-        animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow),
-        label = "avatarScale",
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) Color.White.copy(alpha = 0.14f) else Color.Transparent,
+        animationSpec = tween(durationMillis = 180),
+        label = "avatarContainerBg",
+    )
+    val labelColor by animateColorAsState(
+        targetValue = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+        animationSpec = tween(durationMillis = 180),
+        label = "avatarLabelColor",
     )
 
     Column(
@@ -97,27 +117,31 @@ internal fun ChannelAvatarItem(
         modifier =
             modifier
                 .width(AvatarItemWidth)
-                .clickable(
-                    onClick = onClick,
-                ),
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                    alpha = itemAlpha
+                }
+                .clip(cardShape)
+                .background(containerColor)
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = ripple(bounded = true, color = Color.White),
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onClick()
+                    },
+                    onLongClick = onLongClick?.let { longClick ->
+                        {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            longClick()
+                        }
+                    },
+                )
+                .padding(horizontal = 4.dp, vertical = 6.dp),
     ) {
         Box(
-            modifier =
-                Modifier
-                    .size(AvatarSize)
-                    .then(
-                        if (animatedBorderWidth > 0.dp) {
-                            Modifier
-                                .border(
-                                    width = animatedBorderWidth,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    shape = shape,
-                                )
-                                .padding(animatedPadding)
-                        } else {
-                            Modifier
-                        },
-                    ),
+            modifier = Modifier.size(AvatarSize),
             contentAlignment = Alignment.Center,
         ) {
             ChannelAvatarImage(
@@ -126,10 +150,6 @@ internal fun ChannelAvatarItem(
                 modifier =
                     Modifier
                         .size(AvatarSize)
-                        .graphicsLayer {
-                            scaleX = animatedScale
-                            scaleY = animatedScale
-                        }
                         .clip(shape)
                         .background(MaterialTheme.colorScheme.surfaceVariant),
             )
@@ -168,19 +188,14 @@ internal fun ChannelAvatarItem(
                 text = channel.name,
                 style =
                     if (selected) {
-                        MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                        MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold)
                     } else {
                         MaterialTheme.typography.labelSmall
                     },
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Clip,
-                color =
-                    if (selected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
+                color = labelColor,
                 textAlign = TextAlign.Center,
             )
         }

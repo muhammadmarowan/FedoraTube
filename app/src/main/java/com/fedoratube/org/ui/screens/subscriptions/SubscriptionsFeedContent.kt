@@ -1,5 +1,6 @@
 package com.fedoratube.org.ui.screens.subscriptions
 
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -111,17 +112,22 @@ internal fun SubscriptionsFeedContent(
                         )
 
                         HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
                         )
                     }
                 }
 
                 if (feedRows.isEmpty() && state.selectedChannelId != null) {
-                    item(key = "quick_access_header", span = { GridItemSpan(maxLineSpan) }) {
+                    item(key = "empty_channel_videos", span = { GridItemSpan(maxLineSpan) }) {
                         Box(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
+                                    .animateItem(
+                                        fadeInSpec = tween(durationMillis = 200),
+                                        fadeOutSpec = tween(durationMillis = 140),
+                                        placementSpec = null,
+                                    )
                                     .padding(vertical = 48.dp),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -135,20 +141,29 @@ internal fun SubscriptionsFeedContent(
                 } else {
                     items(
                         items = feedRows,
-                        key = { it.key },
+                        key = { "${state.selectedChannelId ?: "all"}_${it.key}" },
                         contentType = { it::class.java.simpleName },
                         span = { GridItemSpan(1) },
                     ) { row ->
-                        when (row) {
-                            is SubscriptionsFeedRow.VideoRow -> {
-                                MediaVideoCard(
-                                    video = row.video,
-                                    onClick = {
-                                        onVideoClick(row.video)
-                                    },
-                                    useInternalPadding = false,
-                                    enableFeedPlayback = true,
-                                )
+                        Box(
+                            modifier =
+                                Modifier.animateItem(
+                                    fadeInSpec = tween(durationMillis = 200),
+                                    fadeOutSpec = tween(durationMillis = 140),
+                                    placementSpec = null,
+                                ),
+                        ) {
+                            when (row) {
+                                is SubscriptionsFeedRow.VideoRow -> {
+                                    MediaVideoCard(
+                                        video = row.video,
+                                        onClick = {
+                                            onVideoClick(row.video)
+                                        },
+                                        useInternalPadding = false,
+                                        enableFeedPlayback = true,
+                                    )
+                                }
                             }
                         }
                     }

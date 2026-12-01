@@ -4448,4 +4448,5 @@
     <string name="addons_error_invalid_url">Invalid addon manifest URL</string>
     <string name="addons_error_fetch_failed">Failed to fetch addon manifest</string>
     <string name="channel_sort_open">Sort channel videos</string>
+    <string name="visit_channel">Visit channel</string>
 </resources>

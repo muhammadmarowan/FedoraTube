@@ -1,6 +1,12 @@
 package com.fedoratube.org.ui.screens.subscriptions
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -372,7 +378,19 @@ fun SubscriptionsScreen(
             Box(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
-                AnimatedContent(targetState = isManagingSubs, label = "subscriptionsMode") { manageMode ->
+                AnimatedContent(
+                    targetState = isManagingSubs,
+                    transitionSpec = {
+                        if (targetState) {
+                            (slideInHorizontally(tween(240)) { it / 5 } + fadeIn(tween(220))) togetherWith
+                                (slideOutHorizontally(tween(200)) { -it / 8 } + fadeOut(tween(180)))
+                        } else {
+                            (slideInHorizontally(tween(240)) { -it / 8 } + fadeIn(tween(220))) togetherWith
+                                (slideOutHorizontally(tween(200)) { it / 5 } + fadeOut(tween(180)))
+                        }
+                    },
+                    label = "subscriptionsMode",
+                ) { manageMode ->
                     if (manageMode) {
                         SubscriptionsManageContent(
                             channels = sortedChannels,
