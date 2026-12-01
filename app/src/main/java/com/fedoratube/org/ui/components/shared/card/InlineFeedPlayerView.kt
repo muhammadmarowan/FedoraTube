@@ -122,26 +122,20 @@ internal fun InlineFeedPlayerView(
             label = "ambientAlpha",
         )
 
-        if (!thumbnailUrl.isNullOrEmpty() && isReadyToPlay) {
-            AsyncImage(
-                model = thumbnailUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clipToBounds()
-                    .graphicsLayer {
-                        scaleX = ambientScale
-                        scaleY = ambientScale
-                        alpha = ambientAlpha
-                    }
-                    .blur(48.dp),
-            )
-            // Soft dark scrim so only ambient color glow is visible, never a sharp thumbnail picture
+        if (isReadyToPlay) {
+            // Pure animated ambient gradient backdrop (no thumbnail image) for non-16:9 videos
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.60f)),
+                    .background(
+                        androidx.compose.ui.graphics.Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF1E2633).copy(alpha = ambientAlpha),
+                                Color(0xFF0E1218).copy(alpha = ambientAlpha * 0.9f),
+                                Color(0xFF050608),
+                            ),
+                        ),
+                    ),
             )
         }
 

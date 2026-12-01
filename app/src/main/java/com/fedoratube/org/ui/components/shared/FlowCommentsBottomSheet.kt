@@ -152,22 +152,12 @@ private fun CommentsSheetHeader(
     showCloseButton: Boolean = true,
 ) {
     Column(modifier = dragModifier) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            BottomSheetDefaults.DragHandle()
-        }
-
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .padding(bottom = 6.dp),
+                    .padding(top = 8.dp, bottom = 6.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

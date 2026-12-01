@@ -123,7 +123,7 @@ fun FlowDescriptionBottomSheet(
                 title = "",
                 onClose = { sheetState.dismiss() },
                 modifier = dragModifier,
-                showDragHandle = true,
+                showDragHandle = false,
                 dividerAlpha = null,
             )
         },

@@ -106,6 +106,47 @@ internal fun VideoActionRow(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
         modifier = modifier.fillMaxWidth(),
     ) {
+        if (!isDeviceFile) {
+            item(key = "channel_bar_merged") {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable(enabled = !isDeviceFile) { onChannelClick() },
+                    ) {
+                        com.fedoratube.org.ui.components.shared.ChannelAvatarStack(
+                            urls = avatarUrls,
+                            contentDescription = channelName,
+                            avatarSize = 36.dp,
+                        )
+                    }
+                    if (collaborators.size > 1) {
+                        com.fedoratube.org.ui.components.shared.FlowSubscribeButton(
+                            size = com.fedoratube.org.ui.components.shared.FlowSubscribeButtonSize.Compact,
+                            isSubscribed = collaborators.any { it.channelId in subscribedCollaboratorIds },
+                            onSubscribeClick = onCollaboratorsClick,
+                            onSubscribedClick = onCollaboratorsClick,
+                            showSubscribedLabel = false,
+                            showSubscribeLabel = true,
+                        )
+                    } else {
+                        com.fedoratube.org.ui.components.shared.FlowSubscribeButton(
+                            size = com.fedoratube.org.ui.components.shared.FlowSubscribeButtonSize.Compact,
+                            isSubscribed = isSubscribed,
+                            isNotificationsEnabled = isNotificationsEnabled,
+                            onSubscribeClick = onSubscribeClick,
+                            onUnsubscribeClick = onUnsubscribeClick,
+                            onNotificationChange = onNotificationChange,
+                            showSubscribedLabel = false,
+                            showSubscribeLabel = true,
+                        )
+                    }
+                }
+            }
+        }
+
         if (isDeviceFile) {
             deviceFileActions(onShareClick)
             return@LazyRow
@@ -242,20 +283,10 @@ private fun ActionToggle(
         },
         shapes = actionToggleShapes(),
         colors = actionToggleColors(),
-        contentPadding = ActionContentPadding,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+        modifier = Modifier.size(38.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(imageVector = icon, contentDescription = label, modifier = Modifier.size(ActionIconSize))
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-            )
-        }
+        Icon(imageVector = icon, contentDescription = label, modifier = Modifier.size(ActionIconSize))
     }
 }
 
@@ -268,37 +299,24 @@ private fun ActionButton(
     haptic: HapticFeedbackType = HapticFeedbackType.Confirm,
 ) {
     val haptics = LocalHapticFeedback.current
-    androidx.compose.material3.FilledTonalButton(
+    androidx.compose.material3.FilledTonalIconButton(
         onClick = {
             haptics.performHapticFeedback(haptic)
             onClick()
         },
-        shape = CircleShape,
+        modifier = Modifier.size(38.dp),
         colors =
-            ButtonDefaults.filledTonalButtonColors(
+            androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ),
-        contentPadding = ActionContentPadding,
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                modifier = Modifier.size(ActionIconSize),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            modifier = Modifier.size(ActionIconSize),
+            tint = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 
