@@ -46,27 +46,14 @@ fun SearchTopBar(
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
-            .padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (onBack != null) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.size(40.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.btn_back),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-
         FlowSearchField(
             state = textFieldState,
             placeholder = placeholder,
-            modifier = Modifier.weight(1f).height(42.dp),
+            modifier = Modifier.weight(1f).height(44.dp),
             onSearch = onSearch,
             onClear = {
                 if (onClear != null) {
@@ -78,7 +65,24 @@ fun SearchTopBar(
             showClearButton = true,
             focusRequester = focusRequester,
             onFieldFocused = onFieldFocused,
-            leadingIcon = null,
+            leadingIcon =
+                if (onBack != null) {
+                    {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.btn_back),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
         )
 
         actions?.invoke()

@@ -242,14 +242,14 @@ fun ChannelScreen(
                 Surface(
                     onClick = onBackClick,
                     shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.45f),
+                    color = Color.Black.copy(alpha = 0.65f),
                     contentColor = Color.White,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
-                    shadowElevation = 4.dp,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                    shadowElevation = 2.dp,
                     modifier =
                         Modifier
                             .padding(start = 12.dp, top = 8.dp)
-                            .size(38.dp),
+                            .size(36.dp),
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
@@ -259,7 +259,7 @@ fun ChannelScreen(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.btn_back),
                             tint = Color.White,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -228,18 +229,18 @@ private fun ChannelSortButton(
                 openSheet = true
             }
         },
-        shape = RoundedCornerShape(20.dp),
-        color = Color.Black.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.20f)),
+        shape = androidx.compose.foundation.shape.CircleShape,
+        color = Color.Black.copy(alpha = 0.65f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
         modifier = modifier,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.Sort,
+                imageVector = Icons.Outlined.FilterAlt,
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(16.dp),

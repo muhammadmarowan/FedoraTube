@@ -22,21 +22,27 @@ internal object FlowNavTransitions {
         return if (fromIndex != -1 && toIndex != -1 && fromIndex != toIndex) fromIndex < toIndex else null
     }
 
-    // Smooth, seamless fade transitions across tabs without jarring full-page slide displacement
+    private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch(): Boolean {
+        val fromRoute = initialState.destination.route
+        val toRoute = targetState.destination.route
+        return fromRoute in tabOrder && toRoute in tabOrder && fromRoute != toRoute
+    }
+
+    // Instant, zero-shake tab transitions; smooth fade for pushed screens
     val enter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-        fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing))
+        if (isTabSwitch()) EnterTransition.None else fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing))
     }
 
     val exit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-        fadeOut(animationSpec = tween(140, easing = FastOutLinearInEasing))
+        if (isTabSwitch()) ExitTransition.None else fadeOut(animationSpec = tween(140, easing = FastOutLinearInEasing))
     }
 
     val popEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-        fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing))
+        if (isTabSwitch()) EnterTransition.None else fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing))
     }
 
     val popExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-        fadeOut(animationSpec = tween(140, easing = FastOutLinearInEasing))
+        if (isTabSwitch()) ExitTransition.None else fadeOut(animationSpec = tween(140, easing = FastOutLinearInEasing))
     }
 
     // A back gesture seeks these by its progress, so every part shares one linear duration.

@@ -285,12 +285,8 @@ fun SearchScreen(
             .forEach { quickActions.loadSubscriptionState(it.channel.id) }
     }
 
-    BackHandler(enabled = showResults || state.isTyping) {
-        if (showResults) {
-            resetSearch()
-        } else if (state.isTyping) {
-            state.stopTyping()
-        }
+    BackHandler(enabled = showResults) {
+        resetSearch()
     }
 
     // Top Bar 56.dp + Category Tabs 44.dp = 100.dp
