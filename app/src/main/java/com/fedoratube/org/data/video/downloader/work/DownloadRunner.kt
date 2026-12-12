@@ -104,7 +104,7 @@ class DownloadRunner
         ) {
             notifier.show(request.videoId, request.tags.title, DownloadPhase.Finishing)
             downloads.emitProgress(
-                DownloadProgressUpdate(request.videoId, itemId, 0L, 0L, DownloadItemStatus.DOWNLOADING, isMerging = true),
+                DownloadProgressUpdate(request.videoId, itemId, 1L, 1L, DownloadItemStatus.DOWNLOADING, isMerging = true),
             )
 
             val extension = if (request.wantsAudioOnly) "m4a" else "mp4"

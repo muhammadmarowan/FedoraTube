@@ -202,7 +202,7 @@ class EnhancedPlayerManager private constructor() {
 
     @Volatile private var autoplayEnabled: Boolean = false
 
-    @Volatile private var queueAutoplayEnabled: Boolean = false
+    @Volatile private var queueAutoplayEnabled: Boolean = true
     private var autoplayCandidates: List<Video> = emptyList()
     private var autoplaySourceVideoId: String? = null
 
@@ -1792,9 +1792,11 @@ class EnhancedPlayerManager private constructor() {
 
     // ===== Autoplay countdown (delay before switching to the next video) =====
 
+    private fun isQueueAutoplayActive(): Boolean = queueAutoplayEnabled || autoplayEnabled
+
     internal fun nextSessionVideo(): Video? =
         when {
-            hasNext() -> if (queueAutoplayEnabled) queue.nextVideo() else null
+            hasNext() -> if (isQueueAutoplayActive()) queue.nextVideo() else null
             autoplayEnabled -> autoplayCandidates.firstOrNull()
             else -> null
         }
@@ -1821,7 +1823,7 @@ class EnhancedPlayerManager private constructor() {
     private fun performAutoAdvance() {
         if (hasNext()) {
             // Queue autoplay can be disabled independently; manual next still works.
-            if (!queueAutoplayEnabled) {
+            if (!isQueueAutoplayActive()) {
                 autoNextLog("auto-advance queue disabled")
                 return
             }
@@ -2196,7 +2198,7 @@ class EnhancedPlayerManager private constructor() {
         val fromQueue = hasNext()
         val nextVideo =
             when {
-                fromQueue -> if (queueAutoplayEnabled) queue.nextVideo() else null
+                fromQueue -> if (isQueueAutoplayActive()) queue.nextVideo() else null
                 autoplayEnabled && autoplayCandidates.isNotEmpty() -> autoplayCandidates.first()
                 else -> null
             } ?: return null

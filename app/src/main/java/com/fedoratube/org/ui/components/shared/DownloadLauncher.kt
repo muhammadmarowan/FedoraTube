@@ -1,19 +1,10 @@
 package com.fedoratube.org.ui.components.shared
 
-import android.app.Activity
 import android.content.Context
-import android.content.Intent
-import android.os.Build
-import android.os.Environment
-import android.provider.Settings
-import android.widget.Toast
-import androidx.core.content.edit
-import androidx.core.net.toUri
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import com.fedoratube.org.R
 import com.fedoratube.org.data.model.Video
 import com.fedoratube.org.data.video.DownloadStreamPolicy
 import com.fedoratube.org.data.video.downloader.request.DownloadRequest
@@ -57,7 +48,6 @@ internal object DownloadLauncher {
                 subtitle = subtitle,
             ),
         )
-        Toast.makeText(context, context.getString(R.string.ui_started_download, video.title), Toast.LENGTH_SHORT).show()
     }
 
     /** Queues an audio-only download of [format]'s track, saved as an M4A. */
@@ -91,7 +81,6 @@ internal object DownloadLauncher {
     ) {
         promptStoragePermissionIfNeeded(context)
         submit(context, video.toDownloadRequest(targetHeight = 0))
-        Toast.makeText(context, context.getString(R.string.ui_started_download, video.title), Toast.LENGTH_SHORT).show()
     }
 
     private fun submit(

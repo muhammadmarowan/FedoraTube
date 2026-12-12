@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PlaylistPlay
@@ -51,6 +52,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -87,10 +89,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.fedoratube.org.R
+import com.fedoratube.org.data.local.entity.DownloadWithItems
 import com.fedoratube.org.data.model.PlaylistInfo
 import com.fedoratube.org.data.model.Video
 import com.fedoratube.org.data.music.DownloadedTrack
 import com.fedoratube.org.data.music.model.MusicTrack
+import com.fedoratube.org.data.video.DownloadProgressUpdate
 import com.fedoratube.org.data.video.DownloadedVideo
 import com.fedoratube.org.ui.OnTabReselected
 import com.fedoratube.org.ui.components.PlaylistCard
@@ -100,6 +104,8 @@ import com.fedoratube.org.ui.components.layout.navigation.FlowTab
 import com.fedoratube.org.ui.components.layout.topbar.FlowGlobalActionsMode
 import com.fedoratube.org.ui.components.layout.topbar.FlowTopBar
 import com.fedoratube.org.ui.components.layout.topbar.LocalFlowGlobalActions
+import com.fedoratube.org.ui.components.library.ActiveDownloadActions
+import com.fedoratube.org.ui.components.library.ActiveDownloadRow
 import com.fedoratube.org.ui.components.library.LibrarySection
 import com.fedoratube.org.ui.components.library.MusicDownloadRow
 import com.fedoratube.org.ui.components.library.CircularSelectBadge
@@ -108,6 +114,7 @@ import com.fedoratube.org.ui.components.library.PlaylistVideoRow
 import com.fedoratube.org.ui.components.library.VideoDownloadItem
 import com.fedoratube.org.ui.components.shared.CollectionEditDialog
 import com.fedoratube.org.ui.components.shared.ExplicitBadge
+import com.fedoratube.org.ui.components.shared.FlowAlertDialog
 import com.fedoratube.org.ui.components.shared.FlowEmptyState
 import com.fedoratube.org.ui.components.shared.FlowSectionHeader
 import com.fedoratube.org.ui.components.shared.FlowSelectionAction
@@ -147,8 +154,14 @@ fun LibraryScreen(
     val coroutineScope = rememberCoroutineScope()
     val pagerState = rememberPagerState(initialPage = 0) { 3 }
     val downloadedVideos by viewModel.fullDownloadedVideos.collectAsStateWithLifecycle()
+    val incompleteDownloads by viewModel.incompleteVideoDownloads.collectAsStateWithLifecycle()
+    val downloadProgress by viewModel.downloadProgress.collectAsStateWithLifecycle()
+    val mergingVideoIds by viewModel.mergingVideoIds.collectAsStateWithLifecycle()
     val watchLaterVideos by viewModel.fullWatchLaterVideos.collectAsStateWithLifecycle()
     val playlists by viewModel.combinedPlaylists.collectAsStateWithLifecycle()
+
+    var pendingCancelDownload by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var confirmRemoveAllIncomplete by remember { mutableStateOf(false) }
 
     var downloadSelectionMode by rememberSaveable { mutableStateOf(false) }
     var selectedDownloadVideoIds by rememberSaveable { mutableStateOf(setOf<String>()) }
@@ -160,7 +173,7 @@ fun LibraryScreen(
     var selectedPlaylistIds by rememberSaveable { mutableStateOf(setOf<String>()) }
 
     val currentTabItemCount = when (pagerState.currentPage) {
-        0 -> downloadedVideos?.size ?: 0
+        0 -> (downloadedVideos?.size ?: 0) + incompleteDownloads.size
         1 -> watchLaterVideos?.size ?: 0
         2 -> playlists?.size ?: 0
         else -> 0
@@ -312,6 +325,17 @@ fun LibraryScreen(
                     when (page) {
                         0 -> DownloadsFeed(
                             downloadedVideos = downloadedVideos.orEmpty(),
+                            incompleteDownloads = incompleteDownloads,
+                            progress = downloadProgress,
+                            mergingIds = mergingVideoIds,
+                            activeActions =
+                                ActiveDownloadActions(
+                                    onPause = viewModel::pauseVideoDownload,
+                                    onResume = viewModel::resumeVideoDownload,
+                                    onRetry = viewModel::retryVideoDownload,
+                                    onCancel = { id, title -> pendingCancelDownload = id to title },
+                                    onCancelAll = { confirmRemoveAllIncomplete = true },
+                                ),
                             selectionMode = downloadSelectionMode,
                             selectedVideoIds = selectedDownloadVideoIds,
                             onSelect = { id ->
@@ -406,6 +430,58 @@ fun LibraryScreen(
             )
         }
     }
+
+    pendingCancelDownload?.let { (videoId, title) ->
+        FlowAlertDialog(
+            onDismissRequest = { pendingCancelDownload = null },
+            title = { Text(stringResource(R.string.delete_download_dialog_title)) },
+            text = { Text(stringResource(R.string.delete_download_dialog_text, title)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.cancelVideoDownload(videoId)
+                        pendingCancelDownload = null
+                    },
+                ) {
+                    Text(text = stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingCancelDownload = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+
+    if (confirmRemoveAllIncomplete && incompleteDownloads.isNotEmpty()) {
+        FlowAlertDialog(
+            onDismissRequest = { confirmRemoveAllIncomplete = false },
+            title = { Text(stringResource(R.string.remove_incomplete_downloads)) },
+            text = {
+                Text(
+                    pluralStringResource(
+                        R.plurals.remove_incomplete_downloads_message,
+                        incompleteDownloads.size,
+                        incompleteDownloads.size,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.removeIncompleteVideoDownloads()
+                        confirmRemoveAllIncomplete = false
+                    },
+                ) { Text(stringResource(R.string.remove)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRemoveAllIncomplete = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
 }
 
 /**
@@ -490,6 +566,10 @@ private fun LibraryCategoryTabsRow(
 @Composable
 private fun DownloadsFeed(
     downloadedVideos: List<DownloadedVideo>,
+    incompleteDownloads: List<DownloadWithItems>,
+    progress: Map<String, DownloadProgressUpdate>,
+    mergingIds: Set<String>,
+    activeActions: ActiveDownloadActions,
     selectionMode: Boolean,
     selectedVideoIds: Set<String>,
     onSelect: (String) -> Unit,
@@ -497,7 +577,7 @@ private fun DownloadsFeed(
     onDownloadedVideoClick: (List<DownloadedVideo>, Int) -> Unit,
     onDeleteVideo: (String) -> Unit,
 ) {
-    if (downloadedVideos.isEmpty()) {
+    if (downloadedVideos.isEmpty() && incompleteDownloads.isEmpty()) {
         FlowEmptyState(
             title = stringResource(R.string.downloads_title),
             subtitle = stringResource(R.string.library_empty_body),
@@ -507,9 +587,67 @@ private fun DownloadsFeed(
     } else {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = flowBottomContentPadding()),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = flowBottomContentPadding()),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            if (incompleteDownloads.isNotEmpty()) {
+                item(key = "section_active_downloads") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.downloads_section_in_progress),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = incompleteDownloads.size.toString(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 8.dp).weight(1f),
+                        )
+                        IconButton(onClick = activeActions.onCancelAll) {
+                            Icon(
+                                Icons.Outlined.DeleteSweep,
+                                contentDescription = stringResource(R.string.remove_incomplete_downloads),
+                            )
+                        }
+                    }
+                }
+                items(incompleteDownloads, key = { "active_${it.download.videoId}" }) { download ->
+                    val id = download.download.videoId
+                    ActiveDownloadRow(
+                        download = download,
+                        progress = progress[id],
+                        isMerging = id in mergingIds,
+                        onPauseClick = { activeActions.onPause(id) },
+                        onResumeClick = { activeActions.onResume(id) },
+                        onRetryClick = { activeActions.onRetry(id) },
+                        onCancelClick = { activeActions.onCancel(id, download.download.title) },
+                    )
+                }
+                if (downloadedVideos.isNotEmpty()) {
+                    item(key = "section_downloaded_videos") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.downloads_section_downloaded),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = downloadedVideos.size.toString(),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
+                        }
+                    }
+                }
+            }
             itemsIndexed(downloadedVideos, key = { _, v -> "v_${v.video.id}" }) { index, video ->
                 val isSelected = video.video.id in selectedVideoIds
                 VideoDownloadItem(

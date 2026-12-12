@@ -21,12 +21,14 @@ import com.fedoratube.org.player.sabr.integration.SabrDownloadEngine
 import com.fedoratube.org.player.stream.ClientGateTracker
 import com.fedoratube.org.player.stream.InnerTubeVideoStreamExtractor
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -233,6 +235,13 @@ class DownloadTransfer
             block: suspend () -> T,
         ): T =
             coroutineScope {
+                val initialDone = downloaded()
+                val initialTotal = total()
+                if (initialTotal > 0L || initialDone > 0L) {
+                    downloads.emitProgress(
+                        DownloadProgressUpdate(request.videoId, itemId, initialDone, initialTotal, DownloadItemStatus.DOWNLOADING),
+                    )
+                }
                 val ticker =
                     launch {
                         var ticks = 0
@@ -245,13 +254,23 @@ class DownloadTransfer
                                 DownloadProgressUpdate(request.videoId, itemId, done, all, DownloadItemStatus.DOWNLOADING),
                             )
                             notifier.show(request.videoId, request.tags.title, DownloadPhase.Transferring(done, all))
-                            if (++ticks % PERSIST_EVERY_TICKS == 0) persist?.invoke()
+                            if (++ticks % PERSIST_EVERY_TICKS == 0) {
+                                persist?.invoke()
+                                if (all > 0L) runCatching { downloads.updateItemBytes(itemId, done, all) }
+                            }
                         }
                     }
                 try {
                     block()
                 } finally {
                     ticker.cancel()
+                    val finalDone = downloaded()
+                    val finalTotal = total()
+                    if (finalTotal > 0L) {
+                        withContext(NonCancellable) {
+                            runCatching { downloads.updateItemBytes(itemId, finalDone, finalTotal) }
+                        }
+                    }
                 }
             }
 
@@ -266,9 +285,9 @@ class DownloadTransfer
         private companion object {
             const val TAG = "DownloadTransfer"
             const val MAX_RESOLVES = 4
-            const val PROGRESS_INTERVAL_MS = 1_000L
-            const val PERSIST_EVERY_TICKS = 5
-            const val DIRECT_STALL_TICKS = 45
-            const val SABR_STALL_TICKS = 60
+            const val PROGRESS_INTERVAL_MS = 500L
+            const val PERSIST_EVERY_TICKS = 6
+            const val DIRECT_STALL_TICKS = 90
+            const val SABR_STALL_TICKS = 120
         }
     }

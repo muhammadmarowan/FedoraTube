@@ -12,7 +12,11 @@ import com.fedoratube.org.data.notes.Note
 import com.fedoratube.org.data.notes.NotesRepository
 import com.fedoratube.org.data.playlist.sortedFor
 import com.fedoratube.org.data.feed.ShortsContentFilter
+import com.fedoratube.org.data.local.entity.DownloadItemStatus
+import com.fedoratube.org.data.local.entity.DownloadWithItems
+import com.fedoratube.org.data.video.DownloadProgressUpdate
 import com.fedoratube.org.data.video.VideoDownloadManager
+import com.fedoratube.org.data.video.downloader.work.DownloadController
 import com.fedoratube.org.ui.components.library.LIBRARY_SHELF_ITEM_LIMIT
 import com.fedoratube.org.ui.components.library.LibraryMediaItem
 import com.fedoratube.org.ui.components.library.LibrarySection
@@ -28,6 +32,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import com.fedoratube.org.data.music.DownloadManager as MusicDownloadManager
@@ -65,11 +70,17 @@ class LibraryViewModel
         viewHistory: ViewHistory,
         private val videoDownloadManager: VideoDownloadManager,
         private val musicDownloadManager: MusicDownloadManager,
+        private val downloadController: DownloadController,
         shortsContentFilter: ShortsContentFilter,
         playerPreferences: PlayerPreferences,
         private val notesRepository: NotesRepository,
     ) : ViewModel() {
         private val sharing = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000L)
+        private val pendingDeleteDownloadIds = MutableStateFlow<Set<String>>(emptySet())
+
+        init {
+            downloadController.ensureQueueRunning()
+        }
 
         /** Null while notes are turned off in Content settings, which hides the Notes row. */
         internal val notesCount: StateFlow<Int?> =
@@ -112,7 +123,31 @@ class LibraryViewModel
         internal val fullVideoPlaylists = allVideoPlaylists
         internal val fullMusicPlaylists = allMusicPlaylists
         internal val fullWatchLaterVideos = allWatchLater
-        internal val fullDownloadedVideos = videoDownloadManager.downloadedVideos.shared()
+        internal val fullDownloadedVideos =
+            combine(videoDownloadManager.downloadedVideos, pendingDeleteDownloadIds) { videos, pending ->
+                videos.filter { it.video.id !in pending }
+            }.shared()
+        internal val incompleteVideoDownloads: StateFlow<List<DownloadWithItems>> =
+            combine(videoDownloadManager.allDownloads, pendingDeleteDownloadIds) { downloads, pending ->
+                val present = downloads.mapTo(HashSet()) { it.download.videoId }
+                if (!present.containsAll(pending)) {
+                    pendingDeleteDownloadIds.update { it.intersect(present) }
+                }
+                downloads.filter {
+                    it.download.videoId !in pending &&
+                        !it.isAudioOnly &&
+                        it.overallStatus != DownloadItemStatus.COMPLETED
+                }
+            }.distinctUntilChanged()
+                .flowOn(Dispatchers.Default)
+                .stateIn(viewModelScope, sharing, emptyList())
+        internal val downloadProgress: StateFlow<Map<String, DownloadProgressUpdate>> =
+            videoDownloadManager.activeProgress
+        internal val mergingVideoIds: StateFlow<Set<String>> =
+            videoDownloadManager.activeProgress
+                .map { map -> map.filterValues { it.isMerging }.keys }
+                .distinctUntilChanged()
+                .stateIn(viewModelScope, sharing, emptySet())
         internal val fullDownloadedTracks = musicDownloadManager.downloadedTracks.shared()
         internal val fullNotes = notesRepository.observeAll().shared()
 
@@ -264,7 +299,39 @@ class LibraryViewModel
         }
 
         fun deleteDownloadedVideo(videoId: String) {
-            viewModelScope.launch { videoDownloadManager.deleteDownload(videoId) }
+            pendingDeleteDownloadIds.update { it + videoId }
+            viewModelScope.launch {
+                val download = videoDownloadManager.getDownloadWithItems(videoId)
+                if (download?.overallStatus == DownloadItemStatus.COMPLETED) {
+                    videoDownloadManager.deleteDownload(videoId)
+                } else {
+                    downloadController.cancel(videoId)
+                }
+            }
+        }
+
+        fun pauseVideoDownload(videoId: String) {
+            downloadController.pause(videoId)
+        }
+
+        fun resumeVideoDownload(videoId: String) {
+            downloadController.resume(videoId)
+        }
+
+        fun retryVideoDownload(videoId: String) {
+            downloadController.retry(videoId)
+        }
+
+        fun cancelVideoDownload(videoId: String) {
+            pendingDeleteDownloadIds.update { it + videoId }
+            downloadController.cancel(videoId)
+        }
+
+        fun removeIncompleteVideoDownloads() {
+            val ids = incompleteVideoDownloads.value.map { it.download.videoId }
+            if (ids.isEmpty()) return
+            pendingDeleteDownloadIds.update { it + ids }
+            ids.forEach { videoId -> downloadController.cancel(videoId) }
         }
 
         fun deleteDownloadedMusic(videoId: String) {

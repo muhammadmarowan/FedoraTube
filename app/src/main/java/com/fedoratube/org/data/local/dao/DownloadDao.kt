@@ -100,6 +100,13 @@ interface DownloadDao {
         status: DownloadItemStatus,
     )
 
+    @Query("UPDATE download_items SET downloadedBytes = :downloadedBytes, totalBytes = :totalBytes WHERE id = :itemId")
+    suspend fun updateItemBytes(
+        itemId: Int,
+        downloadedBytes: Long,
+        totalBytes: Long,
+    )
+
     @Query("UPDATE download_items SET filePath = :filePath, fileName = :fileName WHERE id = :itemId")
     suspend fun updateItemLocation(
         itemId: Int,

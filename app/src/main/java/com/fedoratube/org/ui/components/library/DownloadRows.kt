@@ -229,27 +229,43 @@ internal fun ActiveDownloadRow(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val fraction = (progress?.progress ?: download.progress).coerceIn(0f, 1f)
+    val downloadedBytes = progress?.takeIf { it.totalBytes > 0L }?.downloadedBytes ?: download.downloadedSize
+    val totalBytes = progress?.takeIf { it.totalBytes > 0L }?.totalBytes ?: download.totalSize
+    val fraction =
+        when {
+            isMerging -> 1f
+            totalBytes > 0L -> (downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+            else -> (progress?.progress ?: download.progress).coerceIn(0f, 1f)
+        }
     val percent = (fraction * 100).toInt()
     val status = download.overallStatus
     val isPaused = status == DownloadItemStatus.PAUSED
     val stopped = status == DownloadItemStatus.FAILED || status == DownloadItemStatus.CANCELLED
+    val isIndeterminate =
+        !stopped &&
+            !isPaused &&
+            (isMerging || status == DownloadItemStatus.PENDING || (status == DownloadItemStatus.DOWNLOADING && totalBytes <= 0L))
     val separator = stringResource(R.string.metadata_separator)
     val bytes =
-        progress
-            ?.takeIf { it.totalBytes > 0L }
+        totalBytes
+            .takeIf { it > 0L }
             ?.let {
                 stringResource(
                     R.string.download_bytes_progress,
-                    Formatter.formatShortFileSize(context, it.downloadedBytes),
-                    Formatter.formatShortFileSize(context, it.totalBytes),
+                    Formatter.formatShortFileSize(context, downloadedBytes),
+                    Formatter.formatShortFileSize(context, it),
                 )
             }
     val statusText =
         when {
             isMerging -> stringResource(R.string.download_merging_audio_video)
             status == DownloadItemStatus.PENDING -> stringResource(R.string.download_status_queued)
-            isPaused -> stringResource(R.string.download_status_paused_template, percent, stringResource(R.string.download_status_paused))
+            isPaused ->
+                if (bytes != null) {
+                    "$bytes $separator ${stringResource(R.string.download_status_paused_template, percent, stringResource(R.string.download_status_paused))}"
+                } else {
+                    stringResource(R.string.download_status_paused_template, percent, stringResource(R.string.download_status_paused))
+                }
             status == DownloadItemStatus.FAILED -> stringResource(R.string.download_status_failed)
             status == DownloadItemStatus.CANCELLED -> stringResource(R.string.download_status_cancelled)
             bytes != null -> "$bytes $separator ${stringResource(R.string.download_progress_percent, percent)}"
@@ -300,14 +316,19 @@ internal fun ActiveDownloadRow(
         ) {
             MediaThumbnail(videoId = download.download.videoId, thumbnailUrl = download.download.thumbnailUrl) {
                 if (!stopped) {
-                    LinearProgressIndicator(
-                        progress = { fraction },
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(ProgressBarHeight)
-                                .align(Alignment.BottomCenter),
-                    )
+                    val progressModifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(ProgressBarHeight)
+                            .align(Alignment.BottomCenter)
+                    if (isIndeterminate) {
+                        LinearProgressIndicator(modifier = progressModifier)
+                    } else {
+                        LinearProgressIndicator(
+                            progress = { fraction },
+                            modifier = progressModifier,
+                        )
+                    }
                 }
             }
         }

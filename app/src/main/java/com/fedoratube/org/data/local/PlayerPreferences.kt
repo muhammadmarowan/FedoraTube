@@ -1711,11 +1711,11 @@ class PlayerPreferences(
         }
     }
 
-    // Autoplay for the playback queue (playlists / watch later) — independent of related-video autoplay.
+    // Autoplay for the playback queue (playlists / downloads / watch later) — independent of related-video autoplay.
     val queueAutoplayEnabled: Flow<Boolean> =
         context.playerPreferencesDataStore.data
             .map { preferences ->
-                preferences[Keys.QUEUE_AUTOPLAY_ENABLED] ?: false
+                preferences[Keys.QUEUE_AUTOPLAY_ENABLED] ?: true
             }
 
     suspend fun setQueueAutoplayEnabled(enabled: Boolean) {

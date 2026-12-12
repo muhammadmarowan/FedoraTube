@@ -145,12 +145,15 @@ class DownloadsViewModel
                 }
             }
             viewModelScope.launch {
-                videoDownloadManager.progressUpdates.collect { update ->
+                videoDownloadManager.activeProgress.collect { activeMap ->
                     _uiState.update { state ->
+                        val activeIds =
+                            (state.incompleteVideoDownloads + state.incompleteMusicDownloads)
+                                .mapTo(HashSet()) { it.download.videoId }
+                        val filtered = if (activeIds.isEmpty()) activeMap else activeMap.filterKeys { it in activeIds }
                         state.copy(
-                            progress = state.progress + (update.videoId to update),
-                            mergingVideoIds =
-                                if (update.isMerging) state.mergingVideoIds + update.videoId else state.mergingVideoIds - update.videoId,
+                            progress = filtered,
+                            mergingVideoIds = filtered.filterValues { it.isMerging }.keys,
                         )
                     }
                 }

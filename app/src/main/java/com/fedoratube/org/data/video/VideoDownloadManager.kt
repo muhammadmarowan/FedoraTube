@@ -31,11 +31,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -125,8 +129,18 @@ class VideoDownloadManager
         private val _progressUpdates = MutableSharedFlow<DownloadProgressUpdate>(extraBufferCapacity = 64)
         val progressUpdates: SharedFlow<DownloadProgressUpdate> = _progressUpdates.asSharedFlow()
 
+        private val _activeProgress = MutableStateFlow<Map<String, DownloadProgressUpdate>>(emptyMap())
+        val activeProgress: StateFlow<Map<String, DownloadProgressUpdate>> = _activeProgress.asStateFlow()
+
         fun emitProgress(update: DownloadProgressUpdate) {
             _progressUpdates.tryEmit(update)
+            _activeProgress.update { current ->
+                if (update.status == DownloadItemStatus.COMPLETED || update.status == DownloadItemStatus.CANCELLED) {
+                    current - update.videoId
+                } else {
+                    current + (update.videoId to update)
+                }
+            }
         }
 
         // ===== Directory Management =====
@@ -331,6 +345,15 @@ class VideoDownloadManager
             downloadDao.updateItemFull(itemId, downloadedBytes, totalBytes, status)
         }
 
+        /** Persist transferred bytes without touching status, so a concurrent pause/cancel is preserved. */
+        suspend fun updateItemBytes(
+            itemId: Int,
+            downloadedBytes: Long,
+            totalBytes: Long,
+        ) {
+            downloadDao.updateItemBytes(itemId, downloadedBytes, totalBytes)
+        }
+
         /** Update item status */
         suspend fun updateStatus(
             itemId: Int,
@@ -394,6 +417,7 @@ class VideoDownloadManager
             withContext(Dispatchers.IO) {
                 val download = downloadDao.getDownloadWithItems(videoId) ?: return@withContext
                 val filePaths = download.items.flatMap { artifactPathsFor(it.filePath) }.distinct()
+                _activeProgress.update { it - videoId }
                 downloadDao.deleteDownload(videoId)
                 filePaths.forEach { deleteFileFromDisk(it) }
             }
@@ -419,6 +443,7 @@ class VideoDownloadManager
                     val thumbPath = download.download.thumbnailPath
 
                     recentlyDeletedPaths.addAll(filePaths)
+                    _activeProgress.update { it - videoId }
 
                     downloadDao.deleteDownload(videoId)
 
