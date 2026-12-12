@@ -1,138 +1,128 @@
 <div align="center">
 
-<img src="Assets/banner.png" width="440" alt="FedoraTube Banner" />
+<img src="Assets/banner.png" width="380" alt="FedoraTube" />
 
-<h3>A fast, privacy-first, distraction-free YouTube client for Android.</h3>
+<h3>Fast, Private &amp; Distraction-Free YouTube for Android</h3>
 
 <p>
-  <strong>100% Shorts-Free</strong> · <strong>iOS-Inspired Liquid Glass UI</strong> · <strong>On-Device Recommendations</strong> · <strong>Offline Downloads</strong> · <strong>SponsorBlock</strong>
+  <strong>100% Shorts-Free</strong> · <strong>Liquid Glass UI</strong> · <strong>On-Device AI Feed</strong> · <strong>Offline Downloads</strong> · <strong>SponsorBlock</strong>
 </p>
 
 <p>
   <a href="https://github.com/muhammadmarowan/FedoraTube/releases/latest">
-    <img src="https://img.shields.io/github/v/release/muhammadmarowan/FedoraTube?style=for-the-badge&color=0072EF&logo=github&label=Latest%20Release" alt="Latest Release" />
+    <img src="https://img.shields.io/github/v/release/muhammadmarowan/FedoraTube?style=for-the-badge&color=0072EF&logo=github&label=Release" alt="Latest Release" />
   </a>
   <a href="https://github.com/muhammadmarowan/FedoraTube/releases">
     <img src="https://img.shields.io/github/downloads/muhammadmarowan/FedoraTube/total?style=for-the-badge&color=16A34A&logo=android&logoColor=white&label=Downloads" alt="Total Downloads" />
   </a>
-  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 8.0+" />
-  <a href="#-shorts-free--distraction-free">
-    <img src="https://img.shields.io/badge/Shorts-100%25%20Blocked-EF4444?style=for-the-badge&logo=youtube&logoColor=white" alt="Shorts Blocked" />
-  </a>
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+" />
+  <img src="https://img.shields.io/badge/Shorts-100%25%20Blocked-EF4444?style=flat-square&logo=youtube&logoColor=white" alt="Shorts Blocked" />
+  <img src="https://img.shields.io/badge/Privacy-Zero%20Tracking-0EA5E9?style=flat-square&logo=shield&logoColor=white" alt="Zero Tracking" />
   <a href="License">
-    <img src="https://img.shields.io/badge/License-GPLv3-2563EB?style=for-the-badge" alt="License: GPLv3" />
+    <img src="https://img.shields.io/badge/License-GPLv3-2563EB?style=flat-square" alt="GPLv3 License" />
   </a>
 </p>
 
 <p>
-  <a href="#-screenshots"><strong>Screenshots</strong></a> •
-  <a href="#-key-features"><strong>Features</strong></a> •
-  <a href="#-download--install"><strong>Download</strong></a> •
-  <a href="#-privacy-first"><strong>Privacy</strong></a> •
-  <a href="#-building-from-source"><strong>Build</strong></a>
+  <a href="#-preview"><strong>Preview</strong></a> ·
+  <a href="#-highlights"><strong>Features</strong></a> ·
+  <a href="#-download"><strong>Download</strong></a> ·
+  <a href="#-privacy"><strong>Privacy</strong></a> ·
+  <a href="#-build-from-source"><strong>Build</strong></a>
 </p>
 
 </div>
 
 ---
 
-## 📱 Screenshots
+## 📱 Preview
 
-<div align="center">
-<table>
-  <tr>
-    <td align="center">
-      <img src="Assets/screenshots/home.jpg" width="190" alt="Home Feed & Inline Feed Play" />
-      <br />
-      <sub><strong>Home &amp; Feed Play</strong></sub>
-    </td>
-    <td align="center">
-      <img src="Assets/screenshots/subscriptions.jpg" width="190" alt="Subscriptions Feed" />
-      <br />
-      <sub><strong>Subscriptions</strong></sub>
-    </td>
-    <td align="center">
-      <img src="Assets/screenshots/library.jpg" width="190" alt="Library, History & Downloads" />
-      <br />
-      <sub><strong>Library &amp; Downloads</strong></sub>
-    </td>
-    <td align="center">
-      <img src="Assets/screenshots/player.jpg" width="190" alt="Video Player" />
-      <br />
-      <sub><strong>Video Player</strong></sub>
-    </td>
-  </tr>
-</table>
-</div>
+<p align="center">
+  <img src="Assets/screenshots/home.jpg" width="155" alt="Home Feed & Inline Feed Play" />
+  &nbsp;
+  <img src="Assets/screenshots/subscriptions.jpg" width="155" alt="Subscriptions Feed" />
+  &nbsp;
+  <img src="Assets/screenshots/library.jpg" width="155" alt="Library & Downloads" />
+  &nbsp;
+  <img src="Assets/screenshots/player.jpg" width="155" alt="Video Player" />
+</p>
+
+<p align="center">
+  <sub><strong>Home &amp; Feed Play</strong> · <strong>Subscriptions</strong> · <strong>Library &amp; Downloads</strong> · <strong>Video Player</strong></sub>
+</p>
 
 ---
 
-## ✨ Key Features
+## ✨ Highlights
 
-### 🎨 Modern Liquid Glass UI & 120Hz Smoothness
-- **iOS-Inspired Floating Navigation** — Refined Liquid Glass bottom navigation pill with crisp SF-style icons, smooth spring animations, and true AMOLED dark mode.
-- **High-Refresh-Rate Ready** — Tuned for buttery-smooth scrolling and responsive playback from standard 60Hz up to 120Hz displays.
-- **Clean, Focused Surfaces** — Polished dark sheets for video downloads, channel filters, collaborator popups, and player controls with zero visual clutter.
+### 🎨 Liquid Glass UI & 120Hz Smoothness
+- **Floating Glass Navigation** — iOS-inspired Liquid Glass bottom pill with crisp icons, fluid spring motion, and pure AMOLED dark theme.
+- **Silky 60Hz–120Hz Performance** — Engineered for smooth, lag-free scrolling and instant transitions on every Android device.
+- **Refined Dark Sheets** — Clean, distraction-free dark dialogs for downloads, channel sorting, collaborators, and player controls.
 
 ### ▶️ Smart Inline Feed Play
-- **Instant Auto-Play in Feeds** — Videos preview smoothly directly inside the Home and Search feeds as you scroll, with quick mute/unmute and seek-forward controls.
-- **Seamless Player Handoff** — Tap any video currently playing in the feed to jump straight into the full player at the exact timestamp — never restarting from `0:00`.
-- **Resume Progress Tracking** — Watched progress is automatically saved to local watch history with a live blue progress timeline on feed cards.
+- **Auto-Play While Scrolling** — Instant in-feed playback across Home and Search with quick mute/unmute and skip-forward buttons.
+- **Seamless Player Handoff** — Tap any previewing video to open the full player from the exact second you left off.
+- **Live Watch Progress** — Watched progress stays synced locally with a clean blue timeline bar right on video cards.
 
-### 🧠 On-Device Personal Recommendation Engine
-- **Tailored Without an Account** — A local recommendation engine learns your interests directly on your device with zero Google sign-in and zero cloud tracking.
-- **Full Interest & Topic Control** — Add your favorite interests or block topics and categories you never want recommended right from **Settings**.
-- **Fresh, Balanced Home Feed** — Prioritizes your interests and fresh channel uploads instead of flooding your Home screen with repetitive regional trending videos or old back-catalogue uploads.
+### 🧠 On-Device Recommendation Engine
+- **Personalized Without Sign-In** — Learns your taste locally on your device with zero Google account and zero cloud profiling.
+- **Interests & Blocked Topics** — Add favorite interests or block topics and categories you never want recommended directly in **Settings**.
+- **Balanced, Fresh Home Feed** — Focuses on your interests and fresh uploads instead of generic trending spam or old back-catalogue clutter.
 
-### 🚫 Shorts-Free & Distraction-Free
-- **No Shorts, Ever** — Shorts shelves and vertical doomscroll feeds are completely removed across the app so you stay focused on long-form content.
-- **Focus & Wellbeing Tools** — Clean search-first workflows, hide-watched options, and digital wellbeing controls built in.
+### 🚫 100% Shorts-Free & Focus-Ready
+- **Zero Shorts, Anywhere** — Shorts shelves and vertical doomscroll feeds are completely stripped out for intentional long-form watching.
+- **Wellbeing Built In** — Focus-oriented browsing, hide-watched filters, and local watch-time controls.
 
-### 🎬 Full-Featured Video Player
-- **SponsorBlock Built-In** — Automatically skips sponsored segments, intros, outros, and subscription reminders.
-- **Background Play & Picture-in-Picture (PiP)** — Keep audio playing with your screen off or multitask with a floating PiP window.
-- **Complete Playback Controls** — Select resolution up to **4K HDR**, choose preferred video codecs, adjust playback speed, switch audio tracks, toggle captions/subtitles, lock the screen, and explore video chapters & collaborator channels.
+### 🎬 Powerful Video Player
+- **SponsorBlock Integration** — Automatically skips sponsors, intros, outros, and self-promo segments.
+- **Background Play & PiP** — Keep audio playing with your screen off or watch in Picture-in-Picture mode.
+- **Full Playback Controls** — Up to **4K HDR**, codec selection, playback speed, captions/subtitles, audio tracks, screen lock, chapters, and collaboration channels.
 
-### ⬇️ Built-In Offline Downloader & Library
-- **Custom Quality & Multi-Threaded Downloads** — Pick your exact resolution (`360p` to `4K`), format/codec, and parallel download threads inside a clean dark quality picker.
-- **Live Download Manager** — Monitor active download progress percentage, pause/resume downloads directly inside **Library → Downloads**, and see a downloaded checkmark badge in the player so you never download the same video twice.
-- **Offline Auto-Play** — Downloaded videos automatically advance to the next downloaded video when playback finishes.
-- **Organized Personal Library** — Quick access to **Watch History**, **Downloads**, **Watch Later**, and custom **Playlists**.
+### ⬇️ Built-In Downloader & Offline Library
+- **Custom Quality & Fast Multi-Threading** — Choose exact resolution (`360p`–`4K`), format/codec, and parallel threads from a sleek dark quality picker.
+- **Live Progress & Pause/Resume** — Track live download percentages and pause or resume directly in **Library → Downloads**, plus a downloaded checkmark lock inside the player.
+- **Offline Auto-Play** — Automatically plays the next downloaded video when the current one finishes.
+- **All-in-One Library** — Quick access to **History**, **Downloads**, **Watch Later**, and **Playlists**.
 
-### 📺 Subscriptions & Channel Discovery
-- **Account-Free Subscriptions** — Follow your favorite creators locally, browse fresh uploads from the Subscriptions tab, and sort channel videos by **Latest**, **Popular**, or **Oldest**.
-- **Built-In In-App Updater** — Check for new stable or pre-release updates directly inside the app with resumable APK downloads from GitHub Releases.
-
----
-
-## 📥 Download & Install
-
-Download the latest signed release APK directly from **[GitHub Releases](https://github.com/muhammadmarowan/FedoraTube/releases/latest)**:
-
-| APK Variant | Recommended For |
-| :--- | :--- |
-| `app-github-arm64-v8a-release.apk` | **Modern 64-bit Android phones & tablets (Recommended)** |
-| `app-github-armeabi-v7a-release.apk` | Older 32-bit ARM Android devices |
-| `app-github-universal-release.apk` | Universal build compatible with all Android architectures |
-| `app-github-x86_64-release.apk` | 64-bit x86 emulators & Chromebooks |
-| `app-github-x86-release.apk` | 32-bit x86 emulators |
-
-> **Requirements:** Android 8.0 (API 26) or higher.
+### 📺 Account-Free Subscriptions & In-App Updates
+- **Local Subscriptions** — Follow channels without logging in, browse latest uploads in **Subs**, and sort any channel by **Latest**, **Popular**, or **Oldest**.
+- **Built-In Updater** — Check and download official stable or pre-release updates directly inside the app from GitHub Releases.
 
 ---
 
-## 🔒 Privacy-First
+## 📥 Download
 
-FedoraTube is built from the ground up with your privacy in mind:
-- **No account required** — never sign in to Google or YouTube.
-- **No ads, no analytics, no telemetry, and no crash trackers.**
-- **100% local storage** — watch history, subscriptions, downloads, playlists, and recommendation signals stay in an encrypted/local database on your device and never leave unless you explicitly export a backup or use local-network sync.
+<p align="center">
+  <a href="https://github.com/muhammadmarowan/FedoraTube/releases/latest">
+    <img src="https://img.shields.io/badge/Download_Latest_APK-GitHub_Releases-0072EF?style=for-the-badge&logo=github&logoColor=white" alt="Download Latest APK" />
+  </a>
+</p>
 
-Read the full policy in **[privacy.md](privacy.md)**.
+Choose the right APK for your device (**Android 8.0+** required):
+
+- **`arm64-v8a`** *(Recommended)* — Modern 64-bit Android phones & tablets
+- **`armeabi-v7a`** — Older 32-bit ARM Android devices
+- **`universal`** — Compatible with all Android architectures
+- **`x86_64` / `x86`** — Chromebooks & Android emulators
 
 ---
 
-## 🛠️ Building from Source
+## 🔒 Privacy
+
+FedoraTube is **100% private and local-first**:
+- **No account required** — never asks for a Google or YouTube login.
+- **Zero ads, zero analytics, zero telemetry, and zero crash trackers.**
+- **Stays on your device** — watch history, subscriptions, downloads, playlists, and recommendations are stored locally and never leave your phone unless you export a backup or sync over your own local network.
+
+Read the complete privacy policy in **[privacy.md](privacy.md)**.
+
+---
+
+## 🛠️ Build from Source
 
 ```bash
 git clone https://github.com/muhammadmarowan/FedoraTube.git
@@ -140,22 +130,22 @@ cd FedoraTube
 ./gradlew :app:assembleGithubRelease
 ```
 
-Signed/unsigned APKs are output to `app/build/outputs/apk/github/release/`.
+Built APKs are generated in `app/build/outputs/apk/github/release/`.
 
 ---
 
 ## 🤝 Credits & Feedback
 
-- Created & maintained by **[Muhammad Marowan](https://github.com/muhammadmarowan)**
-- Powered by **[NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor)** and AndroidX Media3
-- Found a bug or have a feature request? Open an **[Issue](https://github.com/muhammadmarowan/FedoraTube/issues)** or use **Settings → About → Report a problem** inside the app.
+- Created by **[Muhammad Marowan](https://github.com/muhammadmarowan)**
+- Powered by **[NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor)** & AndroidX Media3
+- Report bugs or suggest features via **[GitHub Issues](https://github.com/muhammadmarowan/FedoraTube/issues)** or **Settings → About → Report a problem** in the app.
 
 ---
 
 ## 📄 License
 
-FedoraTube is Free and Open Source Software licensed under the **[GNU General Public License v3.0 (GPLv3)](License)**.  
-All source code and derivative modifications remain completely open and freely accessible.
+Distributed under the **[GNU General Public License v3.0 (GPLv3)](License)**.  
+All source code and modifications remain free and open source.
 
 <div align="center">
   <sub>Copyright © 2026 <strong>FedoraTube Contributors</strong></sub>
