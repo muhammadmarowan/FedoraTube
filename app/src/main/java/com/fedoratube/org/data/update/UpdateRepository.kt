@@ -90,17 +90,17 @@ class UpdateRepository
                         UpdateAnnouncement.LAUNCH_PAGE -> dataManager.promptedUpdateVersion.first()
                         UpdateAnnouncement.NOTIFICATION -> dataManager.notifiedUpdateVersion.first()
                     }
-                if (!UpdateSchedule.mayAnnounce(release.version, dataManager.skippedUpdateVersion.first(), announced)) {
+                if (!UpdateSchedule.mayAnnounce(release.channelKey, dataManager.skippedUpdateVersion.first(), announced)) {
                     return@withLock null
                 }
                 when (announcement) {
-                    UpdateAnnouncement.LAUNCH_PAGE -> dataManager.setPromptedUpdateVersion(release.version)
-                    UpdateAnnouncement.NOTIFICATION -> dataManager.setNotifiedUpdateVersion(release.version)
+                    UpdateAnnouncement.LAUNCH_PAGE -> dataManager.setPromptedUpdateVersion(release.channelKey)
+                    UpdateAnnouncement.NOTIFICATION -> dataManager.setNotifiedUpdateVersion(release.channelKey)
                 }
                 release
             }
 
-        suspend fun skip(version: String) = dataManager.setSkippedUpdateVersion(version)
+        suspend fun skip(versionKey: String) = dataManager.setSkippedUpdateVersion(versionKey)
 
         private suspend fun fetchLocked(
             forceBeta: Boolean? = null,
@@ -128,7 +128,13 @@ class UpdateRepository
                             _allReleases.value = releases
                             val newest =
                                 releases.reduce { best, candidate ->
-                                    if (AppVersions.isNewer(candidate.tagName, best.tagName)) candidate else best
+                                    val cmp = AppVersions.compare(candidate.tagName, best.tagName)
+                                    when {
+                                        cmp > 0 -> candidate
+                                        // Same version: always prefer Stable over Pre-Release
+                                        cmp == 0 && !candidate.prerelease && best.prerelease -> candidate
+                                        else -> best
+                                    }
                                 }
                             return@withContext newest
                         }
@@ -160,6 +166,7 @@ class UpdateRepository
                 Build.SUPPORTED_ABIS.toList(),
                 includeBeta = includePrerelease,
                 forceChannelSwitch = forceChannelSwitch,
+                currentIsPrerelease = BuildConfig.IS_PRE_RELEASE,
             )
             dataManager.setLastUpdateCheck(System.currentTimeMillis())
             _latest.value = release

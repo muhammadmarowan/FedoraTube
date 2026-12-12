@@ -62,7 +62,7 @@ class UpdateViewModel
                     } else {
                         val notes = parseReleaseNotes(release.notes)
                         combine(
-                            installer.state(release.version),
+                            installer.state(release.channelKey),
                             canInstall,
                             installing,
                             installer.installFailed,
@@ -145,7 +145,7 @@ class UpdateViewModel
 
         fun skip() {
             val release = state.value.release ?: return
-            viewModelScope.launch { updates.skip(release.version) }
+            viewModelScope.launch { updates.skip(release.channelKey) }
             installer.cancel()
         }
 
@@ -157,6 +157,6 @@ class UpdateViewModel
 
         private fun install(release: AppRelease) {
             installing.value = true
-            viewModelScope.launch { if (!installer.install(release.version)) installing.value = false }
+            viewModelScope.launch { if (!installer.install(release.channelKey)) installing.value = false }
         }
     }

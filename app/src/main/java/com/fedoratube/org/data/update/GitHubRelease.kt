@@ -42,17 +42,23 @@ internal fun parseGitHubReleases(json: String): List<GitHubRelease> =
         )
     }.getOrDefault(emptyList())
 
-/** [release] as an [AppRelease] when it is newer than [currentVersion] (or [forceChannelSwitch] is true), otherwise null. */
+/**
+ * [release] as an [AppRelease] when it is newer than [currentVersion], when a pre-release build is
+ * promoted to a stable release of the same version, or when [forceChannelSwitch] is true; otherwise null.
+ */
 internal fun GitHubRelease.toAppReleaseIfNewer(
     currentVersion: String,
     supportedAbis: List<String>,
     includeBeta: Boolean = false,
     forceChannelSwitch: Boolean = false,
+    currentIsPrerelease: Boolean = false,
 ): AppRelease? {
-    if (draft) return null
+    if (draft || isNightlyRelease()) return null
     if (!includeBeta && prerelease) return null
     if (tagName.isBlank()) return null
-    if (!forceChannelSwitch && !AppVersions.isNewer(tagName, currentVersion)) return null
+    val isNewerVersion = AppVersions.isNewer(tagName, currentVersion)
+    val isPromotedToStable = currentIsPrerelease && !prerelease && AppVersions.isSame(tagName, currentVersion)
+    if (!forceChannelSwitch && !isNewerVersion && !isPromotedToStable) return null
     val apk = selectApk(assets, supportedAbis)?.toReleaseApk() ?: return null
     return AppRelease(
         version = AppVersions.normalize(tagName),
@@ -61,6 +67,7 @@ internal fun GitHubRelease.toAppReleaseIfNewer(
         publishedAt = publishedAt?.let { runCatching { Instant.parse(it) }.getOrNull() },
         pageUrl = htmlUrl,
         apk = apk,
+        isPrerelease = prerelease,
     )
 }
 

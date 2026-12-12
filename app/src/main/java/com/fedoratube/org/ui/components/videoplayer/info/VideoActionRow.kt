@@ -163,10 +163,20 @@ internal fun VideoActionRow(
 
         item(key = "action_download") {
             ActionToggle(
-                icon = if (isDownloaded) com.fedoratube.org.ui.components.icons.IosIcons.ArrowDownCircleFill else com.fedoratube.org.ui.components.icons.IosIcons.ArrowDownCircle,
+                icon =
+                    if (isDownloaded) {
+                        com.fedoratube.org.ui.components.icons.IosIcons.CheckmarkCircleFill
+                    } else {
+                        com.fedoratube.org.ui.components.icons.IosIcons.ArrowDownCircle
+                    },
                 label = if (isDownloaded) stringResource(R.string.downloaded) else stringResource(R.string.download),
                 checked = isDownloaded,
-                onCheckedChange = onDownloadClick,
+                enabled = !isDownloaded,
+                onCheckedChange = {
+                    if (!isDownloaded) {
+                        onDownloadClick()
+                    }
+                },
             )
         }
 
@@ -272,14 +282,18 @@ private fun ActionToggle(
     icon: ImageVector,
     label: String,
     checked: Boolean,
+    enabled: Boolean = true,
     onCheckedChange: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     ToggleButton(
         checked = checked,
+        enabled = enabled,
         onCheckedChange = {
-            haptics.performHapticFeedback(if (checked) HapticFeedbackType.ToggleOff else HapticFeedbackType.Confirm)
-            onCheckedChange()
+            if (enabled) {
+                haptics.performHapticFeedback(if (checked) HapticFeedbackType.ToggleOff else HapticFeedbackType.Confirm)
+                onCheckedChange()
+            }
         },
         shapes = actionToggleShapes(),
         colors = actionToggleColors(),
@@ -337,8 +351,10 @@ private fun actionToggleColors() =
     ToggleButtonDefaults.toggleButtonColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-        checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        checkedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+        checkedContentColor = MaterialTheme.colorScheme.primary,
+        disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+        disabledContentColor = MaterialTheme.colorScheme.primary,
     )
 
 @Composable

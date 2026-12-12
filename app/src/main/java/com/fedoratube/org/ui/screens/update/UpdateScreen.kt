@@ -265,7 +265,12 @@ private fun UpToDateHeroCard(
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = "You are currently running the latest official version",
+                text =
+                    if (BuildConfig.IS_PRE_RELEASE) {
+                        "You are running the latest pre-release build"
+                    } else {
+                        "You are currently running the latest official version"
+                    },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -314,7 +319,7 @@ private fun UpToDateHeroCard(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Official Release",
+                            text = if (BuildConfig.IS_PRE_RELEASE) "Pre-Release" else "Official Release",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -394,9 +399,13 @@ private fun UpdateAvailableHeroCard(
                             modifier = Modifier.size(24.dp),
                         )
                     }
+                    val isPromotionToStable =
+                        BuildConfig.IS_PRE_RELEASE &&
+                            !release.isPrerelease &&
+                            AppVersions.isSame(release.version, currentVersion)
                     Column {
                         Text(
-                            text = "New Update Available",
+                            text = if (isPromotionToStable) "Stable Release Ready" else "New Update Available",
                             style =
                                 MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
@@ -405,7 +414,7 @@ private fun UpdateAvailableHeroCard(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "Official Release",
+                            text = if (release.isPrerelease) "Pre-Release" else "Official Release",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -417,7 +426,7 @@ private fun UpdateAvailableHeroCard(
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                 ) {
                     Text(
-                        text = "NEW",
+                        text = if (release.isPrerelease) "PRE" else "STABLE",
                         style =
                             MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
@@ -427,6 +436,11 @@ private fun UpdateAvailableHeroCard(
                     )
                 }
             }
+
+            val isSameVersionPromotion =
+                BuildConfig.IS_PRE_RELEASE &&
+                    !release.isPrerelease &&
+                    AppVersions.isSame(release.version, currentVersion)
 
             // Version transition card
             Surface(
@@ -446,7 +460,12 @@ private fun UpdateAvailableHeroCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = "v${AppVersions.normalize(currentVersion)}",
+                            text =
+                                if (isSameVersionPromotion) {
+                                    "v${AppVersions.normalize(currentVersion)} (Pre)"
+                                } else {
+                                    "v${AppVersions.normalize(currentVersion)}"
+                                },
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface,
                         )
@@ -466,7 +485,12 @@ private fun UpdateAvailableHeroCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = "v${release.version}",
+                            text =
+                                if (isSameVersionPromotion) {
+                                    "v${release.version} (Stable)"
+                                } else {
+                                    "v${release.version}"
+                                },
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,

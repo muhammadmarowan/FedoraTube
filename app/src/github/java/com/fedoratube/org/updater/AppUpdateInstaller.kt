@@ -100,30 +100,31 @@ class AppUpdateInstaller
         fun download(release: AppRelease) {
             val apk = release.apk ?: return
             val version = release.version
+            val cacheKey = release.channelKey
             // Cancel any legacy WorkManager job or previous in-flight download
             runCatching { WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME) }
             activeJob?.cancel()
-            activeVersion = version
+            activeVersion = cacheKey
             _installFailed.value = false
 
             UpdateFiles.clean(context, keepVersion = null)
-            setVersionState(version, UpdateDownload.Running(null))
+            setVersionState(cacheKey, UpdateDownload.Running(null))
             postProgressNotification(version, null)
 
             activeJob =
                 scope.launch {
-                    val part = UpdateFiles.partFile(context, version)
-                    val apkFile = UpdateFiles.apkFile(context, version)
+                    val part = UpdateFiles.partFile(context, cacheKey)
+                    val apkFile = UpdateFiles.apkFile(context, cacheKey)
                     try {
-                        val actualSha = downloadWithRetry(apk.url, version, apk.sizeBytes, part)
+                        val actualSha = downloadWithRetry(apk.url, version, cacheKey, apk.sizeBytes, part)
 
-                        setVersionState(version, UpdateDownload.Verifying)
+                        setVersionState(cacheKey, UpdateDownload.Verifying)
                         val expectedSha = apk.sha256?.takeIf { it.isNotBlank() }
                         if (expectedSha != null && !expectedSha.equals(actualSha, ignoreCase = true)) {
                             Log.w(TAG, "SHA-256 mismatch for v$version: expected=$expectedSha actual=$actualSha")
                             part.delete()
                             cancelProgressNotification()
-                            setVersionState(version, UpdateDownload.Failed(UpdateFailure.CHECKSUM))
+                            setVersionState(cacheKey, UpdateDownload.Failed(UpdateFailure.CHECKSUM))
                             return@launch
                         }
 
@@ -132,7 +133,7 @@ class AppUpdateInstaller
                             part.delete()
                             apkFile.delete()
                             cancelProgressNotification()
-                            setVersionState(version, UpdateDownload.Failed(UpdateFailure.STORAGE))
+                            setVersionState(cacheKey, UpdateDownload.Failed(UpdateFailure.STORAGE))
                             return@launch
                         }
 
@@ -140,18 +141,18 @@ class AppUpdateInstaller
                             Log.w(TAG, "Downloaded APK failed package verification for v$version")
                             apkFile.delete()
                             cancelProgressNotification()
-                            setVersionState(version, UpdateDownload.Failed(UpdateFailure.PACKAGE))
+                            setVersionState(cacheKey, UpdateDownload.Failed(UpdateFailure.PACKAGE))
                             return@launch
                         }
 
                         stagePublicCopyAndBackup(apkFile, version)
                         cancelProgressNotification()
                         notifyReady(version)
-                        setVersionState(version, UpdateDownload.Ready)
+                        setVersionState(cacheKey, UpdateDownload.Ready)
                     } catch (e: CancellationException) {
                         part.delete()
                         cancelProgressNotification()
-                        setVersionState(version, UpdateDownload.Idle)
+                        setVersionState(cacheKey, UpdateDownload.Idle)
                         throw e
                     } catch (e: IOException) {
                         Log.w(TAG, "Update download failed for v$version", e)
@@ -163,12 +164,12 @@ class AppUpdateInstaller
                             } else {
                                 UpdateFailure.NETWORK
                             }
-                        setVersionState(version, UpdateDownload.Failed(failure))
+                        setVersionState(cacheKey, UpdateDownload.Failed(failure))
                     } catch (e: Exception) {
                         Log.w(TAG, "Unexpected update download error for v$version", e)
                         part.delete()
                         cancelProgressNotification()
-                        setVersionState(version, UpdateDownload.Failed(UpdateFailure.NETWORK))
+                        setVersionState(cacheKey, UpdateDownload.Failed(UpdateFailure.NETWORK))
                     }
                 }
         }
@@ -269,13 +270,14 @@ class AppUpdateInstaller
         private suspend fun downloadWithRetry(
             url: String,
             version: String,
+            cacheKey: String,
             expectedSizeBytes: Long,
             target: File,
         ): String {
             var lastError: IOException? = null
             for (attempt in 1..MAX_DOWNLOAD_ATTEMPTS) {
                 try {
-                    return downloadOnce(url, version, expectedSizeBytes, target)
+                    return downloadOnce(url, version, cacheKey, expectedSizeBytes, target)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: IOException) {
@@ -293,6 +295,7 @@ class AppUpdateInstaller
         private suspend fun downloadOnce(
             url: String,
             version: String,
+            cacheKey: String,
             expectedSizeBytes: Long,
             target: File,
         ): String =
@@ -313,7 +316,7 @@ class AppUpdateInstaller
                     if (!response.isSuccessful) {
                         throw IOException("HTTP ${response.code} downloading update")
                     }
-                    val body = response.body ?: throw IOException("Empty response body")
+                    val body = response.body
                     val total =
                         body.contentLength().takeIf { it > 0L }
                             ?: expectedSizeBytes.takeIf { it > 0L }
@@ -321,7 +324,7 @@ class AppUpdateInstaller
                     var read = 0L
                     var reportedAt = 0L
                     var lastNotifiedPercent = -1
-                    setVersionState(version, UpdateDownload.Running(if (total != null) 0f else null))
+                    setVersionState(cacheKey, UpdateDownload.Running(if (total != null) 0f else null))
 
                     body.byteStream().use { input ->
                         target.outputStream().use { output ->
@@ -338,7 +341,7 @@ class AppUpdateInstaller
                                 if (now - reportedAt >= PROGRESS_INTERVAL_MS) {
                                     reportedAt = now
                                     val progress = total?.let { (read.toFloat() / it).coerceIn(0f, 1f) }
-                                    setVersionState(version, UpdateDownload.Running(progress))
+                                    setVersionState(cacheKey, UpdateDownload.Running(progress))
                                     val pct = progress?.let { (it * PERCENT).toInt() } ?: -1
                                     if (pct != lastNotifiedPercent) {
                                         lastNotifiedPercent = pct
@@ -351,7 +354,7 @@ class AppUpdateInstaller
                     }
                     if (read <= 0L) throw IOException("Downloaded 0 bytes")
                 }
-                setVersionState(version, UpdateDownload.Running(1f))
+                setVersionState(cacheKey, UpdateDownload.Running(1f))
                 digest.digest().joinToString("") { "%02x".format(it) }
             }
 

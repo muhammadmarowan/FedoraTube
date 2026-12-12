@@ -731,6 +731,27 @@ object IosIcons {
         }
     }
 
+    val CheckmarkCircleFill: ImageVector by lazy {
+        fillIcon("IosCheckmarkCircleFill") {
+            // Solid outer circle (SF Symbol: checkmark.circle.fill)
+            moveTo(12.0f, 2.75f)
+            arcTo(9.25f, 9.25f, 0f, true, true, 11.99f, 2.75f)
+            close()
+            // Bold rounded checkmark cutout (EvenOdd)
+            moveTo(16.65f, 8.65f)
+            curveTo(17.05f, 9.03f, 17.07f, 9.66f, 16.69f, 10.06f)
+            lineTo(11.15f, 15.88f)
+            curveTo(10.76f, 16.29f, 10.11f, 16.3f, 9.71f, 15.9f)
+            lineTo(7.32f, 13.52f)
+            curveTo(6.93f, 13.13f, 6.93f, 12.5f, 7.32f, 12.11f)
+            curveTo(7.71f, 11.72f, 8.34f, 11.72f, 8.73f, 12.11f)
+            lineTo(10.4f, 13.78f)
+            lineTo(15.24f, 8.69f)
+            curveTo(15.62f, 8.29f, 16.25f, 8.27f, 16.65f, 8.65f)
+            close()
+        }
+    }
+
     val ListBullet: ImageVector by lazy {
         strokeIcon("IosListBullet") {
             moveTo(8.5f, 6.5f)

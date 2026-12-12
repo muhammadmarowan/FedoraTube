@@ -81,7 +81,11 @@ internal fun VideoInfoContent(
     val videoNote by viewModel.videoNote.collectAsStateWithLifecycle()
     val videoNotesEnabled by viewModel.videoNotesEnabled.collectAsStateWithLifecycle()
     var showNoteEditor by rememberSaveable(video.id) { mutableStateOf(false) }
-    val isVideoDownloaded = remember(downloadedVideoIds, video.id) { downloadedVideoIds.contains(video.id) }
+    val isVideoDownloaded =
+        remember(downloadedVideoIds, video.id, uiState.localFilePath, uiState.localFileVideoId) {
+            downloadedVideoIds.contains(video.id) ||
+                (uiState.localFilePath != null && uiState.localFileVideoId == video.id && !LocalMediaIds.isLocal(video.id))
+        }
     val isWatchLater = remember(watchLaterIds, video.id) { watchLaterIds.contains(video.id) }
     val isVideoSaved by remember(video.id) { viewModel.isVideoSavedToAnyPlaylist(video.id) }
         .collectAsStateWithLifecycle(initialValue = false)
@@ -186,7 +190,11 @@ internal fun VideoInfoContent(
             }
         },
         isDeviceFile = LocalMediaIds.isLocal(video.id),
-        onDownloadClick = { screenState.open(PlayerSheet.Download) },
+        onDownloadClick = {
+            if (!isVideoDownloaded) {
+                screenState.open(PlayerSheet.Download)
+            }
+        },
         isSaved = isVideoSaved,
         isDownloaded = isVideoDownloaded,
         isWatchLater = isWatchLater,

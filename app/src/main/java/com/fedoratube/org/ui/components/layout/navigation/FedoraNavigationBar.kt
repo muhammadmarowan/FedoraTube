@@ -6,8 +6,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -78,18 +76,20 @@ import kotlin.math.roundToInt
 private const val MAX_BAR_TABS = 5
 
 /** Compact iOS 26 SF-Symbol icon size inside the floating liquid glass pill. */
-private val NavIconSize = 22.dp
+private val NavIconSize = 19.5.dp
+private val CapsuleInnerPadding = 3.5.dp
 
 /**
- * Floating iOS 26 Liquid Glass bottom navigation pill.
+ * Compact floating iOS 26 Liquid Glass bottom navigation pill.
  *
  * Features:
- * - Translucent frosted glass capsule with subtle specular rim.
- * - Solid SF-Symbol icons with crisp labels underneath; active tab tinted in the app accent color.
- * - Interactive Liquid Glass sliding lens indicator that sits calmly at rest and expands into a
- *   refractive specular glass bubble during taps, glides, and continuous horizontal finger scrubbing.
- * - Zero per-frame Compose recomposition during sliding (driven via `graphicsLayer` + `drawWithCache`)
- *   for effortless 60Hz–120Hz fluidity.
+ * - Slimmer, refined floating capsule (`56.dp` height) with multi-layer Liquid Glass optics:
+ *   translucent smoked/frosted body, curved top specular highlight, inner bevel depth, and
+ *   dual-angle Fresnel glass rim.
+ * - Solid SF-Symbol icons with crisp compact labels; active tab tinted in the app accent color.
+ * - Interactive Liquid Glass sliding lens that rests as a pillowy frosted glass cushion and
+ *   morphs into a crystalline refractive droplet on tap, glide, or continuous horizontal scrub.
+ * - Zero per-frame Compose recomposition (`graphicsLayer` + `drawWithCache`) for 60Hz–120Hz fluidity.
  */
 @Composable
 internal fun FedoraNavigationBar(
@@ -105,9 +105,9 @@ internal fun FedoraNavigationBar(
     val tabWidth =
         remember(totalTabsCount) {
             when {
-                totalTabsCount <= 3 -> 88.dp
-                totalTabsCount == 4 -> 78.dp
-                else -> 68.dp
+                totalTabsCount <= 3 -> 76.dp
+                totalTabsCount == 4 -> 68.dp
+                else -> 60.dp
             }
         }
 
@@ -136,21 +136,19 @@ internal fun FedoraNavigationBar(
                 targetValue = selectedIndex.toFloat(),
                 animationSpec =
                     spring(
-                        dampingRatio = 0.80f,
-                        stiffness = 380f,
+                        dampingRatio = 0.78f,
+                        stiffness = 420f,
                     ),
             )
         }
     }
 
-    // Tracks whether the liquid glass lens is actively morphing (pressed, dragging, or mid-glide)
     val isLensActive by remember(selectedIndex) {
         derivedStateOf {
-            isPressed || isDragging || abs(indicatorOffset.value - selectedIndex.toFloat()) > 0.045f
+            isPressed || isDragging || abs(indicatorOffset.value - selectedIndex.toFloat()) > 0.04f
         }
     }
 
-    // Highlight the tab under the sliding glass droplet in real time during drag
     val activeVisualIndex by remember(selectedIndex, totalTabsCount) {
         derivedStateOf {
             if (isDragging) {
@@ -165,15 +163,15 @@ internal fun FedoraNavigationBar(
         targetValue = if (isLensActive) 1f else 0f,
         animationSpec =
             spring(
-                dampingRatio = 0.72f,
-                stiffness = Spring.StiffnessMedium,
+                dampingRatio = 0.70f,
+                stiffness = 420f,
             ),
         label = "liquidGlassLensMorph",
     )
 
     val capsuleScale by animateFloatAsState(
-        targetValue = if (isDragging) 1.022f else 1f,
-        animationSpec = spring(dampingRatio = 0.76f, stiffness = Spring.StiffnessMedium),
+        targetValue = if (isDragging) 1.025f else 1f,
+        animationSpec = spring(dampingRatio = 0.74f, stiffness = Spring.StiffnessMedium),
         label = "navCapsuleScale",
     )
 
@@ -187,21 +185,18 @@ internal fun FedoraNavigationBar(
     val accentColor = colorScheme.primary
     val inactiveColor =
         if (isDarkTheme) {
-            Color.White.copy(alpha = 0.90f)
+            Color.White.copy(alpha = 0.88f)
         } else {
-            Color(0xFF1C1C1E).copy(alpha = 0.80f)
+            Color(0xFF1C1C1E).copy(alpha = 0.78f)
         }
-    val capsuleColor = if (isDarkTheme) Color(0xDB15151B) else Color(0xE8F6F7FA)
-    val outerBorderTop = if (isDarkTheme) Color.White.copy(alpha = 0.26f) else Color.White.copy(alpha = 0.85f)
-    val outerBorderMid = if (isDarkTheme) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.08f)
-    val outerBorderBottom = if (isDarkTheme) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.12f)
+    val capsuleBaseColor = if (isDarkTheme) Color(0xCC111218) else Color(0xDCF6F8FC)
 
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-                .padding(bottom = 12.dp),
+                .padding(bottom = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -214,40 +209,119 @@ internal fun FedoraNavigationBar(
                     .wrapContentWidth()
                     .height(FlowNavigationDefaults.BarHeight),
             shape = CircleShape,
-            color = capsuleColor,
-            border =
-                BorderStroke(
-                    width = 0.85.dp,
-                    brush =
-                        Brush.verticalGradient(
-                            colors = listOf(outerBorderTop, outerBorderMid, outerBorderBottom),
-                        ),
-                ),
-            shadowElevation = if (isDarkTheme) 16.dp else 12.dp,
+            color = capsuleBaseColor,
+            shadowElevation = if (isDarkTheme) 18.dp else 12.dp,
             tonalElevation = 0.dp,
         ) {
             Box(
                 modifier =
                     Modifier
-                        .background(
-                            Brush.verticalGradient(
-                                colors =
-                                    if (isDarkTheme) {
-                                        listOf(
-                                            Color.White.copy(alpha = 0.07f),
-                                            Color.Transparent,
-                                            Color.Black.copy(alpha = 0.16f),
-                                        )
-                                    } else {
-                                        listOf(
-                                            Color.White.copy(alpha = 0.55f),
-                                            Color.Transparent,
-                                            Color.Black.copy(alpha = 0.04f),
-                                        )
-                                    },
-                            ),
-                        )
-                        .padding(4.dp)
+                        .drawWithCache {
+                            val cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
+                            val outerStroke = 0.9.dp.toPx()
+                            val innerStroke = 0.65.dp.toPx()
+                            val specularInset = 1.25.dp.toPx()
+
+                            val bodySheen =
+                                Brush.verticalGradient(
+                                    colors =
+                                        if (isDarkTheme) {
+                                            listOf(
+                                                Color(0xFFEAF4FF).copy(alpha = 0.12f),
+                                                Color.White.copy(alpha = 0.03f),
+                                                Color.Transparent,
+                                                Color.Black.copy(alpha = 0.24f),
+                                            )
+                                        } else {
+                                            listOf(
+                                                Color.White.copy(alpha = 0.72f),
+                                                Color.White.copy(alpha = 0.16f),
+                                                Color.Transparent,
+                                                Color.Black.copy(alpha = 0.05f),
+                                            )
+                                        },
+                                )
+
+                            val topGlossBand =
+                                Brush.verticalGradient(
+                                    colors =
+                                        if (isDarkTheme) {
+                                            listOf(
+                                                Color.White.copy(alpha = 0.16f),
+                                                Color.Transparent,
+                                            )
+                                        } else {
+                                            listOf(
+                                                Color.White.copy(alpha = 0.85f),
+                                                Color.Transparent,
+                                            )
+                                        },
+                                    startY = 0f,
+                                    endY = size.height * 0.42f,
+                                )
+
+                            val outerRim =
+                                Brush.linearGradient(
+                                    colors =
+                                        if (isDarkTheme) {
+                                            listOf(
+                                                Color(0xFFF0F8FF).copy(alpha = 0.42f),
+                                                Color.White.copy(alpha = 0.14f),
+                                                Color.White.copy(alpha = 0.06f),
+                                                Color(0xFFD6EAFF).copy(alpha = 0.24f),
+                                            )
+                                        } else {
+                                            listOf(
+                                                Color.White.copy(alpha = 0.95f),
+                                                Color.Black.copy(alpha = 0.07f),
+                                                Color.Black.copy(alpha = 0.05f),
+                                                Color.Black.copy(alpha = 0.13f),
+                                            )
+                                        },
+                                    start = Offset(0f, 0f),
+                                    end = Offset(size.width, size.height),
+                                )
+
+                            val innerDepthColor =
+                                if (isDarkTheme) {
+                                    Color.Black.copy(alpha = 0.38f)
+                                } else {
+                                    Color.White.copy(alpha = 0.65f)
+                                }
+
+                            onDrawBehind {
+                                // 1. Multi-stop translucent liquid glass body sheen
+                                drawRoundRect(brush = bodySheen, cornerRadius = cornerRadius)
+
+                                // 2. Curved top glass specular reflection
+                                drawRoundRect(
+                                    brush = topGlossBand,
+                                    topLeft = Offset(specularInset, specularInset),
+                                    size = Size(size.width - specularInset * 2f, size.height * 0.46f),
+                                    cornerRadius = CornerRadius(size.height * 0.45f, size.height * 0.45f),
+                                )
+
+                                // 3. Subtle inner bevel ring for physical glass thickness
+                                val bevelOffset = outerStroke + innerStroke * 0.5f
+                                drawRoundRect(
+                                    color = innerDepthColor,
+                                    topLeft = Offset(bevelOffset, bevelOffset),
+                                    size = Size(size.width - bevelOffset * 2f, size.height - bevelOffset * 2f),
+                                    cornerRadius = cornerRadius,
+                                    style = Stroke(width = innerStroke),
+                                )
+
+                                // 4. Crisp Fresnel specular outer glass rim
+                                drawRoundRect(
+                                    brush = outerRim,
+                                    topLeft = Offset(outerStroke / 2f, outerStroke / 2f),
+                                    size = Size(size.width - outerStroke, size.height - outerStroke),
+                                    cornerRadius = cornerRadius,
+                                    style = Stroke(width = outerStroke),
+                                )
+                            }
+                        }
+                        .padding(CapsuleInnerPadding)
                         .pointerInput(tabWidthPx, totalTabsCount) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
@@ -273,8 +347,8 @@ internal fun FedoraNavigationBar(
                                                         targetValue = finalSlot.toFloat(),
                                                         animationSpec =
                                                             spring(
-                                                                dampingRatio = 0.80f,
-                                                                stiffness = 380f,
+                                                                dampingRatio = 0.78f,
+                                                                stiffness = 420f,
                                                             ),
                                                     )
                                                 }
@@ -294,8 +368,8 @@ internal fun FedoraNavigationBar(
                                                         targetValue = tapSlot.toFloat(),
                                                         animationSpec =
                                                             spring(
-                                                                dampingRatio = 0.80f,
-                                                                stiffness = 380f,
+                                                                dampingRatio = 0.78f,
+                                                                stiffness = 420f,
                                                             ),
                                                     )
                                                 }
@@ -310,7 +384,7 @@ internal fun FedoraNavigationBar(
 
                                         currentX = change.position.x
                                         val diff = abs(currentX - startX)
-                                        if (!hasDragged && diff > touchSlop * 0.45f) {
+                                        if (!hasDragged && diff > touchSlop * 0.42f) {
                                             hasDragged = true
                                             isDragging = true
                                         }
@@ -340,83 +414,97 @@ internal fun FedoraNavigationBar(
                         },
                 contentAlignment = Alignment.CenterStart,
             ) {
-                // iOS 26 Liquid Glass sliding lens indicator (drawn in GPU/draw phase for 120Hz smoothness)
+                // iOS 26 Liquid Glass refractive sliding lens (pure GPU/draw-phase animation)
                 Box(
                     modifier =
                         Modifier
                             .graphicsLayer {
                                 translationX = indicatorOffset.value * tabWidthPx
-                                val velocityStretch = (abs(indicatorOffset.velocity) * 0.014f).coerceIn(0f, 0.08f)
-                                scaleX = 1f + 0.09f * lensMorph + velocityStretch
-                                scaleY = 1f + 0.11f * lensMorph
+                                val velocityStretch = (abs(indicatorOffset.velocity) * 0.015f).coerceIn(0f, 0.09f)
+                                scaleX = 1f + 0.085f * lensMorph + velocityStretch
+                                scaleY = 1f + 0.115f * lensMorph - velocityStretch * 0.25f
                             }
                             .width(tabWidth)
                             .fillMaxHeight()
                             .drawWithCache {
                                 val cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
-                                val strokeWidthPx = 1.dp.toPx()
+                                val baseStroke = 0.85.dp.toPx()
                                 onDrawBehind {
                                     val m = lensMorph.coerceIn(0f, 1f)
-                                    val fillTopAlpha =
-                                        if (isDarkTheme) 0.13f + 0.13f * m else 0.07f + 0.09f * m
-                                    val fillBottomAlpha =
-                                        if (isDarkTheme) 0.08f + 0.08f * m else 0.04f + 0.06f * m
                                     val baseTint = if (isDarkTheme) Color.White else Color.Black
 
-                                    // 1. Soft frosted capsule fill (brightens smoothly during glass lens morph)
+                                    // 1. Pillowy glass cushion fill (becomes brighter & more translucent as lens lifts)
+                                    val fillTop = if (isDarkTheme) 0.13f + 0.14f * m else 0.07f + 0.10f * m
+                                    val fillMid = if (isDarkTheme) 0.07f + 0.08f * m else 0.04f + 0.05f * m
+                                    val fillBottom = if (isDarkTheme) 0.10f + 0.10f * m else 0.05f + 0.07f * m
                                     drawRoundRect(
                                         brush =
                                             Brush.verticalGradient(
                                                 colors =
                                                     listOf(
-                                                        baseTint.copy(alpha = fillTopAlpha),
-                                                        baseTint.copy(alpha = fillBottomAlpha),
+                                                        baseTint.copy(alpha = fillTop),
+                                                        baseTint.copy(alpha = fillMid),
+                                                        baseTint.copy(alpha = fillBottom),
                                                     ),
                                             ),
                                         cornerRadius = cornerRadius,
                                     )
 
-                                    // 2. Subtle tinted refractive glow while gliding / scrubbing
-                                    if (m > 0.02f) {
-                                        drawRoundRect(
-                                            brush =
-                                                Brush.radialGradient(
-                                                    colors =
-                                                        listOf(
-                                                            accentColor.copy(alpha = 0.14f * m),
-                                                            Color.Transparent,
-                                                        ),
-                                                    center = Offset(size.width * 0.5f, size.height * 0.45f),
-                                                    radius = size.width * 0.72f,
-                                                ),
-                                            cornerRadius = cornerRadius,
-                                        )
-                                    }
+                                    // 2. Soft refractive accent bloom inside the liquid glass lens
+                                    drawRoundRect(
+                                        brush =
+                                            Brush.radialGradient(
+                                                colors =
+                                                    listOf(
+                                                        accentColor.copy(alpha = 0.07f + 0.14f * m),
+                                                        Color.Transparent,
+                                                    ),
+                                                center = Offset(size.width * 0.5f, size.height * 0.42f),
+                                                radius = size.width * 0.68f,
+                                            ),
+                                        cornerRadius = cornerRadius,
+                                    )
 
-                                    // 3. Top specular sheen + liquid glass rim (subtle at rest, radiant when active)
-                                    val rimTopAlpha =
-                                        if (isDarkTheme) 0.14f + 0.48f * m else 0.35f + 0.50f * m
-                                    val rimMidAlpha =
-                                        if (isDarkTheme) 0.04f + 0.16f * m else 0.08f + 0.18f * m
-                                    val rimBottomAlpha =
-                                        if (isDarkTheme) 0.07f + 0.28f * m else 0.12f + 0.26f * m
+                                    // 3. Top liquid gloss crescent simulating curved glass lens refraction
+                                    val glossAlpha = if (isDarkTheme) 0.12f + 0.26f * m else 0.45f + 0.35f * m
+                                    drawRoundRect(
+                                        brush =
+                                            Brush.verticalGradient(
+                                                colors =
+                                                    listOf(
+                                                        Color.White.copy(alpha = glossAlpha),
+                                                        Color.Transparent,
+                                                    ),
+                                                startY = 0f,
+                                                endY = size.height * 0.48f,
+                                            ),
+                                        topLeft = Offset(baseStroke * 2f, baseStroke),
+                                        size = Size(size.width - baseStroke * 4f, size.height * 0.44f),
+                                        cornerRadius = CornerRadius(size.height * 0.42f, size.height * 0.42f),
+                                    )
+
+                                    // 4. Crystalline Fresnel specular rim (subtle at rest, luminous when gliding)
+                                    val rimTopLeft = if (isDarkTheme) 0.20f + 0.54f * m else 0.45f + 0.45f * m
+                                    val rimMid = if (isDarkTheme) 0.04f + 0.18f * m else 0.08f + 0.20f * m
+                                    val rimBottomRight = if (isDarkTheme) 0.10f + 0.34f * m else 0.14f + 0.28f * m
+                                    val strokeWidth = baseStroke * (0.85f + 0.45f * m)
 
                                     drawRoundRect(
                                         brush =
                                             Brush.linearGradient(
                                                 colors =
                                                     listOf(
-                                                        Color.White.copy(alpha = rimTopAlpha),
-                                                        Color.White.copy(alpha = rimMidAlpha),
-                                                        Color.White.copy(alpha = rimBottomAlpha),
+                                                        Color(0xFFF2F9FF).copy(alpha = rimTopLeft),
+                                                        Color.White.copy(alpha = rimMid),
+                                                        Color(0xFFDCEEFF).copy(alpha = rimBottomRight),
                                                     ),
                                                 start = Offset(0f, 0f),
                                                 end = Offset(size.width, size.height),
                                             ),
-                                        topLeft = Offset(strokeWidthPx / 2f, strokeWidthPx / 2f),
-                                        size = Size(size.width - strokeWidthPx, size.height - strokeWidthPx),
+                                        topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f),
+                                        size = Size(size.width - strokeWidth, size.height - strokeWidth),
                                         cornerRadius = cornerRadius,
-                                        style = Stroke(width = strokeWidthPx * (0.75f + 0.45f * m)),
+                                        style = Stroke(width = strokeWidth),
                                     )
                                 }
                             },
@@ -467,7 +555,7 @@ internal fun FedoraNavigationBar(
                         ) {
                             val tint by animateColorAsState(
                                 targetValue = if (isOverflowHighlighted) accentColor else inactiveColor,
-                                animationSpec = tween(durationMillis = 150),
+                                animationSpec = tween(durationMillis = 140),
                                 label = "overflowNavTint",
                             )
                             Column(
@@ -480,12 +568,13 @@ internal fun FedoraNavigationBar(
                                     tint = tint,
                                     modifier = Modifier.size(NavIconSize),
                                 )
-                                Spacer(modifier = Modifier.height(2.dp))
+                                Spacer(modifier = Modifier.height(1.5.dp))
                                 Text(
                                     text = stringResource(R.string.nav_more),
                                     color = tint,
-                                    fontSize = 10.5.sp,
-                                    lineHeight = 12.sp,
+                                    fontSize = 9.5.sp,
+                                    lineHeight = 11.sp,
+                                    letterSpacing = 0.15.sp,
                                     fontWeight = if (isOverflowHighlighted) FontWeight.SemiBold else FontWeight.Medium,
                                     maxLines = 1,
                                     softWrap = false,
@@ -550,13 +639,13 @@ private fun AnimatedNavTabItem(
     inactiveColor: Color,
 ) {
     val itemScale by animateFloatAsState(
-        targetValue = if (highlighted) 1.05f else 0.98f,
-        animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMediumLow),
+        targetValue = if (highlighted) 1.05f else 0.97f,
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = 400f),
         label = "iosNavItemScale",
     )
     val contentColor by animateColorAsState(
         targetValue = if (highlighted) accentColor else inactiveColor,
-        animationSpec = tween(durationMillis = 150),
+        animationSpec = tween(durationMillis = 140),
         label = "iosNavItemTint",
     )
     val label = stringResource(tab.labelRes)
@@ -577,12 +666,13 @@ private fun AnimatedNavTabItem(
             tint = contentColor,
             modifier = Modifier.size(NavIconSize),
         )
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(1.5.dp))
         Text(
             text = label,
             color = contentColor,
-            fontSize = 10.5.sp,
-            lineHeight = 12.sp,
+            fontSize = 9.5.sp,
+            lineHeight = 11.sp,
+            letterSpacing = 0.15.sp,
             fontWeight = if (highlighted) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
             softWrap = false,
