@@ -4,20 +4,11 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Extension
@@ -39,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -48,9 +38,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.fedoratube.org.R
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.settings.SettingsPage
 import com.fedoratube.org.ui.components.settings.nav
 import com.fedoratube.org.ui.screens.settings.index.AboutIndex
@@ -63,16 +53,16 @@ private const val LICENSE_URL = "https://github.com/muhammadmarowan/FedoraTube/b
 private const val CREATOR_AVATAR_URL = "https://github.com/muhammadmarowan.png?size=144"
 private const val REPORT_EMAIL = "muhammadmarowan2007@gmail.com"
 
-private val LogoSize = 76.dp
 private val AvatarSize = 48.dp
 
-/** Redesigned modern About screen for FedoraTube. */
+/** Clean About screen for FedoraTube. */
 @Composable
 internal fun AboutScreen(
     onBack: (() -> Unit)?,
     highlight: String?,
     onOpenUpdate: () -> Unit = {},
 ) {
+    val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     var dialog by rememberSaveable { mutableStateOf<AboutDialog?>(null) }
     val open = { url: String -> runCatching { uriHandler.openUri(url) } }
@@ -82,12 +72,14 @@ internal fun AboutScreen(
         onBack = onBack,
         highlight = highlight,
     ) {
-        item("about.header") { AboutHeader() }
-
         group(key = "about.creator") {
             row(AboutIndex.creator.key) { shape ->
                 CreatorCard(shape = shape, onClick = { open(CREATOR_URL) })
             }
+        }
+
+        group(key = "about.report", header = R.string.section_report) {
+            nav(AboutIndex.report, icon = IosIcons.Mail, showChevron = false, onClick = { openReport(context) })
         }
 
         group(key = "about.legal", header = R.string.section_legal) {
@@ -112,81 +104,6 @@ internal fun openReport(context: Context) {
         }
     runCatching { context.startActivity(intent) }
         .onFailure { Toast.makeText(context, R.string.report_no_email_app, Toast.LENGTH_SHORT).show() }
-}
-
-@Composable
-private fun AboutHeader() {
-    val context = LocalContext.current
-    val unknown = stringResource(R.string.unknown)
-    val versionName =
-        remember {
-            runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }
-                .getOrNull()
-                ?.versionName ?: unknown
-        }
-
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-            shadowElevation = 6.dp,
-            modifier = Modifier.size(LogoSize),
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(
-                                colors =
-                                    listOf(
-                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    ),
-                            ),
-                        ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_notification_logo),
-                    contentDescription = null,
-                    modifier = Modifier.size(42.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-
-        Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
-        ) {
-            Text(
-                text = "v$versionName",
-                style =
-                    MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.5.sp,
-                    ),
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            )
-        }
-    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

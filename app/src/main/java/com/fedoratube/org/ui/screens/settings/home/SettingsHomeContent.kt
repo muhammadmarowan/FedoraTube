@@ -57,8 +57,6 @@ import com.fedoratube.org.ui.components.shared.DeepFlowState
 import com.fedoratube.org.ui.components.shared.FlowNavRow
 import com.fedoratube.org.ui.components.shared.FlowSwitchRow
 import com.fedoratube.org.ui.components.shared.deepFlowStatus
-import com.fedoratube.org.ui.screens.settings.about.openReport
-import com.fedoratube.org.ui.screens.settings.index.AboutIndex
 import com.fedoratube.org.ui.screens.settings.index.DestinationIndex
 import com.fedoratube.org.ui.screens.settings.index.HomeIndex
 import dagger.hilt.android.EntryPointAccessors
@@ -148,17 +146,6 @@ internal fun SettingsListScope.homeContent(
                 enabled = state.updateCheckingLabel == null,
                 showChevron = false,
                 icon = HomeRowIcons.Updates,
-            )
-        }
-        row(AboutIndex.report.key) { shape ->
-            val context = LocalContext.current
-            FlowNavRow(
-                title = stringResource(AboutIndex.report.title),
-                supportingText = AboutIndex.report.summary?.let { stringResource(it) },
-                onClick = { openReport(context) },
-                leadingIcon = IosIcons.Mail,
-                showChevron = false,
-                shape = shape,
             )
         }
     }

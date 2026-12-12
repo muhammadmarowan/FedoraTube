@@ -146,7 +146,7 @@ class HomeViewModel
 
             // Next pages of earlier searches a short load-more page may fetch.
             private const val DEEPER_SEARCH_PAGES = 2
-            private const val SEARCH_TIMEOUT_MS = 6_000L
+            private const val SEARCH_TIMEOUT_MS = 12_000L
         }
 
         private val relatedPickIds = ConcurrentHashMap.newKeySet<String>()
@@ -621,11 +621,12 @@ class HomeViewModel
                         currentRegionCode = region
                         regionalVideosUsedInFeed = 0
                         val recentSearches = recentUserSearches()
-                        // A refresh restarts the discovery tree at its roots (broad pass);
-                        // load-more regenerations then dig deeper per cluster.
+                        // Initial launch starts broad (depth 0); pulling to refresh on an existing
+                        // feed advances depth so consecutive refreshes pull genuinely fresh queries.
+                        val hasExistingFeed = _uiState.value.videos.isNotEmpty()
                         discoveryQueries.addAll(
                             FlowNeuroEngine.generateDiscoveryQueries(
-                                resetDepth = true,
+                                resetDepth = !hasExistingFeed,
                                 regionCode = region,
                                 recentSearchQueries = recentSearches,
                             ),
@@ -635,8 +636,8 @@ class HomeViewModel
                         val userSubs = subscriptionScope().boosted
                         val fetchStart = System.currentTimeMillis()
 
-                        // ── Wave 1: first 3 queries + related lanes; subscriptions come from the store ──
-                        val wave1QueryCount = discoveryQueries.size.coerceAtMost(3)
+                        // ── Wave 1: first 4 queries + related lanes; subscriptions come from the store ──
+                        val wave1QueryCount = discoveryQueries.size.coerceAtMost(4)
                         val wave1Queries = discoveryQueries.take(wave1QueryCount)
                         currentQueryIndex = wave1QueryCount
 
@@ -672,8 +673,8 @@ class HomeViewModel
                                 }
                             }
 
-                        val discoveryPairs = results.discovery
-                        val rawDiscovery = capRegionalDiscoveryPairs(discoveryPairs, region)
+                        var discoveryPairs = results.discovery
+                        var rawDiscovery = capRegionalDiscoveryPairs(discoveryPairs, region)
                         val relatedFetch = results.related
                         val rawRelated = relatedFetch.candidates
 
@@ -739,29 +740,107 @@ class HomeViewModel
                         val trace = if (snapshotRecorder.isRecording()) RankTrace() else null
                         snapshotTrace = trace
                         if (trace == null) snapshotFeedJob?.cancel()
-                        val lanes =
-                            buildHomeFeedLanes(
-                                rawSubs = storedFeed.storedSubscriptionVideos(now),
-                                rawDiscovery = rawDiscovery,
-                                rawMemory = rawMemory,
-                                rawRelated = rawRelated,
-                                rssFeed = storedFeed,
-                                watched = watched,
-                                exclusions = exclusions,
-                                isRecentlyShown = { id -> NeuroScoring.isRecentlySeen(brain.feedHistory[id], now) },
-                                taste = taste,
-                                now = now,
-                                freshSlotTarget = dynamicFreshSubSlots(userSubs.size),
-                                subAvatarMap = subAvatarMap,
-                                rank = { pool -> FlowNeuroEngine.rank(pool, userSubs, trace = trace) },
-                                rankRelevant = { pool ->
-                                    FlowNeuroEngine.rank(pool, userSubs, NeuroScoring.LANE_RELEVANCE_FLOOR, trace)
-                                },
-                                share = FlowNeuroEngine::shareByInterest,
-                                rawNeighbours = rawNeighbours,
-                                searchOf = queriesById(discoveryPairs)::get,
-                                excludedOnScreenIds = _uiState.value.videos.mapTo(HashSet()) { it.id },
-                            )
+                        val onScreenIds = _uiState.value.videos.mapTo(HashSet()) { it.id }
+                        val rankBase: suspend (List<Video>) -> List<Video> = { pool ->
+                            FlowNeuroEngine.rank(pool, userSubs, trace = trace)
+                        }
+                        val rankStrict: suspend (List<Video>) -> List<Video> = { pool ->
+                            FlowNeuroEngine.rank(pool, userSubs, NeuroScoring.LANE_RELEVANCE_FLOOR, trace)
+                        }
+
+                        suspend fun assembleFrom(
+                            discoveryInput: List<Video>,
+                            discoveryPairsInput: List<Pair<String, List<Video>>>,
+                            excludeIds: Set<String>,
+                            relevantRanker: suspend (List<Video>) -> List<Video>,
+                        ): Pair<HomeFeedLanes, HomeFeedMix> {
+                            val builtLanes =
+                                buildHomeFeedLanes(
+                                    rawSubs = storedFeed.storedSubscriptionVideos(now),
+                                    rawDiscovery = discoveryInput,
+                                    rawMemory = rawMemory,
+                                    rawRelated = rawRelated,
+                                    rssFeed = storedFeed,
+                                    watched = watched,
+                                    exclusions = exclusions,
+                                    isRecentlyShown = { id -> NeuroScoring.isRecentlySeen(brain.feedHistory[id], now) },
+                                    taste = taste,
+                                    now = now,
+                                    freshSlotTarget = dynamicFreshSubSlots(userSubs.size),
+                                    subAvatarMap = subAvatarMap,
+                                    rank = rankBase,
+                                    rankRelevant = relevantRanker,
+                                    share = FlowNeuroEngine::shareByInterest,
+                                    rawNeighbours = rawNeighbours,
+                                    searchOf = queriesById(discoveryPairsInput)::get,
+                                    excludedOnScreenIds = excludeIds,
+                                )
+                            val assembledMix =
+                                assembleHomeFeed(
+                                    lanes = builtLanes,
+                                    onScreenIds = excludeIds,
+                                    subCount = userSubs.size,
+                                    totalInteractions = brain.totalInteractions,
+                                )
+                            return builtLanes to assembledMix
+                        }
+
+                        var (lanes, mix) = assembleFrom(rawDiscovery, discoveryPairs, onScreenIds, rankStrict)
+
+                        // Fallback Wave 1b: if Wave 1 returned too few videos (slow network, timeouts,
+                        // regional caps, or all results overlapping onScreenIds), fetch more queries
+                        // before ever reporting a refresh failure.
+                        if (mix.videos.size < 4 && currentQueryIndex < discoveryQueries.size) {
+                            val extraQueries = discoveryQueries.drop(currentQueryIndex).take(4)
+                            currentQueryIndex += extraQueries.size
+                            if (extraQueries.isNotEmpty()) {
+                                val extraPairs =
+                                    supervisorScope {
+                                        extraQueries
+                                            .map { query ->
+                                                async {
+                                                    query to
+                                                        runCatching {
+                                                            withTimeoutOrNull(SEARCH_TIMEOUT_MS) { searchPages.firstPage(query) }
+                                                        }.getOrNull().orEmpty()
+                                                }
+                                            }.awaitAll()
+                                    }
+                                discoveryPairs = discoveryPairs + extraPairs
+                                rawDiscovery = (rawDiscovery + capRegionalDiscoveryPairs(extraPairs, region)).distinctBy { it.id }
+                                reportQueryNovelty(extraPairs)
+                                val retried = assembleFrom(rawDiscovery, discoveryPairs, onScreenIds, rankStrict)
+                                lanes = retried.first
+                                mix = retried.second
+                            }
+                        }
+
+                        // Fallback 2: merge persisted reserve & relax relevance floor if still empty.
+                        if (mix.videos.isEmpty()) {
+                            val reserveVideos =
+                                runCatching {
+                                    persistentHomeFeedCache.loadReservePage(
+                                        cacheFilters(),
+                                        maxRelated = 20,
+                                        maxDiscovery = 20,
+                                    ).map { it.video }
+                                }.getOrDefault(emptyList())
+                            val uncappedDiscovery =
+                                (rawDiscovery + reserveVideos + discoveryPairs.flatMap { it.second }.filterValid())
+                                    .distinctBy { it.id }
+                            if (uncappedDiscovery.isNotEmpty() || rawRelated.isNotEmpty() || storedFeed.isNotEmpty()) {
+                                val relaxed = assembleFrom(uncappedDiscovery, discoveryPairs, onScreenIds, rankBase)
+                                lanes = relaxed.first
+                                mix = relaxed.second
+                                // Fallback 3: if every fetched candidate overlapped onScreenIds,
+                                // allow re-ordering without excluding onScreenIds so refresh succeeds.
+                                if (mix.videos.isEmpty() && onScreenIds.isNotEmpty()) {
+                                    val unblocked = assembleFrom(uncappedDiscovery, discoveryPairs, emptySet(), rankBase)
+                                    lanes = unblocked.first
+                                    mix = unblocked.second
+                                }
+                            }
+                        }
 
                         Log.d(
                             TAG,
@@ -769,13 +848,6 @@ class HomeViewModel
                                 "memory=${lanes.memoryPoolSize}, related=${rawRelated.size}, subCount=${userSubs.size}",
                         )
 
-                        val mix =
-                            assembleHomeFeed(
-                                lanes = lanes,
-                                onScreenIds = _uiState.value.videos.mapTo(HashSet()) { it.id },
-                                subCount = userSubs.size,
-                                totalInteractions = brain.totalInteractions,
-                            )
                         val finalMix = mix.videos
                         subsBacklog = mix.subsBacklog
                         channelMemoryQuota = mix.quotas[FeedSource.CHANNEL_MEMORY] ?: 0
@@ -955,7 +1027,7 @@ class HomeViewModel
                                     .map { q ->
                                         async {
                                             q to (
-                                                withTimeoutOrNull(6_000L) {
+                                                withTimeoutOrNull(SEARCH_TIMEOUT_MS) {
                                                     try {
                                                         searchPages.firstPage(q)
                                                     } catch (cancellation: CancellationException) {

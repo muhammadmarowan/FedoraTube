@@ -55,14 +55,14 @@ android {
         applicationId = "com.fedoratube.org"
         minSdk = 26
         targetSdk = 37
-        versionCode = 57
-        versionName = "2.0.7"
+        versionCode = 58
+        versionName = "1.0.0.0"
 
         buildConfigField("String", "APP_LANGUAGE_TAGS", "\"${(listOf("en") + translatedLocaleTags()).joinToString(",")}\"")
         // Last.fm keys come from the CI secrets; builds without them ask the viewer for their own key.
         buildConfigField("String", "LASTFM_API_KEY", "\"${secretValue("lastfmApiKey", "lastfm.apiKey", "LASTFM_API_KEY")}\"")
         buildConfigField("String", "LASTFM_API_SECRET", "\"${secretValue("lastfmApiSecret", "lastfm.apiSecret", "LASTFM_API_SECRET")}\"")
-        buildConfigField("Boolean", "IS_PRE_RELEASE", "true")
+        buildConfigField("Boolean", "IS_PRE_RELEASE", "false")
 
         testInstrumentationRunner = "com.fedoratube.org.HiltTestRunner"
         vectorDrawables {

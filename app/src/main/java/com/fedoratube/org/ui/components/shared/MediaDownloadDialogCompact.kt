@@ -1,6 +1,7 @@
 package com.fedoratube.org.ui.components.shared
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -73,8 +74,8 @@ private val downloadPrefsScope = CoroutineScope(SupervisorJob() + Dispatchers.IO
 private const val UNRANKED_CODEC = 99
 
 /**
- * Professional iOS-style Liquid Glass compact download quality sheet with visual quality pills,
- * codec selector chips, sleek thread stepper, and glossy capsule Download CTA.
+ * Clean, professional solid-dark download quality sheet with preview header,
+ * pill quality & format selectors, compact thread stepper, and prominent capsule Download CTA.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -169,14 +170,17 @@ fun MediaDownloadDialogCompact(
         onDismiss()
     }
 
-    val isDark = LiquidGlassDefaults.isDarkSurface()
     val accent = MaterialTheme.colorScheme.primary
     val onSurface = MaterialTheme.colorScheme.onSurface
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val cardColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val chipSurface = MaterialTheme.colorScheme.surfaceContainerHighest
+    val cardBorder = BorderStroke(0.8.dp, onSurface.copy(alpha = 0.08f))
 
     FlowCenteredPopupDialog(
         onDismissRequest = onDismiss,
-        useLiquidGlass = true,
+        containerColor = Color.Black,
+        useLiquidGlass = false,
     ) {
         Column(
             modifier =
@@ -185,93 +189,114 @@ fun MediaDownloadDialogCompact(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
-            // Header with thumbnail preview + close glass circle
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            // Header Card with Video Thumbnail + Active Quality Summary + Close button
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = cardColor,
+                border = cardBorder,
+                tonalElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                AsyncImage(
-                    model = thumbnailUrlOrNull(video.thumbnailUrl),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier =
-                        Modifier
-                            .width(64.dp)
-                            .aspectRatio(16f / 9f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .border(0.75.dp, onSurface.copy(alpha = 0.14f), RoundedCornerShape(10.dp)),
-                )
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.download_video),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
-                        color = onSurface,
-                    )
-                    Text(
-                        text = listOfNotNull(if (hasVideo) "${selectedHeight}p" else null, selectedSizeText).joinToString(separatorDot)
-                            .ifBlank { video.channelName },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = accent,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                LiquidGlassCircleButton(
-                    onClick = onDismiss,
-                    size = 32.dp,
-                    containerColor = LiquidGlassDefaults.cardColor(isDark),
-                    border = LiquidGlassDefaults.borderStroke(isDark, width = 0.75.dp),
-                    rippleColor = onSurface,
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = IosIcons.Xmark,
-                        contentDescription = stringResource(R.string.close),
-                        tint = onSurface,
-                        modifier = Modifier.size(15.dp),
+                    AsyncImage(
+                        model = thumbnailUrlOrNull(video.thumbnailUrl),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier =
+                            Modifier
+                                .width(72.dp)
+                                .aspectRatio(16f / 9f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .border(0.75.dp, onSurface.copy(alpha = 0.12f), RoundedCornerShape(10.dp)),
                     )
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.download_video),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp),
+                            color = onSurface,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text =
+                                listOfNotNull(
+                                    if (hasVideo) "${selectedHeight}p" else null,
+                                    selectedSizeText,
+                                ).joinToString(separatorDot).ifBlank { video.channelName },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = accent,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(chipSurface)
+                                .clickable(onClick = onDismiss),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = IosIcons.Xmark,
+                            contentDescription = stringResource(R.string.close),
+                            tint = onSurfaceVariant,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
                 }
             }
 
             Spacer(Modifier.height(12.dp))
 
-            // iOS Rounded Title Input
+            // Clean Solid-Dark Title Input
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
                 label = { Text(stringResource(R.string.download_title_label)) },
-                leadingIcon = { Icon(IosIcons.Pencil, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = IosIcons.Pencil,
+                        contentDescription = null,
+                        tint = onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 colors =
                     OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = accent,
-                        unfocusedBorderColor = onSurface.copy(alpha = 0.16f),
-                        focusedContainerColor = LiquidGlassDefaults.cardColor(isDark),
-                        unfocusedContainerColor = LiquidGlassDefaults.cardColor(isDark),
+                        unfocusedBorderColor = onSurface.copy(alpha = 0.10f),
+                        focusedContainerColor = cardColor,
+                        unfocusedContainerColor = cardColor,
                     ),
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
 
             if (hasVideo) {
-                // Grouped iOS Glass Card for Quality, Format, and Threads
+                // Grouped Solid-Dark Settings Card for Quality, Format, and Threads
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = LiquidGlassDefaults.cardColor(isDark),
-                    border = LiquidGlassDefaults.borderStroke(isDark, width = 0.8.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    color = cardColor,
+                    border = cardBorder,
                     tonalElevation = 0.dp,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         // Quality Pill Selector
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -311,18 +336,18 @@ fun MediaDownloadDialogCompact(
                                     Box(
                                         modifier =
                                             Modifier
-                                                .clip(CircleShape)
-                                                .background(if (selected) accent else onSurface.copy(alpha = 0.08f))
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(if (selected) accent else chipSurface)
                                                 .border(
                                                     width = 0.8.dp,
-                                                    color = if (selected) accent else onSurface.copy(alpha = 0.14f),
-                                                    shape = CircleShape,
+                                                    color = if (selected) accent else onSurface.copy(alpha = 0.08f),
+                                                    shape = RoundedCornerShape(12.dp),
                                                 )
                                                 .clickable {
                                                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                                     selectedHeight = h
                                                 }
-                                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                                                .padding(horizontal = 14.dp, vertical = 9.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Row(
@@ -351,12 +376,12 @@ fun MediaDownloadDialogCompact(
                         if (codecsForHeight.isNotEmpty()) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 16.dp),
-                                thickness = 0.55.dp,
-                                color = onSurface.copy(alpha = 0.10f),
+                                thickness = 0.6.dp,
+                                color = onSurface.copy(alpha = 0.08f),
                             )
 
                             // Format / Codec Pill Selector
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(
                                     text = stringResource(R.string.download_format_label),
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
@@ -376,18 +401,18 @@ fun MediaDownloadDialogCompact(
                                         Box(
                                             modifier =
                                                 Modifier
-                                                    .clip(CircleShape)
-                                                    .background(if (selected) accent.copy(alpha = 0.20f) else onSurface.copy(alpha = 0.06f))
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(if (selected) accent.copy(alpha = 0.18f) else chipSurface)
                                                     .border(
-                                                        width = 0.8.dp,
-                                                        color = if (selected) accent.copy(alpha = 0.55f) else onSurface.copy(alpha = 0.12f),
-                                                        shape = CircleShape,
+                                                        width = 0.9.dp,
+                                                        color = if (selected) accent.copy(alpha = 0.65f) else onSurface.copy(alpha = 0.08f),
+                                                        shape = RoundedCornerShape(12.dp),
                                                     )
                                                     .clickable {
                                                         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                                         selectedCodec = codec
                                                     }
-                                                    .padding(horizontal = 13.dp, vertical = 7.dp),
+                                                    .padding(horizontal = 13.dp, vertical = 8.dp),
                                         ) {
                                             Text(
                                                 text = codecOptionLabel(codec, separatorDot),
@@ -403,11 +428,11 @@ fun MediaDownloadDialogCompact(
 
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 16.dp),
-                            thickness = 0.55.dp,
-                            color = onSurface.copy(alpha = 0.10f),
+                            thickness = 0.6.dp,
+                            color = onSurface.copy(alpha = 0.08f),
                         )
 
-                        // Sleek iOS Thread Stepper Row
+                        // Thread Stepper Row
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -423,24 +448,24 @@ fun MediaDownloadDialogCompact(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                LiquidGlassCircleButton(
-                                    onClick = {
-                                        haptics.performHapticFeedback(
-                                            if (currentThreads > MIN_THREADS) HapticFeedbackType.SegmentTick else HapticFeedbackType.Reject,
-                                        )
-                                        threads = (currentThreads - 1).coerceAtLeast(MIN_THREADS)
-                                    },
-                                    enabled = currentThreads > MIN_THREADS,
-                                    size = 32.dp,
-                                    containerColor = onSurface.copy(alpha = 0.09f),
-                                    border = LiquidGlassDefaults.borderStroke(isDark, width = 0.75.dp),
-                                    rippleColor = onSurface,
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(chipSurface)
+                                            .border(0.75.dp, onSurface.copy(alpha = 0.08f), CircleShape)
+                                            .clickable(enabled = currentThreads > MIN_THREADS) {
+                                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                                threads = (currentThreads - 1).coerceAtLeast(MIN_THREADS)
+                                            },
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
                                         text = "−",
                                         fontSize = 18.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (currentThreads > MIN_THREADS) onSurface else onSurfaceVariant.copy(alpha = 0.4f),
+                                        color = if (currentThreads > MIN_THREADS) onSurface else onSurfaceVariant.copy(alpha = 0.35f),
                                     )
                                 }
                                 Text(
@@ -448,23 +473,23 @@ fun MediaDownloadDialogCompact(
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = onSurface,
                                 )
-                                LiquidGlassCircleButton(
-                                    onClick = {
-                                        haptics.performHapticFeedback(
-                                            if (currentThreads < MAX_THREADS) HapticFeedbackType.SegmentTick else HapticFeedbackType.Reject,
-                                        )
-                                        threads = (currentThreads + 1).coerceAtMost(MAX_THREADS)
-                                    },
-                                    enabled = currentThreads < MAX_THREADS,
-                                    size = 32.dp,
-                                    containerColor = onSurface.copy(alpha = 0.09f),
-                                    border = LiquidGlassDefaults.borderStroke(isDark, width = 0.75.dp),
-                                    rippleColor = onSurface,
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(chipSurface)
+                                            .border(0.75.dp, onSurface.copy(alpha = 0.08f), CircleShape)
+                                            .clickable(enabled = currentThreads < MAX_THREADS) {
+                                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                                threads = (currentThreads + 1).coerceAtMost(MAX_THREADS)
+                                            },
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
                                         imageVector = IosIcons.Plus,
                                         contentDescription = stringResource(R.string.download_threads_increase),
-                                        tint = if (currentThreads < MAX_THREADS) onSurface else onSurfaceVariant.copy(alpha = 0.4f),
+                                        tint = if (currentThreads < MAX_THREADS) onSurface else onSurfaceVariant.copy(alpha = 0.35f),
                                         modifier = Modifier.size(16.dp),
                                     )
                                 }
@@ -473,17 +498,24 @@ fun MediaDownloadDialogCompact(
                     }
                 }
             } else {
-                Text(
-                    text = stringResource(R.string.no_download_streams),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
-                )
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = cardColor,
+                    border = cardBorder,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = stringResource(R.string.no_download_streams),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
             }
 
             Spacer(Modifier.height(16.dp))
 
-            // Primary Glossy iOS Download CTA
+            // Primary Capsule Download CTA
             Button(
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -496,7 +528,7 @@ fun MediaDownloadDialogCompact(
                         containerColor = accent,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
-                modifier = Modifier.fillMaxWidth().height(50.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
             ) {
                 Icon(
                     imageVector = IosIcons.ArrowDownCircle,

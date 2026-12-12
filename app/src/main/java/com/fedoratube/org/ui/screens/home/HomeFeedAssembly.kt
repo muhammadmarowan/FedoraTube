@@ -242,10 +242,10 @@ internal fun assembleHomeFeed(
     var freshAdded = 0
 
     if (onScreenIds.isNotEmpty()) {
-        // The lanes already dropped on-screen ids on the way in, but match the freshCandidates
-        // guard anyway so no pinned duplicate survives even if that changes.
+        // Only hard-exclude all currently visible cards when the fresh pool has enough
+        // new items to build a real page; otherwise let fresh items lead and avoid an empty refresh.
         val freshCandidateCount = lanes.freshCandidates.distinctBy { it.id }.count { it.id !in onScreenIds }
-        if (freshCandidateCount >= 1) {
+        if (freshCandidateCount >= 6) {
             usedVideoIds += onScreenIds
         }
     }
