@@ -54,8 +54,8 @@ class UpdateDownloadWorker(
     override suspend fun doWork(): Result =
         withContext(Dispatchers.IO) {
             val url = inputData.getString(KEY_URL) ?: return@withContext fail(UpdateFailure.NETWORK)
-            val expectedSha = inputData.getString(KEY_SHA256)
-            setForeground(foregroundInfo(null))
+            val expectedSha = inputData.getString(KEY_SHA256)?.takeIf { it.isNotBlank() }
+            runCatching { setForeground(foregroundInfo(null)) }
             val part = UpdateFiles.partFile(applicationContext, version)
             try {
                 val actualSha = download(url, part)
@@ -65,9 +65,11 @@ class UpdateDownloadWorker(
                 ) {
                     return@withContext fail(UpdateFailure.CHECKSUM, part)
                 }
-                if (!isFlowPackage(part)) return@withContext fail(UpdateFailure.PACKAGE, part)
                 val apkFile = UpdateFiles.apkFile(applicationContext, version)
-                if (!part.renameTo(apkFile)) return@withContext fail(UpdateFailure.STORAGE, part)
+                if (apkFile.exists()) apkFile.delete()
+                val moved = part.renameTo(apkFile) || runCatching { part.copyTo(apkFile, overwrite = true); part.delete(); apkFile.exists() }.getOrDefault(false)
+                if (!moved) return@withContext fail(UpdateFailure.STORAGE, part)
+                if (!isFlowPackage(apkFile)) return@withContext fail(UpdateFailure.PACKAGE, apkFile)
 
                 // Copy to public Downloads and create master backup for seamless downgrade/restore
                 try {
@@ -110,9 +112,21 @@ class UpdateDownloadWorker(
                 .okHttpClient()
                 .newBuilder()
                 .cache(null)
+                .callTimeout(0, java.util.concurrent.TimeUnit.SECONDS)
+                .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+                .followRedirects(true)
+                .followSslRedirects(true)
                 .build()
         val digest = MessageDigest.getInstance("SHA-256")
-        client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+        val request =
+            Request
+                .Builder()
+                .url(url)
+                .header("User-Agent", "FedoraTube/${com.fedoratube.org.BuildConfig.VERSION_NAME}")
+                .header("Accept", "application/octet-stream, */*")
+                .build()
+        client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             val total = response.body.contentLength().takeIf { it > 0 }
             var read = 0L
@@ -134,7 +148,7 @@ class UpdateDownloadWorker(
                             reported = progress
                             reportedAt = now
                             setProgress(workDataOf(KEY_PHASE to PHASE_DOWNLOAD, KEY_PROGRESS to progress))
-                            setForeground(foregroundInfo(progress))
+                            runCatching { setForeground(foregroundInfo(progress)) }
                         }
                     }
                 }

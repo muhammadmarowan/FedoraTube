@@ -41,7 +41,7 @@ object FlowNavigationDefaults {
      * The bar's height above the system navigation inset: Material's short navigation bar
      * container. The bar reports its real height, which grows past this at large font scales.
      */
-    val BarHeight: Dp = 54.dp
+    val BarHeight: Dp = 64.dp
 }
 
 /**
@@ -148,8 +148,24 @@ private fun BoxScope.NavigationBarSlot(
     AnimatedVisibility(
         visible = visible,
         modifier = Modifier.align(Alignment.BottomCenter),
-        enter = slideInVertically(animationSpec = androidx.compose.animation.core.tween(durationMillis = 240, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { it },
-        exit = slideOutVertically(animationSpec = androidx.compose.animation.core.tween(durationMillis = 200, easing = androidx.compose.animation.core.FastOutLinearInEasing)) { it },
+        enter =
+            fadeIn(animationSpec = androidx.compose.animation.core.tween(durationMillis = 180)) +
+                slideInVertically(
+                    animationSpec =
+                        androidx.compose.animation.core.spring(
+                            dampingRatio = 0.86f,
+                            stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
+                        ),
+                ) { it },
+        exit =
+            fadeOut(animationSpec = androidx.compose.animation.core.tween(durationMillis = 150)) +
+                slideOutVertically(
+                    animationSpec =
+                        androidx.compose.animation.core.tween(
+                            durationMillis = 200,
+                            easing = androidx.compose.animation.core.FastOutLinearInEasing,
+                        ),
+                ) { it },
     ) {
         FlowNavigationBar(
             tabs = tabs,

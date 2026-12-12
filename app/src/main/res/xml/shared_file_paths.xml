@@ -10,4 +10,8 @@
     <cache-path
         name="apk"
         path="apk/" />
+    <!-- Downloaded in-app update APKs for FileProvider installer fallback. -->
+    <cache-path
+        name="updates"
+        path="updates/" />
 </paths>

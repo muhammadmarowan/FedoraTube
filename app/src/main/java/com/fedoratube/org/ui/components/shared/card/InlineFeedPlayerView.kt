@@ -3,8 +3,11 @@ package com.fedoratube.org.ui.components.shared.card
 import android.view.ViewGroup
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,15 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -58,9 +55,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.Role
 import com.fedoratube.org.player.feed.FeedPlaybackManager
 import com.fedoratube.org.ui.components.icons.IosIcons
 import kotlin.math.roundToInt
@@ -166,7 +163,7 @@ internal fun InlineFeedPlayerView(
                 com.fedoratube.org.data.local.PlayerPreferences(context).doubleTapSeekSeconds
             }.collectAsStateWithLifecycle(initialValue = 10)
 
-            // Top right frosted iOS glass controls: Mute + Fast-forward
+            // Top right frosted iOS glass controls: Mute + Fast-forward (single crisp circle, no 48dp IconButton halo)
             Column(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -174,45 +171,21 @@ internal fun InlineFeedPlayerView(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                IconButton(
+                FeedOverlayGlassButton(
+                    icon = if (isMuted) IosIcons.SpeakerSlashFill else IosIcons.SpeakerWaveFill,
+                    contentDescription = if (isMuted) "Unmute" else "Mute",
                     onClick = { FeedPlaybackManager.toggleMute() },
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .border(0.75.dp, Color.White.copy(alpha = 0.24f), CircleShape),
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = Color(0xB8141418),
-                        contentColor = Color.White,
-                    ),
-                ) {
-                    Icon(
-                        imageVector = if (isMuted) IosIcons.SpeakerSlash else IosIcons.SpeakerWave,
-                        contentDescription = if (isMuted) "Unmute" else "Mute",
-                        modifier = Modifier.size(17.dp),
-                    )
-                }
+                )
 
                 if (!isLive && durationMs > 0) {
-                    IconButton(
+                    FeedOverlayGlassButton(
+                        icon = IosIcons.ForwardFill,
+                        contentDescription = "Fast forward",
                         onClick = {
                             val target = (currentPositionMs + doubleTapSeekSeconds * 1000L).coerceAtMost(durationMs)
                             FeedPlaybackManager.seekTo(target)
                         },
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .border(0.75.dp, Color.White.copy(alpha = 0.24f), CircleShape),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color(0xB8141418),
-                            contentColor = Color.White,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = IosIcons.ForwardFill,
-                            contentDescription = "Fast forward",
-                            modifier = Modifier.size(17.dp),
-                        )
-                    }
+                    )
                 }
             }
 
@@ -316,5 +289,44 @@ internal fun InlineFeedPlayerView(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FeedOverlayGlassButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .background(Color(0xB8141418))
+            .border(
+                width = 0.75.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.30f),
+                        Color.White.copy(alpha = 0.10f),
+                    ),
+                ),
+                shape = CircleShape,
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(bounded = true, color = Color.White),
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = Color.White,
+            modifier = Modifier.size(17.dp),
+        )
     }
 }

@@ -133,45 +133,43 @@ object IosIcons {
     }
 
     val SubscriptionsFill: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "IosSubscriptionsFill",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f,
-        ).apply {
-            path(
-                fill = null,
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.9f,
-                strokeLineCap = StrokeCap.Round,
-            ) {
-                moveTo(7.5f, 4.25f)
-                horizontalLineTo(16.5f)
-                moveTo(5.5f, 7.25f)
-                horizontalLineTo(18.5f)
-            }
-            path(
-                fill = SolidColor(Color.Black),
-                pathFillType = PathFillType.EvenOdd,
-            ) {
-                moveTo(5.5f, 9.75f)
-                horizontalLineTo(18.5f)
-                curveTo(19.88f, 9.75f, 21.0f, 10.87f, 21.0f, 12.25f)
-                verticalLineTo(18.0f)
-                curveTo(21.0f, 19.38f, 19.88f, 20.5f, 18.5f, 20.5f)
-                horizontalLineTo(5.5f)
-                curveTo(4.12f, 20.5f, 3.0f, 19.38f, 3.0f, 18.0f)
-                verticalLineTo(12.25f)
-                curveTo(3.0f, 10.87f, 4.12f, 9.75f, 5.5f, 9.75f)
-                close()
-                // Cutout play glyph
-                moveTo(10.2f, 12.6f)
-                lineTo(15.2f, 15.15f)
-                lineTo(10.2f, 17.7f)
-                close()
-            }
-        }.build()
+        // Bold solid rounded SF-Symbol stacked cards with crisp play cutout (matching iOS 26 tab bar)
+        fillIcon("IosSubscriptionsFill") {
+            // Top rounded back pill bar
+            moveTo(7.4f, 3.25f)
+            horizontalLineTo(16.6f)
+            curveTo(17.15f, 3.25f, 17.6f, 3.7f, 17.6f, 4.25f)
+            curveTo(17.6f, 4.8f, 17.15f, 5.25f, 16.6f, 5.25f)
+            horizontalLineTo(7.4f)
+            curveTo(6.85f, 5.25f, 6.4f, 4.8f, 6.4f, 4.25f)
+            curveTo(6.4f, 3.7f, 6.85f, 3.25f, 7.4f, 3.25f)
+            close()
+            // Middle rounded deck bar
+            moveTo(5.3f, 6.35f)
+            horizontalLineTo(18.7f)
+            curveTo(19.25f, 6.35f, 19.7f, 6.8f, 19.7f, 7.35f)
+            curveTo(19.7f, 7.9f, 19.25f, 8.35f, 18.7f, 8.35f)
+            horizontalLineTo(5.3f)
+            curveTo(4.75f, 8.35f, 4.3f, 7.9f, 4.3f, 7.35f)
+            curveTo(4.3f, 6.8f, 4.75f, 6.35f, 5.3f, 6.35f)
+            close()
+            // Main solid rounded video card
+            moveTo(5.5f, 9.6f)
+            horizontalLineTo(18.5f)
+            curveTo(20.02f, 9.6f, 21.25f, 10.83f, 21.25f, 12.35f)
+            verticalLineTo(17.95f)
+            curveTo(21.25f, 19.47f, 20.02f, 20.7f, 18.5f, 20.7f)
+            horizontalLineTo(5.5f)
+            curveTo(3.98f, 20.7f, 2.75f, 19.47f, 2.75f, 17.95f)
+            verticalLineTo(12.35f)
+            curveTo(2.75f, 10.83f, 3.98f, 9.6f, 5.5f, 9.6f)
+            close()
+            // Crisp rounded play cutout
+            moveTo(10.0f, 12.45f)
+            lineTo(15.35f, 15.15f)
+            lineTo(10.0f, 17.85f)
+            close()
+        }
     }
 
     val Library: ImageVector by lazy {
@@ -201,45 +199,37 @@ object IosIcons {
     }
 
     val LibraryFill: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "IosLibraryFill",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f,
-        ).apply {
-            path(
-                fill = null,
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.9f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            ) {
-                moveTo(4.0f, 8.0f)
-                verticalLineTo(17.5f)
-                curveTo(4.0f, 19.16f, 5.34f, 20.5f, 7.0f, 20.5f)
-                horizontalLineTo(16.5f)
-            }
-            path(
-                fill = SolidColor(Color.Black),
-                pathFillType = PathFillType.EvenOdd,
-            ) {
-                moveTo(9.0f, 3.5f)
-                horizontalLineTo(18.5f)
-                curveTo(19.88f, 3.5f, 21.0f, 4.62f, 21.0f, 6.0f)
-                verticalLineTo(15.0f)
-                curveTo(21.0f, 16.38f, 19.88f, 17.5f, 18.5f, 17.5f)
-                horizontalLineTo(9.0f)
-                curveTo(7.62f, 17.5f, 6.5f, 16.38f, 6.5f, 15.0f)
-                verticalLineTo(6.0f)
-                curveTo(6.5f, 4.62f, 7.62f, 3.5f, 9.0f, 3.5f)
-                close()
-                moveTo(11.9f, 7.8f)
-                lineTo(16.5f, 10.5f)
-                lineTo(11.9f, 13.2f)
-                close()
-            }
-        }.build()
+        // Bold solid SF-Symbol layered collection card (matching iOS 26 solid tab icons)
+        fillIcon("IosLibraryFill") {
+            // Solid back L-tray shelf
+            moveTo(3.9f, 7.4f)
+            curveTo(4.45f, 7.4f, 4.9f, 7.85f, 4.9f, 8.4f)
+            verticalLineTo(17.1f)
+            curveTo(4.9f, 18.26f, 5.84f, 19.2f, 7.0f, 19.2f)
+            horizontalLineTo(15.8f)
+            curveTo(16.35f, 19.2f, 16.8f, 19.65f, 16.8f, 20.2f)
+            curveTo(16.8f, 20.75f, 16.35f, 21.2f, 15.8f, 21.2f)
+            horizontalLineTo(6.8f)
+            curveTo(4.65f, 21.2f, 2.9f, 19.45f, 2.9f, 17.3f)
+            verticalLineTo(8.4f)
+            curveTo(2.9f, 7.85f, 3.35f, 7.4f, 3.9f, 7.4f)
+            close()
+            // Solid front rounded media square with play cutout
+            moveTo(9.1f, 3.25f)
+            horizontalLineTo(18.35f)
+            curveTo(19.87f, 3.25f, 21.1f, 4.48f, 21.1f, 6.0f)
+            verticalLineTo(15.0f)
+            curveTo(21.1f, 16.52f, 19.87f, 17.75f, 18.35f, 17.75f)
+            horizontalLineTo(9.1f)
+            curveTo(7.58f, 17.75f, 6.35f, 16.52f, 6.35f, 15.0f)
+            verticalLineTo(6.0f)
+            curveTo(6.35f, 4.48f, 7.58f, 3.25f, 9.1f, 3.25f)
+            close()
+            moveTo(11.75f, 7.65f)
+            lineTo(16.65f, 10.5f)
+            lineTo(11.75f, 13.35f)
+            close()
+        }
     }
 
     val MagnifyingGlass: ImageVector by lazy {
@@ -463,6 +453,86 @@ object IosIcons {
             moveTo(20.0f, 9.5f)
             lineTo(15.5f, 14.5f)
         }
+    }
+
+    val SpeakerWaveFill: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "IosSpeakerWaveFill",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(
+                fill = SolidColor(Color.Black),
+                pathFillType = PathFillType.EvenOdd,
+            ) {
+                moveTo(4.4f, 9.2f)
+                horizontalLineTo(7.65f)
+                lineTo(11.95f, 5.65f)
+                curveTo(12.52f, 5.18f, 13.35f, 5.58f, 13.35f, 6.32f)
+                verticalLineTo(17.68f)
+                curveTo(13.35f, 18.42f, 12.52f, 18.82f, 11.95f, 18.35f)
+                lineTo(7.65f, 14.8f)
+                horizontalLineTo(4.4f)
+                curveTo(3.63f, 14.8f, 3.0f, 14.17f, 3.0f, 13.4f)
+                verticalLineTo(10.6f)
+                curveTo(3.0f, 9.83f, 3.63f, 9.2f, 4.4f, 9.2f)
+                close()
+            }
+            path(
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.95f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(16.1f, 9.1f)
+                curveTo(17.3f, 10.35f, 17.3f, 13.65f, 16.1f, 14.9f)
+                moveTo(18.75f, 6.75f)
+                curveTo(21.05f, 9.2f, 21.05f, 14.8f, 18.75f, 17.25f)
+            }
+        }.build()
+    }
+
+    val SpeakerSlashFill: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "IosSpeakerSlashFill",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(
+                fill = SolidColor(Color.Black),
+                pathFillType = PathFillType.EvenOdd,
+            ) {
+                moveTo(4.4f, 9.2f)
+                horizontalLineTo(7.65f)
+                lineTo(11.95f, 5.65f)
+                curveTo(12.52f, 5.18f, 13.35f, 5.58f, 13.35f, 6.32f)
+                verticalLineTo(17.68f)
+                curveTo(13.35f, 18.42f, 12.52f, 18.82f, 11.95f, 18.35f)
+                lineTo(7.65f, 14.8f)
+                horizontalLineTo(4.4f)
+                curveTo(3.63f, 14.8f, 3.0f, 14.17f, 3.0f, 13.4f)
+                verticalLineTo(10.6f)
+                curveTo(3.0f, 9.83f, 3.63f, 9.2f, 4.4f, 9.2f)
+                close()
+            }
+            path(
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(16.0f, 9.5f)
+                lineTo(20.5f, 14.5f)
+                moveTo(20.5f, 9.5f)
+                lineTo(16.0f, 14.5f)
+            }
+        }.build()
     }
 
     val ForwardFill: ImageVector by lazy {
@@ -710,6 +780,19 @@ object IosIcons {
         }
     }
 
+    val CompassFill: ImageVector by lazy {
+        fillIcon("IosCompassFill") {
+            moveTo(12.0f, 2.75f)
+            arcTo(9.25f, 9.25f, 0f, true, true, 11.99f, 2.75f)
+            close()
+            moveTo(15.8f, 8.2f)
+            lineTo(13.75f, 13.75f)
+            lineTo(8.2f, 15.8f)
+            lineTo(10.25f, 10.25f)
+            close()
+        }
+    }
+
     val MusicNote: ImageVector by lazy {
         strokeIcon("IosMusicNote") {
             moveTo(9.5f, 17.25f)
@@ -722,6 +805,29 @@ object IosIcons {
             moveTo(19.0f, 15.5f)
             arcTo(2.25f, 2.25f, 0f, true, true, 14.5f, 15.5f)
             arcTo(2.25f, 2.25f, 0f, true, true, 19.0f, 15.5f)
+        }
+    }
+
+    val MusicNoteFill: ImageVector by lazy {
+        fillIcon("IosMusicNoteFill") {
+            moveTo(9.8f, 4.9f)
+            lineTo(18.65f, 3.25f)
+            curveTo(19.45f, 3.1f, 20.2f, 3.72f, 20.2f, 4.53f)
+            verticalLineTo(15.6f)
+            curveTo(20.2f, 17.35f, 18.75f, 18.75f, 16.9f, 18.75f)
+            curveTo(15.05f, 18.75f, 13.6f, 17.45f, 13.6f, 15.8f)
+            curveTo(13.6f, 14.15f, 15.05f, 12.85f, 16.9f, 12.85f)
+            curveTo(17.35f, 12.85f, 17.78f, 12.93f, 18.15f, 13.08f)
+            verticalLineTo(7.45f)
+            lineTo(10.65f, 8.85f)
+            verticalLineTo(17.6f)
+            curveTo(10.65f, 19.35f, 9.2f, 20.75f, 7.35f, 20.75f)
+            curveTo(5.5f, 20.75f, 4.05f, 19.45f, 4.05f, 17.8f)
+            curveTo(4.05f, 16.15f, 5.5f, 14.85f, 7.35f, 14.85f)
+            curveTo(7.8f, 14.85f, 8.23f, 14.93f, 8.6f, 15.08f)
+            verticalLineTo(6.2f)
+            curveTo(8.6f, 5.56f, 9.15f, 5.02f, 9.8f, 4.9f)
+            close()
         }
     }
 

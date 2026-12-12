@@ -73,6 +73,10 @@ internal fun GitHubRelease.isNightlyRelease(): Boolean =
 internal fun GitHubRelease.isStableRelease(): Boolean =
     !prerelease && !draft && !isNightlyRelease()
 
+/** Eligible releases for the updater: allows prereleases when [includePrerelease] is true. */
+internal fun GitHubRelease.isEligibleRelease(includePrerelease: Boolean): Boolean =
+    !draft && !isNightlyRelease() && (includePrerelease || !prerelease)
+
 /**
  * The github-flavour APK for this device: the split build for its preferred ABI, else the universal
  * `flow.apk`, else any github APK. Foss builds are never picked; they are signed for other stores.
@@ -88,10 +92,13 @@ internal fun selectApk(
                 !it.name.contains(NIGHTLY_MARKER, ignoreCase = true)
         }
     val matchesAbi = { asset: GitHubAsset, abi: String ->
-        asset.name.equals("flow-$abi.apk", ignoreCase = true) ||
-            asset.name.contains("-$abi", ignoreCase = true) ||
-            asset.name.contains("_$abi", ignoreCase = true) ||
-            asset.name.contains(abi, ignoreCase = true)
+        val lowerName = asset.name.lowercase()
+        val lowerAbi = abi.lowercase()
+        lowerName == "flow-$lowerAbi.apk" ||
+            lowerName.contains("-$lowerAbi-") ||
+            lowerName.contains("-$lowerAbi.") ||
+            lowerName.contains("_${lowerAbi}_") ||
+            lowerName.contains("_$lowerAbi.")
     }
     val splits = github.filter { asset -> supportedAbis.any { abi -> matchesAbi(asset, abi) } }
     if (splits.isNotEmpty()) {

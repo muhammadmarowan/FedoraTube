@@ -36,13 +36,14 @@ typealias FedoraTab = FlowTab
 @Composable
 fun FlowTab.icon(selected: Boolean): ImageVector =
     when (this) {
-        FlowTab.Home -> if (selected) IosIcons.HouseFill else IosIcons.House
-        FlowTab.Music -> IosIcons.MusicNote
-        FlowTab.Subscriptions -> if (selected) IosIcons.SubscriptionsFill else IosIcons.Subscriptions
-        FlowTab.Library -> if (selected) IosIcons.LibraryFill else IosIcons.Library
+        // Bold solid iOS 26 SF-Symbol silhouettes for consistent visual weight across every tab
+        FlowTab.Home -> IosIcons.HouseFill
+        FlowTab.Music -> IosIcons.MusicNoteFill
+        FlowTab.Subscriptions -> IosIcons.SubscriptionsFill
+        FlowTab.Library -> IosIcons.LibraryFill
         FlowTab.Search -> IosIcons.MagnifyingGlass
-        FlowTab.Explore -> IosIcons.Compass
-        FlowTab.Downloads -> if (selected) IosIcons.ArrowDownCircleFill else IosIcons.ArrowDownCircle
+        FlowTab.Explore -> IosIcons.CompassFill
+        FlowTab.Downloads -> IosIcons.ArrowDownCircleFill
     }
 
 data class NavigationVisibility(

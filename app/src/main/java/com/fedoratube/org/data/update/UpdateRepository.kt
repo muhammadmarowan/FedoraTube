@@ -68,7 +68,7 @@ class UpdateRepository
 
         /** Asks GitHub now. Throws when the request fails, so a check the user started can say so. */
         suspend fun fetch(forceBeta: Boolean? = null, forceChannelSwitch: Boolean = false): AppRelease? =
-            mutex.withLock { fetchLocked() }
+            mutex.withLock { fetchLocked(forceBeta = forceBeta, forceChannelSwitch = forceChannelSwitch) }
 
         /**
          * For the automatic checks: fetches only once the cooldown has passed, and returns a release
@@ -102,7 +102,12 @@ class UpdateRepository
 
         suspend fun skip(version: String) = dataManager.setSkippedUpdateVersion(version)
 
-        private suspend fun fetchLocked(): AppRelease? {
+        private suspend fun fetchLocked(
+            forceBeta: Boolean? = null,
+            forceChannelSwitch: Boolean = false,
+        ): AppRelease? {
+            val includePrerelease = forceBeta ?: BuildConfig.IS_PRE_RELEASE
+            val userAgent = "FedoraTube/${BuildConfig.VERSION_NAME}"
             val parsed =
                 withContext(Dispatchers.IO) {
                     val allReleasesRequest =
@@ -110,6 +115,7 @@ class UpdateRepository
                             .Builder()
                             .url(ALL_RELEASES_API)
                             .header("Accept", GITHUB_JSON)
+                            .header("User-Agent", userAgent)
                             .cacheControl(CacheControl.FORCE_NETWORK)
                             .build()
                     val allResponse = runCatching { client.newCall(allReleasesRequest).execute() }.getOrNull()
@@ -117,11 +123,14 @@ class UpdateRepository
                         val body = allResponse.body.string()
                         allResponse.close()
                         val allParsed = parseGitHubReleases(body)
-                        // Filter exclusively official stable releases; pre-releases are never served to users as updates
-                        val releases = allParsed.filter(GitHubRelease::isStableRelease)
+                        val releases = allParsed.filter { it.isEligibleRelease(includePrerelease) }
                         if (releases.isNotEmpty()) {
                             _allReleases.value = releases
-                            return@withContext releases.first()
+                            val newest =
+                                releases.reduce { best, candidate ->
+                                    if (AppVersions.isNewer(candidate.tagName, best.tagName)) candidate else best
+                                }
+                            return@withContext newest
                         }
                     } else {
                         allResponse?.close()
@@ -132,6 +141,7 @@ class UpdateRepository
                             .Builder()
                             .url(STABLE_RELEASE_API)
                             .header("Accept", GITHUB_JSON)
+                            .header("User-Agent", userAgent)
                             .cacheControl(CacheControl.FORCE_NETWORK)
                             .build()
                     val response = runCatching { client.newCall(request).execute() }.getOrNull()
@@ -148,8 +158,8 @@ class UpdateRepository
             val release = parsed.toAppReleaseIfNewer(
                 BuildConfig.VERSION_NAME,
                 Build.SUPPORTED_ABIS.toList(),
-                includeBeta = false,
-                forceChannelSwitch = false,
+                includeBeta = includePrerelease,
+                forceChannelSwitch = forceChannelSwitch,
             )
             dataManager.setLastUpdateCheck(System.currentTimeMillis())
             _latest.value = release
