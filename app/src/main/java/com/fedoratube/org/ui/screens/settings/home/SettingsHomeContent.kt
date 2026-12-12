@@ -46,6 +46,7 @@ import com.fedoratube.org.R
 import com.fedoratube.org.data.local.PlayerPreferences
 import com.fedoratube.org.data.recommendation.FlowPersona
 import com.fedoratube.org.data.update.UpdateEntryPoint
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.settings.SettingsDestination
 import com.fedoratube.org.ui.components.settings.SettingsGroupScope
 import com.fedoratube.org.ui.components.settings.SettingsListScope
@@ -109,7 +110,7 @@ internal fun SettingsListScope.homeContent(
                 supportingText = stringResource(R.string.feed_playback_summary),
                 checked = state.isFeedPlaybackEnabled,
                 onCheckedChange = actions.onFeedPlaybackChange,
-                leadingIcon = Icons.Outlined.PlayCircle,
+                leadingIcon = IosIcons.PlayCircle,
                 shape = shape,
             )
         }
@@ -118,6 +119,7 @@ internal fun SettingsListScope.homeContent(
     }
 
     group(key = "home.content", header = R.string.settings_history_title) {
+        page(SettingsDestination.TOPICS)
         page(SettingsDestination.HISTORY)
         page(SettingsDestination.HIDDEN_CONTENT)
         page(SettingsDestination.WELLBEING)
@@ -131,7 +133,7 @@ internal fun SettingsListScope.homeContent(
                 title = stringResource(R.string.auto_clear_cache_title),
                 supportingText = autoClearCacheLabel(state.autoClearCacheHours),
                 onClick = actions.onAutoClearCacheClick,
-                leadingIcon = Icons.Outlined.CleaningServices,
+                leadingIcon = IosIcons.Trash,
                 shape = shape,
             )
         }
@@ -154,7 +156,7 @@ internal fun SettingsListScope.homeContent(
                 title = stringResource(AboutIndex.report.title),
                 supportingText = AboutIndex.report.summary?.let { stringResource(it) },
                 onClick = { openReport(context) },
-                leadingIcon = Icons.Outlined.Email,
+                leadingIcon = IosIcons.Mail,
                 showChevron = false,
                 shape = shape,
             )

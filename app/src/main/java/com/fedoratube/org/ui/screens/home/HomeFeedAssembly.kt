@@ -22,11 +22,11 @@ private const val FRESH_SUBS_PIN_TOP = 1
 // Seen fresh uploads follow this many ranked subs: on the first page, but not the first card again.
 private const val SHOWN_FRESH_AFTER_SUBS = 3
 
-private const val BEST_SUBS_LIMIT = 15
-private const val BEST_DISCOVERY_LIMIT = 15
+private const val BEST_SUBS_LIMIT = 6
+private const val BEST_DISCOVERY_LIMIT = 22
 private const val BEST_MEMORY_LIMIT = 6
 private const val BEST_NEIGHBOUR_LIMIT = 4
-private const val BEST_RELATED_LIMIT = 12
+private const val BEST_RELATED_LIMIT = 16
 
 internal fun List<Video>.enrichAvatars(subAvatarMap: Map<String, String>): List<Video> =
     if (subAvatarMap.isEmpty()) {
@@ -99,12 +99,13 @@ internal suspend fun buildHomeFeedLanes(
     rawNeighbours: List<Video> = emptyList(),
     searchOf: (videoId: String) -> String? = { null },
 ): HomeFeedLanes {
-    // The fresh-subs lane and the subs backlog bypass rank(), so hidden videos, channels and
-    // topics are dropped here or they would resurface through them.
+    // The fresh-subs lane and the subs backlog bypass rank(), so hidden videos, channels, topics,
+    // and old back-catalogue subscription videos are dropped here so only fresh uploads enter Home.
     val subsPool =
         rawSubs
             .distinctBy { it.id }
             .filterValid()
+            .filterFreshHomeSubs(now)
             .filterWatched(watched)
             .filterNot(exclusions::hidesFromRecommendations)
             .enrichAvatars(subAvatarMap)
@@ -271,7 +272,7 @@ internal fun assembleHomeFeed(
             targetSize = remaining,
             channelCounts = usedChannelCounts,
             usedVideoIds = usedVideoIds,
-            singleChannels = (lanes.bestMemory + lanes.bestNeighbours).mapTo(HashSet()) { it.channelId },
+            singleChannels = (lanes.bestSubs + lanes.overflowFresh + lanes.shownFresh + lanes.bestMemory + lanes.bestNeighbours).mapTo(HashSet()) { it.channelId },
         )
     finalMix += sourceMix.videos
 

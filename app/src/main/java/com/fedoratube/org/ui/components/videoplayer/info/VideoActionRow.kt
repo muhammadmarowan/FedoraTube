@@ -154,7 +154,7 @@ internal fun VideoActionRow(
 
         item(key = "action_watch_later") {
             ActionToggle(
-                icon = if (isWatchLater) Icons.Filled.WatchLater else Icons.Outlined.WatchLater,
+                icon = com.fedoratube.org.ui.components.icons.IosIcons.Clock,
                 label = stringResource(R.string.watch_later),
                 checked = isWatchLater,
                 onCheckedChange = onWatchLaterClick,
@@ -163,7 +163,7 @@ internal fun VideoActionRow(
 
         item(key = "action_download") {
             ActionToggle(
-                icon = if (isDownloaded) Icons.Outlined.CheckCircle else Icons.Outlined.Download,
+                icon = if (isDownloaded) com.fedoratube.org.ui.components.icons.IosIcons.ArrowDownCircleFill else com.fedoratube.org.ui.components.icons.IosIcons.ArrowDownCircle,
                 label = if (isDownloaded) stringResource(R.string.downloaded) else stringResource(R.string.download),
                 checked = isDownloaded,
                 onCheckedChange = onDownloadClick,
@@ -172,7 +172,7 @@ internal fun VideoActionRow(
 
         item(key = "action_share") {
             ActionButton(
-                icon = Icons.Outlined.Share,
+                icon = com.fedoratube.org.ui.components.icons.IosIcons.ShareIos,
                 label = stringResource(R.string.share),
                 onClick = onShareClick,
             )
@@ -206,7 +206,7 @@ private fun LazyListScope.deviceFileActions(
 ) {
     item {
         ActionButton(
-            icon = Icons.Outlined.Share,
+            icon = com.fedoratube.org.ui.components.icons.IosIcons.ShareIos,
             label = stringResource(R.string.share),
             onClick = onShareClick,
         )

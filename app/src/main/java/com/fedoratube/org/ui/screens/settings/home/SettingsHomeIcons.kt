@@ -30,42 +30,43 @@ import androidx.compose.material.icons.outlined.VolunteerActivism
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.outlined.WorkHistory
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.settings.SettingsDestination
 
-/** One distinct icon per settings page, used on its row in the settings list. */
+/** One distinct iOS-style SF Symbol icon per settings page, used on its row in the settings list. */
 internal fun destinationIcon(destination: SettingsDestination): ImageVector =
     if (destination == SettingsDestination.HIDDEN_CONTENT) {
-        Icons.Outlined.Block
+        IosIcons.NoSign
     } else {
         when (destination.root) {
-            SettingsDestination.HOME -> Icons.Outlined.Settings
-        SettingsDestination.TASTE -> Icons.Outlined.AutoAwesome
-        SettingsDestination.APPEARANCE -> Icons.Outlined.Palette
-        SettingsDestination.LANGUAGE_REGION -> Icons.Outlined.Language
-        SettingsDestination.PLAYBACK -> Icons.Outlined.PlayCircle
-        SettingsDestination.QUALITY -> Icons.Outlined.HighQuality
-        SettingsDestination.CONTENT -> Icons.Outlined.ViewAgenda
-        SettingsDestination.TOPICS -> Icons.Outlined.FilterAlt
-        SettingsDestination.INTEGRATIONS -> Icons.Outlined.Extension
-        SettingsDestination.BACKUP -> Icons.Outlined.CloudSync
-        SettingsDestination.SYNC -> Icons.Outlined.Devices
-        SettingsDestination.HISTORY -> Icons.Outlined.History
-        SettingsDestination.DOWNLOADS -> Icons.Outlined.Download
-        SettingsDestination.NOTIFICATIONS -> Icons.Outlined.NotificationsNone
-        SettingsDestination.NETWORK -> Icons.Outlined.Public
-        SettingsDestination.WELLBEING -> Icons.Outlined.SelfImprovement
-        SettingsDestination.WIDGETS -> Icons.Outlined.Widgets
-        SettingsDestination.ABOUT -> Icons.Outlined.Info
-        SettingsDestination.DIAGNOSTICS -> Icons.Outlined.BugReport
-        else -> Icons.Outlined.Settings
+            SettingsDestination.HOME -> IosIcons.Gearshape
+            SettingsDestination.TASTE -> IosIcons.Sparkles
+            SettingsDestination.APPEARANCE -> Icons.Outlined.Palette
+            SettingsDestination.LANGUAGE_REGION -> IosIcons.Globe
+            SettingsDestination.PLAYBACK -> IosIcons.PlayCircle
+            SettingsDestination.QUALITY -> IosIcons.HighQuality
+            SettingsDestination.CONTENT -> IosIcons.ListBullet
+            SettingsDestination.TOPICS -> IosIcons.Sparkles
+            SettingsDestination.INTEGRATIONS -> Icons.Outlined.Extension
+            SettingsDestination.BACKUP -> Icons.Outlined.CloudSync
+            SettingsDestination.SYNC -> Icons.Outlined.Devices
+            SettingsDestination.HISTORY -> IosIcons.Clock
+            SettingsDestination.DOWNLOADS -> IosIcons.ArrowDownCircle
+            SettingsDestination.NOTIFICATIONS -> IosIcons.Bell
+            SettingsDestination.NETWORK -> IosIcons.Globe
+            SettingsDestination.WELLBEING -> IosIcons.Hourglass
+            SettingsDestination.WIDGETS -> Icons.Outlined.Widgets
+            SettingsDestination.ABOUT -> IosIcons.InfoCircle
+            SettingsDestination.DIAGNOSTICS -> Icons.Outlined.BugReport
+            else -> IosIcons.Gearshape
+        }
     }
-}
 
 internal object HomeRowIcons {
     val DeepFlow: ImageVector = Icons.Outlined.VisibilityOff
-    val DeepFlowDuration: ImageVector = Icons.Outlined.Timer
-    val DeepFlowHistory: ImageVector = Icons.Outlined.WorkHistory
+    val DeepFlowDuration: ImageVector = IosIcons.Clock
+    val DeepFlowHistory: ImageVector = IosIcons.Clock
     val DeepFlowScrobble: ImageVector = Icons.Outlined.CloudUpload
-    val DeepFlowOnSearch: ImageVector = Icons.AutoMirrored.Outlined.ManageSearch
-    val Updates: ImageVector = Icons.Outlined.Update
+    val DeepFlowOnSearch: ImageVector = IosIcons.MagnifyingGlass
+    val Updates: ImageVector = IosIcons.ArrowClockwise
 }

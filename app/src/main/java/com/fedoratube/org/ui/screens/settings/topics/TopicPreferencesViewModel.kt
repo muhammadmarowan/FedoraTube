@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import com.fedoratube.org.data.recommendation.NeuroTopicCatalog
 import com.fedoratube.org.data.recommendation.TopicPreferencesRepository
+import com.fedoratube.org.ui.screens.home.HomeFeedLanguageReset
 import com.fedoratube.org.ui.screens.settings.SettingsViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +18,7 @@ class TopicPreferencesViewModel
     @Inject
     constructor(
         private val repository: TopicPreferencesRepository,
+        private val homeFeedReset: HomeFeedLanguageReset,
     ) : SettingsViewModel() {
         private val _interests = MutableStateFlow<Set<String>>(emptySet())
         val interests: StateFlow<Set<String>> = _interests.asStateFlow()
@@ -41,6 +43,7 @@ class TopicPreferencesViewModel
         fun toggleInterest(topic: String) =
             write {
                 if (topic in _interests.value) repository.removePreferred(topic) else repository.addPreferred(topic)
+                homeFeedReset.onTopicPreferencesChanged()
                 refresh()
             }
 
@@ -49,6 +52,7 @@ class TopicPreferencesViewModel
                 val topic = text.trim()
                 if (topic.isNotEmpty()) {
                     repository.addPreferred(topic)
+                    homeFeedReset.onTopicPreferencesChanged()
                     refresh()
                 }
             }
@@ -56,6 +60,7 @@ class TopicPreferencesViewModel
         fun removeInterest(topic: String) =
             write {
                 repository.removePreferred(topic)
+                homeFeedReset.onTopicPreferencesChanged()
                 refresh()
             }
 
@@ -65,6 +70,7 @@ class TopicPreferencesViewModel
                 val topic = text.trim().lowercase(Locale.getDefault())
                 if (topic.isNotEmpty()) {
                     repository.addBlocked(topic)
+                    homeFeedReset.onTopicPreferencesChanged()
                     refresh()
                 }
             }
@@ -72,6 +78,7 @@ class TopicPreferencesViewModel
         fun unblock(topic: String) =
             write {
                 repository.removeBlocked(topic)
+                homeFeedReset.onTopicPreferencesChanged()
                 refresh()
             }
     }

@@ -54,13 +54,15 @@ import androidx.media3.ui.PlayerView
 import androidx.compose.animation.core.EaseInOutSine
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.layout.ContentScale
-import coil3.compose.AsyncImage
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import com.fedoratube.org.player.feed.FeedPlaybackManager
+import com.fedoratube.org.ui.components.icons.IosIcons
 import kotlin.math.roundToInt
 
 private fun formatTime(ms: Long): String {
@@ -100,42 +102,39 @@ internal fun InlineFeedPlayerView(
     val effectiveFraction = if (isScrubbing) scrubFraction else naturalFraction
     val scrubPositionMs = (effectiveFraction * durationMs).toLong()
 
-    Box(modifier = modifier.fillMaxSize()) {
-        // Ambient animated backdrop filling the letterbox/pillarbox space for non-16:9 videos
-        val ambientTransition = rememberInfiniteTransition(label = "feedAmbientPulse")
-        val ambientScale by ambientTransition.animateFloat(
-            initialValue = 1.05f,
-            targetValue = 1.18f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(4000, easing = EaseInOutSine),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "ambientScale",
-        )
-        val ambientAlpha by ambientTransition.animateFloat(
-            initialValue = 0.55f,
-            targetValue = 0.85f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(3000, easing = EaseInOutSine),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "ambientAlpha",
-        )
+    val videoAlpha by animateFloatAsState(
+        targetValue = if (isReadyToPlay) 1f else 0f,
+        animationSpec = tween(durationMillis = 160),
+        label = "feedVideoFadeIn",
+    )
 
+    Box(modifier = modifier.fillMaxSize()) {
         if (isReadyToPlay) {
-            // Pure animated ambient gradient backdrop (no thumbnail image) for non-16:9 videos
+            val ambientTransition = rememberInfiniteTransition(label = "feedAmbientPulse")
+            val ambientAlpha by ambientTransition.animateFloat(
+                initialValue = 0.55f,
+                targetValue = 0.82f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(3200, easing = EaseInOutSine),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+                label = "ambientAlpha",
+            )
+            // Drawn in drawBehind so animation never triggers Compose recomposition at 120Hz
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        androidx.compose.ui.graphics.Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFF1E2633).copy(alpha = ambientAlpha),
-                                Color(0xFF0E1218).copy(alpha = ambientAlpha * 0.9f),
-                                Color(0xFF050608),
+                    .drawBehind {
+                        drawRect(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0xFF1E2633).copy(alpha = ambientAlpha),
+                                    Color(0xFF0E1218).copy(alpha = ambientAlpha * 0.9f),
+                                    Color(0xFF050608),
+                                ),
                             ),
-                        ),
-                    ),
+                        )
+                    },
             )
         }
 
@@ -159,7 +158,7 @@ internal fun InlineFeedPlayerView(
                     view.player = player
                 }
             },
-            modifier = Modifier.fillMaxSize().clipToBounds().graphicsLayer { alpha = if (isReadyToPlay) 1f else 0f },
+            modifier = Modifier.fillMaxSize().clipToBounds().graphicsLayer { alpha = videoAlpha },
         )
 
         if (isReadyToPlay) {
@@ -167,26 +166,29 @@ internal fun InlineFeedPlayerView(
                 com.fedoratube.org.data.local.PlayerPreferences(context).doubleTapSeekSeconds
             }.collectAsStateWithLifecycle(initialValue = 10)
 
-            // Top right controls: Mute button + Fast-forward button below it
+            // Top right frosted iOS glass controls: Mute + Fast-forward
             Column(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(8.dp),
+                    .padding(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 IconButton(
                     onClick = { FeedPlaybackManager.toggleMute() },
-                    modifier = Modifier.size(34.dp),
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .border(0.75.dp, Color.White.copy(alpha = 0.24f), CircleShape),
                     colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = Color.Black.copy(alpha = 0.65f),
+                        containerColor = Color(0xB8141418),
                         contentColor = Color.White,
                     ),
                 ) {
                     Icon(
-                        imageVector = if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                        imageVector = if (isMuted) IosIcons.SpeakerSlash else IosIcons.SpeakerWave,
                         contentDescription = if (isMuted) "Unmute" else "Mute",
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(17.dp),
                     )
                 }
 
@@ -196,16 +198,19 @@ internal fun InlineFeedPlayerView(
                             val target = (currentPositionMs + doubleTapSeekSeconds * 1000L).coerceAtMost(durationMs)
                             FeedPlaybackManager.seekTo(target)
                         },
-                        modifier = Modifier.size(34.dp),
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .border(0.75.dp, Color.White.copy(alpha = 0.24f), CircleShape),
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color.Black.copy(alpha = 0.65f),
+                            containerColor = Color(0xB8141418),
                             contentColor = Color.White,
                         ),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.FastForward,
+                            imageVector = IosIcons.ForwardFill,
                             contentDescription = "Fast forward",
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(17.dp),
                         )
                     }
                 }

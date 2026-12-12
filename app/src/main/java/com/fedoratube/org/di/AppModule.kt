@@ -54,7 +54,9 @@ object AppModule {
             }.memoryCache {
                 MemoryCache
                     .Builder()
-                    .maxSizePercent(context, 0.20)
+                    .maxSizePercent(context, 0.25)
+                    .strongReferencesEnabled(true)
+                    .weakReferencesEnabled(true)
                     .build()
             }.diskCache {
                 // Coil builds this lazily on its first disk access, off the main thread, so the size
@@ -65,7 +67,7 @@ object AppModule {
                     .directory(context.cacheDir.resolve(IMAGE_CACHE_DIR).toOkioPath())
                     .apply { if (limit != null) maxSizeBytes(limit) else maxSizePercent(AUTOMATIC_DISK_SHARE) }
                     .build()
-            }.crossfade(150)
+            }.crossfade(120)
             .apply { if (BuildConfig.DEBUG) logger(DebugLogger()) }
             .build()
 }

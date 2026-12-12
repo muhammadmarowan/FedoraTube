@@ -73,7 +73,7 @@ fun SearchTopBar(
                             modifier = Modifier.size(32.dp),
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                imageVector = com.fedoratube.org.ui.components.icons.IosIcons.ChevronLeft,
                                 contentDescription = stringResource(R.string.btn_back),
                                 tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(20.dp),

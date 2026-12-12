@@ -51,6 +51,11 @@ class HomeFeedLanguageReset
             clearForSwitch()
         }
 
+        /** Changing interests or blocked categories in Settings immediately refreshes the Home feed. */
+        suspend fun onTopicPreferencesChanged() {
+            clearForSwitch()
+        }
+
         private suspend fun clearForSwitch() {
             HomeFeedCache.clear()
             storedFeed.clearAll()

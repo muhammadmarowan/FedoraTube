@@ -239,12 +239,19 @@ internal class PlaybackPreparer(
         if (!isCurrent()) return@withContext
         if (playerManager.isPreparedForPlayback(videoId)) return@withContext
 
+        val durationMs = durationSeconds * 1000L
         val resumePosition =
-            PlaybackResumePolicy.resolveStartPosition(
-                savedPosition = savedPositionMs,
-                durationMs = durationSeconds * 1000L,
-                resumeAllowed = resumeOverrideRequested || !playerManager.isReachedByQueueAdvance(videoId),
-            )
+            if (resumeOverrideRequested && savedPositionMs > 0L) {
+                savedPositionMs.takeUnless {
+                    PlaybackResumePolicy.shouldRestartCompletedPlayback(savedPositionMs, durationMs)
+                } ?: 0L
+            } else {
+                PlaybackResumePolicy.resolveStartPosition(
+                    savedPosition = savedPositionMs,
+                    durationMs = durationMs,
+                    resumeAllowed = !playerManager.isReachedByQueueAdvance(videoId),
+                )
+            }
         val directMaxHeight = videoStreams.maxOfOrNull { VideoCodecUtils.qualityHeightFromStream(it) } ?: 0
         // An escalated reload must not force SABR: measured 2026-09-21, a session never receives an
         // init segment, so ExoPlayer cannot sniff it and every attempt dies. Recovery is the

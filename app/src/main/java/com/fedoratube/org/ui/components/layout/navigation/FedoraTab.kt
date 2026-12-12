@@ -1,26 +1,11 @@
 package com.fedoratube.org.ui.components.layout.navigation
 
 import androidx.annotation.StringRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Subscriptions
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Subscriptions
-import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.vectorResource
 import com.fedoratube.org.R
 import com.fedoratube.org.data.local.DEFAULT_NAV_TAB_ORDER
+import com.fedoratube.org.ui.components.icons.IosIcons
 
 /**
  * A root destination of the app's primary navigation.
@@ -51,13 +36,13 @@ typealias FedoraTab = FlowTab
 @Composable
 fun FlowTab.icon(selected: Boolean): ImageVector =
     when (this) {
-        FlowTab.Home -> if (selected) Icons.Filled.Home else Icons.Outlined.Home
-        FlowTab.Music -> if (selected) Icons.Filled.MusicNote else Icons.Outlined.MusicNote
-        FlowTab.Subscriptions -> if (selected) Icons.Filled.Subscriptions else Icons.Outlined.Subscriptions
-        FlowTab.Library -> if (selected) Icons.Filled.VideoLibrary else Icons.Outlined.VideoLibrary
-        FlowTab.Search -> if (selected) Icons.Filled.Search else Icons.Outlined.Search
-        FlowTab.Explore -> if (selected) Icons.Filled.Explore else Icons.Outlined.Explore
-        FlowTab.Downloads -> if (selected) Icons.Filled.Download else Icons.Outlined.Download
+        FlowTab.Home -> if (selected) IosIcons.HouseFill else IosIcons.House
+        FlowTab.Music -> IosIcons.MusicNote
+        FlowTab.Subscriptions -> if (selected) IosIcons.SubscriptionsFill else IosIcons.Subscriptions
+        FlowTab.Library -> if (selected) IosIcons.LibraryFill else IosIcons.Library
+        FlowTab.Search -> IosIcons.MagnifyingGlass
+        FlowTab.Explore -> IosIcons.Compass
+        FlowTab.Downloads -> if (selected) IosIcons.ArrowDownCircleFill else IosIcons.ArrowDownCircle
     }
 
 data class NavigationVisibility(

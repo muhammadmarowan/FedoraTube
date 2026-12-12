@@ -337,10 +337,12 @@ class VideoPlayerViewModel
             userOpened: Boolean = true,
             startPositionMs: Long? = null,
         ) {
+            val effectiveStartPositionMs =
+                startPositionMs ?: com.fedoratube.org.player.feed.FeedPlaybackManager.stopAndGetPosition(video.id)
             val isMiniPlayerCollapsed =
                 GlobalPlayerState.miniPlayerExpansionState.value == MiniPlayerExpansionState.COLLAPSED
             if (_uiState.value.shouldReopenInsteadOfPlaying(video.id, playerManager.playerState.value, isMiniPlayerCollapsed)) {
-                startPositionMs?.let(playerManager::seekTo)
+                effectiveStartPositionMs?.let(playerManager::seekTo)
                 presence.showVideoPlayer()
                 _expandPlayerRequest.tryEmit(Unit)
                 return
@@ -361,7 +363,7 @@ class VideoPlayerViewModel
             if (upcomingPremiere.applyCountdown(video)) {
                 return
             }
-            loadVideoInfo(video.id, isWifi = detectIsWifi(), forceRefresh = true, resumePositionOverrideMs = startPositionMs)
+            loadVideoInfo(video.id, isWifi = detectIsWifi(), forceRefresh = true, resumePositionOverrideMs = effectiveStartPositionMs)
         }
 
         fun playLocalVideo(

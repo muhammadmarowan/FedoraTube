@@ -149,10 +149,10 @@ internal fun VideoCardSideActions(
                 modifier = Modifier.size(36.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Default.MoreVert,
+                    imageVector = com.fedoratube.org.ui.components.icons.IosIcons.Ellipsis,
                     contentDescription = stringResource(R.string.more_options),
                     tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(19.dp),
                 )
             }
             VideoQuickActionsMenu(

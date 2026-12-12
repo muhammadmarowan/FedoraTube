@@ -26,11 +26,13 @@ import com.fedoratube.org.ui.components.PlaylistCardLayout
 import com.fedoratube.org.ui.components.layout.flowBottomContentPadding
 import com.fedoratube.org.ui.components.shared.FeedGridTopPadding
 import com.fedoratube.org.ui.components.shared.FeedPagingFooter
+import com.fedoratube.org.ui.components.shared.card.FeedAutoplayEffect
 import com.fedoratube.org.ui.components.shared.card.MediaVideoCard
 import com.fedoratube.org.ui.components.shared.card.VideoCardDefaults
 import com.fedoratube.org.ui.components.shared.card.VideoCardLayout
 import com.fedoratube.org.ui.components.shared.dismissKeyboardOnPress
 import com.fedoratube.org.ui.components.shared.rememberFeedGridPlan
+import com.fedoratube.org.ui.utils.smoothScrollFrameRate
 
 /** Every callback the result surfaces need, threaded through one object rather than nine parameters. */
 data class SearchResultActions(
@@ -57,49 +59,30 @@ fun SearchResults(
     val preferences = androidx.compose.runtime.remember(context) { com.fedoratube.org.data.local.PlayerPreferences(context) }
     val isFeedPlaybackEnabled by preferences.feedPlaybackEnabled.collectAsState(initial = true)
 
-    androidx.compose.runtime.DisposableEffect(Unit) {
-        onDispose {
-            com.fedoratube.org.player.feed.FeedPlaybackManager.stop()
-        }
-    }
-
-    androidx.compose.runtime.LaunchedEffect(gridState, pagingItems.itemSnapshotList, isFeedPlaybackEnabled) {
-        if (!isFeedPlaybackEnabled) {
-            com.fedoratube.org.player.feed.FeedPlaybackManager.stop()
-            return@LaunchedEffect
-        }
-        androidx.compose.runtime.snapshotFlow {
-            val info = gridState.layoutInfo
-            val visible = info.visibleItemsInfo
-            val vStart = info.viewportStartOffset
-            val vEnd = info.viewportEndOffset
-            var bestVideo: com.fedoratube.org.data.model.Video? = null
-            var bestFrac = 0f
+    FeedAutoplayEffect(
+        gridState = gridState,
+        enabled = isFeedPlaybackEnabled,
+        contentKey = pagingItems.itemSnapshotList,
+        videoForItem = { item ->
             val count = pagingItems.itemCount
-            for (item in visible) {
-                if (item.index < 0 || item.index >= count) continue
-                val entry = runCatching { pagingItems.peek(item.index) }.getOrNull() as? SearchResultItem.VideoResult ?: continue
-                val top = item.offset.y
-                val bottom = top + item.size.height
-                val vis = (minOf(bottom, vEnd) - maxOf(top, vStart)).coerceAtLeast(0)
-                val frac = if (item.size.height > 0) vis.toFloat() / item.size.height else 0f
-                if (frac >= 0.50f && frac > bestFrac) {
-                    bestFrac = frac
-                    bestVideo = entry.video
-                }
-            }
-            bestVideo
-        }.collect { video ->
-            kotlinx.coroutines.delay(500L)
-            if (video != null) {
-                if (com.fedoratube.org.player.feed.FeedPlaybackManager.activeVideoId.value != video.id) {
-                    com.fedoratube.org.player.feed.FeedPlaybackManager.play(video, context)
-                }
+            if (item.index in 0 until count) {
+                (runCatching { pagingItems.peek(item.index) }.getOrNull() as? SearchResultItem.VideoResult)?.video
             } else {
-                com.fedoratube.org.player.feed.FeedPlaybackManager.stop()
+                null
             }
-        }
-    }
+        },
+        upcomingVideosAfter = { bestItem, _ ->
+            val count = pagingItems.itemCount
+            buildList {
+                var idx = bestItem.index + 1
+                while (size < 2 && idx < count && idx <= bestItem.index + 6) {
+                    val v = (runCatching { pagingItems.peek(idx) }.getOrNull() as? SearchResultItem.VideoResult)?.video
+                    if (v != null) add(v)
+                    idx++
+                }
+            }
+        },
+    )
 
     // The toggle's stored flag is named for its icon: set means the thumbnail-left rows, which are a
     // single full-width column at every size.
@@ -116,7 +99,11 @@ fun SearchResults(
     LazyVerticalGrid(
         columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(1),
         state = gridState,
-        modifier = modifier.fillMaxSize().dismissKeyboardOnPress(actions.dismissKeyboard),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .smoothScrollFrameRate(gridState.isScrollInProgress)
+                .dismissKeyboardOnPress(actions.dismissKeyboard),
         contentPadding = plan.contentPadding(top = FeedGridTopPadding, bottom = flowBottomContentPadding()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {

@@ -3,11 +3,37 @@ package com.fedoratube.org.ui.screens.home
 import com.fedoratube.org.data.model.Video
 
 internal const val FRESH_SUB_WINDOW_MS = 72L * 60L * 60L * 1000L
+internal const val SUBS_HOME_MAX_AGE_MS = 14L * 24L * 60L * 60L * 1000L
 internal const val HOME_MAX_SUGGESTION_AGE_MS = 365L * 24L * 60L * 60L * 1000L
 
 private const val STORED_SUBS_WINDOW_MS = 14L * 24L * 60L * 60L * 1000L
-private const val STORED_SUBS_MAX = 60
+private const val STORED_SUBS_MAX = 30
 private const val STORED_REELS_WINDOW_MS = 7L * 24L * 60L * 60L * 1000L
+
+/**
+ * Only fresh uploads (<= 14 days old or currently live) from subscribed channels belong on Home;
+ * older back-catalogue uploads stay on the Subscriptions/Channel screens so they never flood Home.
+ */
+internal fun isFreshHomeSubVideo(
+    video: Video,
+    now: Long,
+): Boolean {
+    if (video.isLive) return true
+    val age = now - video.timestamp
+    if (video.timestamp > 0L && age in 0..SUBS_HOME_MAX_AGE_MS) return true
+
+    val text = video.uploadDate.lowercase()
+    if (text.isBlank() || text == "unknown") return false
+    if (text.contains("second") || text.contains("minute") || text.contains("hour")) return true
+    val value = text.filter { it.isDigit() }.toIntOrNull() ?: 1
+    return when {
+        text.contains("day") -> value <= 14
+        text.contains("week") -> value <= 2
+        else -> false
+    }
+}
+
+internal fun List<Video>.filterFreshHomeSubs(now: Long): List<Video> = filter { isFreshHomeSubVideo(it, now) }
 
 /**
  * The subscription store's uploads Home can show as cards: every followed channel is in it, but a row

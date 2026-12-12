@@ -1,6 +1,7 @@
 package com.fedoratube.org.player.feed
 
 import android.content.Context
+import android.util.LruCache
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -10,7 +11,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import com.fedoratube.org.data.local.PlayerPreferences
 import com.fedoratube.org.data.local.VideoQuality
@@ -27,6 +27,7 @@ import com.fedoratube.org.player.stream.VideoCodecUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Manages inline video playback for feed cards when scrolling stops (YouTube style).
@@ -42,9 +44,20 @@ import kotlinx.coroutines.withContext
 @OptIn(UnstableApi::class)
 object FeedPlaybackManager {
     private var exoPlayer: ExoPlayer? = null
-    private val scope = CoroutineScope(Dispatchers.Main + Job())
+    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private val prefetchScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var loadJob: Job? = null
     private var progressJob: Job? = null
+
+    private data class CachedExtraction(
+        val result: InnerTubeVideoStreamExtractor.VideoExtractionResult,
+        val cachedAtMs: Long,
+    )
+
+    private const val EXTRACTION_CACHE_TTL_MS = 10L * 60L * 1000L
+    private const val EXTRACTION_CACHE_SIZE = 16
+    private val extractionCache = LruCache<String, CachedExtraction>(EXTRACTION_CACHE_SIZE)
+    private val inFlightPrefetches = ConcurrentHashMap<String, Job>()
 
     private val _activeVideoId = MutableStateFlow<String?>(null)
     val activeVideoId: StateFlow<String?> = _activeVideoId.asStateFlow()
@@ -74,10 +87,10 @@ object FeedPlaybackManager {
         return exoPlayer ?: run {
             val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
                 .setBufferDurationsMs(
-                    /* minBufferMs = */ 10_000,
-                    /* maxBufferMs = */ 45_000,
-                    /* bufferForPlaybackMs = */ 1_000,
-                    /* bufferForPlaybackAfterRebufferMs = */ 2_000,
+                    /* minBufferMs = */ 6_000,
+                    /* maxBufferMs = */ 30_000,
+                    /* bufferForPlaybackMs = */ 250,
+                    /* bufferForPlaybackAfterRebufferMs = */ 500,
                 )
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .build()
@@ -132,6 +145,58 @@ object FeedPlaybackManager {
         }
     }
 
+    /**
+     * Proactively extracts and caches stream URLs for upcoming visible feed cards so scrolling
+     * into the next card starts inline playback almost instantaneously instead of waiting 2-3s.
+     */
+    fun prefetch(videos: List<Video>) {
+        if (videos.isEmpty()) return
+        val now = System.currentTimeMillis()
+        videos.take(3).forEach { video ->
+            val id = video.id
+            if (id.isBlank() || video.isUpcoming || video.isShort) return@forEach
+            val cached = synchronized(extractionCache) { extractionCache.get(id) }
+            if (cached != null && now - cached.cachedAtMs < EXTRACTION_CACHE_TTL_MS) return@forEach
+            if (inFlightPrefetches[id]?.isActive == true) return@forEach
+
+            val job = prefetchScope.launch {
+                try {
+                    val extracted = InnerTubeVideoStreamExtractor.extract(id)
+                    if (extracted != null) {
+                        synchronized(extractionCache) {
+                            extractionCache.put(id, CachedExtraction(extracted, System.currentTimeMillis()))
+                        }
+                    }
+                } catch (_: Exception) {
+                    // Best-effort prefetch
+                } finally {
+                    inFlightPrefetches.remove(id)
+                }
+            }
+            inFlightPrefetches[id] = job
+        }
+    }
+
+    private suspend fun extractOrCached(videoId: String): InnerTubeVideoStreamExtractor.VideoExtractionResult? {
+        val now = System.currentTimeMillis()
+        val cached = synchronized(extractionCache) { extractionCache.get(videoId) }
+        if (cached != null && now - cached.cachedAtMs < EXTRACTION_CACHE_TTL_MS) {
+            return cached.result
+        }
+        inFlightPrefetches[videoId]?.join()
+        val afterJoin = synchronized(extractionCache) { extractionCache.get(videoId) }
+        if (afterJoin != null && System.currentTimeMillis() - afterJoin.cachedAtMs < EXTRACTION_CACHE_TTL_MS) {
+            return afterJoin.result
+        }
+        return withContext(Dispatchers.IO) {
+            InnerTubeVideoStreamExtractor.extract(videoId)
+        }?.also { result ->
+            synchronized(extractionCache) {
+                extractionCache.put(videoId, CachedExtraction(result, System.currentTimeMillis()))
+            }
+        }
+    }
+
     fun play(video: Video, context: Context) {
         if (_activeVideoId.value == video.id) return
         if (GlobalPlayerState.currentVideo.value != null &&
@@ -170,9 +235,7 @@ object FeedPlaybackManager {
                     VideoQuality.Q_480P
                 }
 
-                val extraction = withContext(Dispatchers.IO) {
-                    InnerTubeVideoStreamExtractor.extract(video.id)
-                } ?: return@launch
+                val extraction = extractOrCached(video.id) ?: return@launch
 
                 if (_activeVideoId.value != video.id) return@launch
 
@@ -264,12 +327,15 @@ object FeedPlaybackManager {
         progressJob = scope.launch {
             while (isActive) {
                 exoPlayer?.let { p ->
-                    _currentPositionMs.value = p.currentPosition
-                    if (p.duration > 0) {
+                    val pos = p.currentPosition.coerceAtLeast(0L)
+                    if (pos != _currentPositionMs.value) {
+                        _currentPositionMs.value = pos
+                    }
+                    if (p.duration > 0 && p.duration != _durationMs.value) {
                         _durationMs.value = p.duration
                     }
                 }
-                delay(200)
+                delay(100)
             }
         }
     }
@@ -290,8 +356,9 @@ object FeedPlaybackManager {
     }
 
     fun stopAndGetPosition(videoId: String): Long? {
-        val pos = if (_activeVideoId.value == videoId) {
-            _currentPositionMs.value.takeIf { it > 1000L }
+        val pos = if (_activeVideoId.value == videoId && !_isLive.value) {
+            val livePos = exoPlayer?.currentPosition?.takeIf { it > 0L } ?: _currentPositionMs.value
+            livePos.takeIf { it > 0L }
         } else null
         stop()
         return pos

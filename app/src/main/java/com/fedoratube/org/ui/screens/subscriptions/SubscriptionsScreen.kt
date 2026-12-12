@@ -216,49 +216,21 @@ fun SubscriptionsScreen(
 
     val subPreferences = androidx.compose.runtime.remember(context) { com.fedoratube.org.data.local.PlayerPreferences(context) }
     val isFeedPlaybackEnabled by subPreferences.feedPlaybackEnabled.collectAsStateWithLifecycle(initialValue = true)
-    androidx.compose.runtime.DisposableEffect(Unit) {
-        onDispose {
-            com.fedoratube.org.player.feed.FeedPlaybackManager.stop()
-        }
-    }
-
-    LaunchedEffect(feedGridState, videos, isManagingSubs, isFeedPlaybackEnabled) {
-        if (!isFeedPlaybackEnabled || isManagingSubs || videos.isEmpty()) {
-            com.fedoratube.org.player.feed.FeedPlaybackManager.stop()
-            return@LaunchedEffect
-        }
-        snapshotFlow {
-            val info = feedGridState.layoutInfo
-            val visible = info.visibleItemsInfo
-            val vStart = info.viewportStartOffset
-            val vEnd = info.viewportEndOffset
-            var bestVideo: com.fedoratube.org.data.model.Video? = null
-            var bestFrac = 0f
-            for (item in visible) {
-                val key = item.key as? String ?: continue
-                val videoId = key.removePrefix("v_")
-                val video = videos.firstOrNull { it.id == videoId } ?: continue
-                val top = item.offset.y
-                val bottom = top + item.size.height
-                val vis = (minOf(bottom, vEnd) - maxOf(top, vStart)).coerceAtLeast(0)
-                val frac = if (item.size.height > 0) vis.toFloat() / item.size.height else 0f
-                if (frac >= 0.50f && frac > bestFrac) {
-                    bestFrac = frac
-                    bestVideo = video
-                }
-            }
-            bestVideo
-        }.collectLatest { video ->
-            kotlinx.coroutines.delay(500L)
-            if (video != null) {
-                if (com.fedoratube.org.player.feed.FeedPlaybackManager.activeVideoId.value != video.id) {
-                    com.fedoratube.org.player.feed.FeedPlaybackManager.play(video, context)
-                }
-            } else {
-                com.fedoratube.org.player.feed.FeedPlaybackManager.stop()
-            }
-        }
-    }
+    val videosById = remember(videos) { videos.associateBy { it.id } }
+    val videoIndexById = remember(videos) { videos.withIndex().associate { (i, v) -> v.id to i } }
+    com.fedoratube.org.ui.components.shared.card.FeedAutoplayEffect(
+        gridState = feedGridState,
+        enabled = isFeedPlaybackEnabled && !isManagingSubs && videos.isNotEmpty(),
+        contentKey = videos,
+        videoForItem = { item ->
+            val key = item.key as? String ?: return@FeedAutoplayEffect null
+            videosById[key.removePrefix("v_")]
+        },
+        upcomingVideosAfter = { _, bestVideo ->
+            val idx = videoIndexById[bestVideo.id] ?: -1
+            if (idx >= 0) videos.drop(idx + 1).take(2) else emptyList()
+        },
+    )
 
     DisposableEffect(viewModel) {
         onDispose { viewModel.updateVisibleVideoIds(emptySet()) }
@@ -302,7 +274,7 @@ fun SubscriptionsScreen(
                                 Box {
                                     IconButton(onClick = { showSortMenu = true }) {
                                         Icon(
-                                            imageVector = Icons.Outlined.FilterAlt,
+                                            imageVector = com.fedoratube.org.ui.components.icons.IosIcons.Sliders,
                                             contentDescription = stringResource(R.string.subscriptions_sort_label),
                                         )
                                     }
@@ -358,14 +330,14 @@ fun SubscriptionsScreen(
                             Spacer(Modifier.weight(1f))
                             IconButton(onClick = onNotificationClick) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Notifications,
+                                    imageVector = com.fedoratube.org.ui.components.icons.IosIcons.Bell,
                                     contentDescription = stringResource(R.string.notifications),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             IconButton(onClick = onSearchClick) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Search,
+                                    imageVector = com.fedoratube.org.ui.components.icons.IosIcons.MagnifyingGlass,
                                     contentDescription = stringResource(R.string.search_subscriptions),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

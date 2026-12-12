@@ -33,9 +33,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fedoratube.org.ui.components.FeedGridLayout
 import com.fedoratube.org.ui.components.layout.flowBottomContentPadding
 import com.fedoratube.org.ui.components.shared.FlowFeedProgress
+import com.fedoratube.org.ui.components.shared.card.FeedAutoplayEffect
 import com.fedoratube.org.ui.components.shared.card.MediaVideoCard
 import com.fedoratube.org.ui.components.shared.card.VideoCardLayout
-import kotlinx.coroutines.delay
+import com.fedoratube.org.ui.utils.smoothScrollFrameRate
 
 private const val FEED_FOOTER_MIN_VIDEOS = 100
 private val FeedTopPadding = 4.dp
@@ -70,96 +71,27 @@ internal fun HomeFeedGrid(
             )
         }
 
-    // Stop feed playback as soon as the currently playing video card is scrolled 50% or more out of view
-    LaunchedEffect(gridState, rows) {
-        androidx.compose.runtime.snapshotFlow {
-            val activeId = FeedPlaybackManager.activeVideoId.value ?: return@snapshotFlow null
-            val layout = gridState.layoutInfo
-            val item = layout.visibleItemsInfo.firstOrNull { info ->
-                info.index in rows.indices && (rows[info.index] as? HomeFeedRow.VideoCard)?.video?.id == activeId
-            }
-            if (item == null) {
-                0f
-            } else {
-                val itemTop = item.offset.y
-                val itemBottom = itemTop + item.size.height
-                val visibleTop = maxOf(itemTop, layout.viewportStartOffset)
-                val visibleBottom = minOf(itemBottom, layout.viewportEndOffset)
-                val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
-                if (item.size.height > 0) visibleHeight.toFloat() / item.size.height.toFloat() else 0f
-            }
-        }.collect { activeFraction ->
-            if (activeFraction != null && activeFraction < 0.50f && FeedPlaybackManager.activeVideoId.value != null) {
-                FeedPlaybackManager.stop()
-            }
-        }
-    }
-
-    val globalCurrentVideo by GlobalPlayerState.currentVideo.collectAsStateWithLifecycle()
-    val miniPlayerExpansionState by GlobalPlayerState.miniPlayerExpansionState.collectAsStateWithLifecycle()
-    val isMainPlayerOpen = globalCurrentVideo != null && miniPlayerExpansionState != MiniPlayerExpansionState.HIDDEN
-
-    val isScrollInProgress = gridState.isScrollInProgress
-    LaunchedEffect(isScrollInProgress, isFeedPlaybackEnabled, rows, isMainPlayerOpen) {
-        if (!isFeedPlaybackEnabled || isMainPlayerOpen) {
-            FeedPlaybackManager.stop()
-            return@LaunchedEffect
-        }
-
-        if (!isScrollInProgress) {
-            delay(120)
-            val layoutInfo = gridState.layoutInfo
-            val visibleItems = layoutInfo.visibleItemsInfo
-            val viewportTop = layoutInfo.viewportStartOffset
-            val viewportBottom = layoutInfo.viewportEndOffset
-
-            // Calculate visible fraction for each candidate video card
-            val bestVideoRow = visibleItems
-                .filter { item ->
-                    item.index in rows.indices && rows[item.index] is HomeFeedRow.VideoCard
-                }
-                .map { item ->
-                    val itemTop = item.offset.y
-                    val itemBottom = itemTop + item.size.height
-                    val visibleTop = maxOf(itemTop, viewportTop)
-                    val visibleBottom = minOf(itemBottom, viewportBottom)
-                    val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0)
-                    val visibleFraction = if (item.size.height > 0) visibleHeight.toFloat() / item.size.height.toFloat() else 0f
-                    Pair(item, visibleFraction)
-                }
-                .filter { it.second >= 0.50f } // Must be at least 50% visible
-                .maxByOrNull { it.second } // Pick the one with the highest visibility on screen
-                ?.first
-
-            if (bestVideoRow != null) {
-                val videoCard = rows[bestVideoRow.index] as HomeFeedRow.VideoCard
-                if (FeedPlaybackManager.activeVideoId.value != videoCard.video.id) {
-                    FeedPlaybackManager.play(videoCard.video, context)
-                }
-            } else {
-                FeedPlaybackManager.stop()
-            }
-        }
-    }
-
-    // Stop feed play immediately when the screen/activity stops or leaves view
-    LifecycleStartEffect(Unit) {
-        onStopOrDispose {
-            FeedPlaybackManager.stop()
-        }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            FeedPlaybackManager.stop()
-        }
-    }
+    FeedAutoplayEffect(
+        gridState = gridState,
+        enabled = isFeedPlaybackEnabled,
+        contentKey = rows,
+        videoForItem = { item -> (rows.getOrNull(item.index) as? HomeFeedRow.VideoCard)?.video },
+        upcomingVideosAfter = { bestItem, _ ->
+            rows
+                .asSequence()
+                .drop(bestItem.index + 1)
+                .mapNotNull { (it as? HomeFeedRow.VideoCard)?.video }
+                .take(2)
+                .toList()
+        },
+    )
 
     LazyVerticalGrid(
         columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(1),
         modifier =
             modifier
                 .fillMaxSize()
+                .smoothScrollFrameRate(gridState.isScrollInProgress)
                 .testTag("home_feed"),
         state = gridState,
         contentPadding =

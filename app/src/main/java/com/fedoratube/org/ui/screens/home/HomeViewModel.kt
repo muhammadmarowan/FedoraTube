@@ -24,6 +24,7 @@ import com.fedoratube.org.data.recommendation.FlowNeuroEngine
 import com.fedoratube.org.data.recommendation.GraphSeedInput
 import com.fedoratube.org.data.recommendation.NeighbourChannel
 import com.fedoratube.org.data.recommendation.NeighbourChannelsRepository
+import com.fedoratube.org.data.recommendation.NeuroDiscovery
 import com.fedoratube.org.data.recommendation.NeuroScoring
 import com.fedoratube.org.data.recommendation.RankTrace
 import com.fedoratube.org.data.recommendation.UserBrain
@@ -176,7 +177,32 @@ class HomeViewModel
         private var subsBacklog: List<Video> = emptyList()
 
         private var currentQueryIndex = 0
+        @Volatile private var currentRegionCode: String? = null
+        @Volatile private var regionalVideosUsedInFeed = 0
         private val searchPages = HomeSearchPages({ query, continuation -> repository.searchVideoPage(query, continuation) })
+
+        /**
+         * Caps regional-only discovery queries to at most 2 videos across the entire Home feed so
+         * user interests & watch signals dominate the feed instead of generic regional trending.
+         */
+        private fun capRegionalDiscoveryPairs(
+            pairs: List<Pair<String, List<Video>>>,
+            regionCode: String?,
+        ): List<Video> =
+            pairs.flatMap { (query, videos) ->
+                if (NeuroDiscovery.isRegionalQuery(query, regionCode)) {
+                    val remaining = (2 - regionalVideosUsedInFeed).coerceAtLeast(0)
+                    if (remaining <= 0) {
+                        emptyList()
+                    } else {
+                        val picked = videos.filterValid().take(remaining)
+                        regionalVideosUsedInFeed += picked.size
+                        picked
+                    }
+                } else {
+                    videos
+                }
+            }
         private val discoveryQueries = mutableListOf<String>()
         private var wave2Job: Job? = null
         private var feedJob: Job? = null
@@ -592,6 +618,8 @@ class HomeViewModel
                         discoveryQueries.clear()
                         searchPages.reset()
                         val region = playerPreferences.trendingRegion.first()
+                        currentRegionCode = region
+                        regionalVideosUsedInFeed = 0
                         val recentSearches = recentUserSearches()
                         // A refresh restarts the discovery tree at its roots (broad pass);
                         // load-more regenerations then dig deeper per cluster.
@@ -645,7 +673,7 @@ class HomeViewModel
                             }
 
                         val discoveryPairs = results.discovery
-                        val rawDiscovery = discoveryPairs.flatMap { it.second }
+                        val rawDiscovery = capRegionalDiscoveryPairs(discoveryPairs, region)
                         val relatedFetch = results.related
                         val rawRelated = relatedFetch.candidates
 
@@ -945,8 +973,7 @@ class HomeViewModel
 
                             val wave2Watched = watchedVideoIds.value
                             val wave2Valid =
-                                wave2Raw
-                                    .flatMap { it.second }
+                                capRegionalDiscoveryPairs(wave2Raw, currentRegionCode)
                                     .filterValid()
                                     .filterWatched(wave2Watched)
                                     .filter { !wave2FinalMixIds.contains(it.id) }
@@ -1279,7 +1306,7 @@ class HomeViewModel
                                 }.awaitAll()
                         }
                 queries += queriesById(searches)
-                val rawVideos = searches.flatMap { it.second }
+                val rawVideos = capRegionalDiscoveryPairs(searches, currentRegionCode)
                 if (!homePrefetchQueue.isCurrent(generation)) return PrefetchAttempt(LoadMoreOutcome.EXHAUSTED)
 
                 // Extract shorts for shelf — rank through FlowNeuro
@@ -1332,7 +1359,7 @@ class HomeViewModel
                     if (page.size >= MIN_PAGE_SIZE || !homePrefetchQueue.isCurrent(generation)) return@repeat
                     val (query, deeper) = nextSearchPage(requestFailed) { searchPages.nextPageOfAny() } ?: return@repeat
                     queries += queriesById(listOf(query to deeper))
-                    addDiscovery(deeper)
+                    addDiscovery(capRegionalDiscoveryPairs(listOf(query to deeper), currentRegionCode))
                 }
 
                 if (page.size < MIN_PAGE_SIZE && subsBacklog.isNotEmpty()) {

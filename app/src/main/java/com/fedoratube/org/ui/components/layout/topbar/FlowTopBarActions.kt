@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fedoratube.org.R
+import com.fedoratube.org.ui.components.icons.IosIcons
 
 /**
  * The Notifications and Settings actions root destinations get.
@@ -51,7 +52,7 @@ internal fun FlowGlobalActionsRow(
     if (showSettings) {
         IconButton(onClick = actions.onOpenSettings) {
             Icon(
-                imageVector = Icons.Outlined.Settings,
+                imageVector = IosIcons.Gearshape,
                 contentDescription = stringResource(R.string.settings),
             )
         }
@@ -66,7 +67,7 @@ private fun FlowNotificationsAction(
     IconButton(onClick = onClick) {
         Box(contentAlignment = Alignment.TopEnd) {
             Icon(
-                imageVector = Icons.Outlined.Notifications,
+                imageVector = IosIcons.Bell,
                 contentDescription = stringResource(R.string.notifications),
             )
             if (unreadCount > 0) {
@@ -126,7 +127,7 @@ fun FlowTopBarOverflow(
     Box(modifier = modifier) {
         IconButton(onClick = { expanded = true }) {
             Icon(
-                imageVector = Icons.Default.MoreVert,
+                imageVector = IosIcons.Ellipsis,
                 contentDescription = contentDescription,
             )
         }

@@ -99,6 +99,7 @@ import com.fedoratube.org.data.video.DownloadedVideo
 import com.fedoratube.org.ui.OnTabReselected
 import com.fedoratube.org.ui.components.PlaylistCard
 import com.fedoratube.org.ui.components.PlaylistCardLayout
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.layout.flowBottomContentPadding
 import com.fedoratube.org.ui.components.layout.navigation.FlowTab
 import com.fedoratube.org.ui.components.layout.topbar.FlowGlobalActionsMode
@@ -120,6 +121,7 @@ import com.fedoratube.org.ui.components.shared.FlowSectionHeader
 import com.fedoratube.org.ui.components.shared.FlowSelectionAction
 import com.fedoratube.org.ui.components.shared.FlowSelectionToolbar
 import com.fedoratube.org.ui.components.shared.MediaKind
+import com.fedoratube.org.ui.utils.smoothScrollFrameRate
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -259,7 +261,7 @@ fun LibraryScreen(
                     if (globalActions != null) {
                         IconButton(onClick = globalActions.onOpenSettings) {
                             Icon(
-                                imageVector = Icons.Outlined.Settings,
+                                imageVector = IosIcons.Gearshape,
                                 contentDescription = stringResource(R.string.settings),
                             )
                         }
@@ -320,7 +322,8 @@ fun LibraryScreen(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .weight(1f),
+                            .weight(1f)
+                            .smoothScrollFrameRate(pagerState.isScrollInProgress),
                 ) { page ->
                     when (page) {
                         0 -> DownloadsFeed(
@@ -406,7 +409,7 @@ fun LibraryScreen(
                 visible = showSelectionToolbar,
                 summary = pluralStringResource(R.plurals.selected_count_template, currentSelectedCount, currentSelectedCount),
                 actions = listOf(
-                    FlowSelectionAction(Icons.Outlined.Delete, stringResource(R.string.action_delete)) {
+                    FlowSelectionAction(IosIcons.Trash, stringResource(R.string.action_delete)) {
                         when (pagerState.currentPage) {
                             0 -> {
                                 selectedDownloadVideoIds.forEach { viewModel.deleteDownloadedVideo(it) }
@@ -581,7 +584,7 @@ private fun DownloadsFeed(
         FlowEmptyState(
             title = stringResource(R.string.downloads_title),
             subtitle = stringResource(R.string.library_empty_body),
-            icon = Icons.Outlined.Download,
+            icon = IosIcons.ArrowDownCircle,
             modifier = Modifier.fillMaxSize(),
         )
     } else {
@@ -686,7 +689,7 @@ private fun WatchLaterFeed(
         FlowEmptyState(
             title = stringResource(R.string.watch_later),
             subtitle = stringResource(R.string.no_videos_saved_body),
-            icon = Icons.Outlined.WatchLater,
+            icon = IosIcons.Clock,
             modifier = Modifier.fillMaxSize(),
         )
     } else {

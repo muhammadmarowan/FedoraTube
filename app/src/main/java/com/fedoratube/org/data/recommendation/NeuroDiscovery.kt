@@ -85,10 +85,22 @@ internal class NeuroDiscovery(
             val code = resolveRegionCode(regionCode)
             val regional = REGIONAL_DISCOVERY_MAP[code].orEmpty()
             return if (regional.isNotEmpty()) {
-                (regional.take(3) + STARTER_QUERIES).distinct().take(6)
+                // Keep regional cold-start to at most 1 anchor; user interests & general topics lead
+                (STARTER_QUERIES + regional.take(1)).distinct().take(6)
             } else {
                 STARTER_QUERIES
             }
+        }
+
+        fun isRegionalQuery(
+            query: String,
+            regionCode: String?,
+        ): Boolean {
+            val cleaned = query.trim().lowercase()
+            if (cleaned.isEmpty()) return false
+            val code = resolveRegionCode(regionCode)
+            val pool = REGIONAL_DISCOVERY_MAP[code].orEmpty()
+            return pool.any { it.lowercase() == cleaned }
         }
     }
 
@@ -616,16 +628,19 @@ internal class NeuroDiscovery(
         val queries = mutableListOf<DiscoveryQuery>()
 
         addDirectQueries(queries, selection, brain, isMatureBrain, depth)
+        // Always include the user's explicitly chosen interests (from onboarding or Settings)
+        // with high priority so the Home feed is driven primarily by user interests.
+        addPreferredTopicAnchors(queries, brain)
         addSearchHistoryQueries(queries, recentSearchQueries, blocked)
         addCombinationQueries(queries, selection, isMatureBrain)
         addAffinityQueries(queries, brain)
         addTimeContextQueries(queries, brain, bucket, selection)
         addChannelQueries(queries, brain)
         addFreshQueries(queries, selection, currentYear, brain, isMatureBrain)
-        addRegionalQueries(queries, regionCode, selection, blocked, depth)
         addFormatQueries(queries, selection, brain, persona, isMatureBrain)
         addExplorationQueries(queries, brain)
-        if (isMatureBrain) addPreferredTopicAnchors(queries, brain)
+        // Regional discovery stays strictly low-priority (capped to <= 2 videos in HomeViewModel).
+        addRegionalQueries(queries, regionCode, selection, blocked, depth)
 
         // Step 4: Filter, sanitize, balance
         val filtered =
@@ -1155,13 +1170,14 @@ internal class NeuroDiscovery(
                 }.shuffled()
                 .take(3)
 
-        missing.forEach { topic ->
+        missing.forEachIndexed { index, topic ->
             queries.add(
                 DiscoveryQuery(
                     topic,
                     QueryStrategy.DEEP_DIVE,
-                    0.45,
+                    (0.88 - index * 0.04).coerceAtLeast(0.74),
                     "Preferred anchor: $topic",
+                    clusterKey = "preferred_interest_$index",
                 ),
             )
         }
@@ -1224,11 +1240,12 @@ internal class NeuroDiscovery(
 
         val pickIndex = depth.coerceAtLeast(0) % filteredPool.size
         val regionalPick = filteredPool[pickIndex]
+        val hasUserInterests = selection.allTopics().isNotEmpty() || queries.isNotEmpty()
         queries.add(
             DiscoveryQuery(
                 query = regionalPick,
                 strategy = QueryStrategy.TRENDING,
-                confidence = if (selection.allTopics().isEmpty()) 0.80 else 0.62,
+                confidence = if (hasUserInterests) 0.28 else 0.45,
                 reasoning = "Regional ($resolvedRegion): $regionalPick",
                 clusterKey = "region_${resolvedRegion.lowercase()}",
             ),

@@ -203,10 +203,19 @@ class MainActivity : ComponentActivity() {
         window.navigationBarColor = android.graphics.Color.TRANSPARENT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             runCatching {
-                val bestMode = display?.supportedModes?.maxByOrNull { it.refreshRate }
+                val activeDisplay = display
+                val currentMode = activeDisplay?.mode
+                val bestMode =
+                    activeDisplay?.supportedModes
+                        ?.filter {
+                            currentMode == null ||
+                                (it.physicalWidth == currentMode.physicalWidth && it.physicalHeight == currentMode.physicalHeight)
+                        }?.maxByOrNull { it.refreshRate }
+                        ?: activeDisplay?.supportedModes?.maxByOrNull { it.refreshRate }
                 if (bestMode != null) {
                     window.attributes = window.attributes.apply {
                         preferredDisplayModeId = bestMode.modeId
+                        preferredRefreshRate = bestMode.refreshRate
                     }
                 }
             }

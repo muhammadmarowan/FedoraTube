@@ -350,14 +350,14 @@ fun HomeScreen(
                             Spacer(Modifier.weight(1f))
                             IconButton(onClick = onNotificationClick) {
                                 Icon(
-                                    Icons.Outlined.Notifications,
+                                    com.fedoratube.org.ui.components.icons.IosIcons.Bell,
                                     contentDescription = stringResource(R.string.notifications),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             IconButton(onClick = onSearchClick) {
                                 Icon(
-                                    Icons.Outlined.Search,
+                                    com.fedoratube.org.ui.components.icons.IosIcons.MagnifyingGlass,
                                     contentDescription = stringResource(R.string.search),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

@@ -132,7 +132,7 @@ fun FlowNavRow(
                     if (showChevron) {
                         if (!trailingText.isNullOrBlank()) Spacer(Modifier.width(NavRowTrailingSpacing))
                         Icon(
-                            imageVector = Icons.Filled.ChevronRight,
+                            imageVector = com.fedoratube.org.ui.components.icons.IosIcons.ChevronRight,
                             contentDescription = null,
                             modifier = Modifier.size(NavRowTrailingIconSize),
                         )

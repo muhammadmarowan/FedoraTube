@@ -51,6 +51,7 @@ import com.fedoratube.org.data.local.entity.DownloadWithItems
 import com.fedoratube.org.data.music.DownloadedTrack
 import com.fedoratube.org.data.video.DownloadProgressUpdate
 import com.fedoratube.org.data.video.DownloadedVideo
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.music.sheet.LocalMusicMenus
 import com.fedoratube.org.ui.components.shared.ArtworkThumbnail
 import com.fedoratube.org.ui.components.shared.ExplicitBadge
@@ -276,7 +277,7 @@ internal fun ActiveDownloadRow(
         when {
             stopped -> {
                 MediaRowAction(
-                    icon = Icons.Rounded.Refresh,
+                    icon = IosIcons.ArrowClockwise,
                     contentDescription = stringResource(R.string.retry),
                     onClick = onRetryClick,
                 )
@@ -284,14 +285,14 @@ internal fun ActiveDownloadRow(
 
             !isMerging -> {
                 MediaRowAction(
-                    icon = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                    icon = if (isPaused) IosIcons.PlayFill else IosIcons.PauseFill,
                     contentDescription = stringResource(if (isPaused) R.string.resume else R.string.pause),
                     onClick = if (isPaused) onResumeClick else onPauseClick,
                 )
             }
         }
         MediaRowAction(
-            icon = Icons.Outlined.Close,
+            icon = IosIcons.Xmark,
             contentDescription = stringResource(R.string.cd_delete_download, download.download.title),
             onClick = onCancelClick,
         )

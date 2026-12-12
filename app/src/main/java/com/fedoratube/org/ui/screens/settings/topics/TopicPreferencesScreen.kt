@@ -19,6 +19,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fedoratube.org.R
 import com.fedoratube.org.data.recommendation.NeuroTopicCatalog
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.settings.SettingsPage
 import com.fedoratube.org.ui.components.settings.SettingsTabs
 import com.fedoratube.org.ui.components.settings.notice
@@ -61,12 +62,12 @@ internal fun TopicPreferencesScreen(
                         FlowToggleOption(
                             SettingsTabs.TOPICS_INTERESTS,
                             stringResource(R.string.settings_topics_tab_interests),
-                            Icons.Outlined.Favorite,
+                            IosIcons.Sparkles,
                         ),
                         FlowToggleOption(
                             SettingsTabs.TOPICS_BLOCKED,
                             stringResource(R.string.settings_topics_tab_blocked),
-                            Icons.Outlined.Block,
+                            IosIcons.NoSign,
                         ),
                     ),
                 selected = selectedTab,
@@ -107,7 +108,25 @@ internal fun TopicPreferencesScreen(
                 }
             }
         } else {
-            notice("topics.interests.notice", text = { stringResource(R.string.your_interests_desc) }, icon = Icons.Outlined.TipsAndUpdates)
+            notice("topics.interests.notice", text = { stringResource(R.string.your_interests_desc) }, icon = IosIcons.Sparkles)
+            item(TopicsIndex.addInterest.key) {
+                TopicInput(
+                    label = stringResource(R.string.ui_custom_interest_title),
+                    placeholder = stringResource(R.string.ui_custom_interest_hint),
+                    actionLabel = stringResource(R.string.ui_add_interest),
+                    onSubmit = viewModel::addInterest,
+                )
+            }
+            if (customInterests.isNotEmpty()) {
+                item("topics.custom") {
+                    TopicChipSection(
+                        title = stringResource(R.string.settings_topics_your_topics),
+                        modifier = Modifier.padding(vertical = SectionVerticalPadding),
+                    ) {
+                        RemovableTopicChips(customInterests, R.string.desc_remove_topic, onRemove = viewModel::removeInterest)
+                    }
+                }
+            }
             NeuroTopicCatalog.TOPIC_CATEGORIES.forEach { category ->
                 item("topics.category.${category.name}") {
                     FlowPillSection(
@@ -121,24 +140,6 @@ internal fun TopicPreferencesScreen(
                         }
                     }
                 }
-            }
-            if (customInterests.isNotEmpty()) {
-                item("topics.custom") {
-                    TopicChipSection(
-                        title = stringResource(R.string.settings_topics_your_topics),
-                        modifier = Modifier.padding(vertical = SectionVerticalPadding),
-                    ) {
-                        RemovableTopicChips(customInterests, R.string.desc_remove_topic, onRemove = viewModel::removeInterest)
-                    }
-                }
-            }
-            item(TopicsIndex.addInterest.key) {
-                TopicInput(
-                    label = stringResource(R.string.ui_custom_interest_title),
-                    placeholder = stringResource(R.string.ui_custom_interest_hint),
-                    actionLabel = stringResource(R.string.ui_add_interest),
-                    onSubmit = viewModel::addInterest,
-                )
             }
         }
     }
