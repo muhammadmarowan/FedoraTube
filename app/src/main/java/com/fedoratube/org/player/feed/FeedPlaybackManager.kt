@@ -46,8 +46,13 @@ object FeedPlaybackManager {
     private var exoPlayer: ExoPlayer? = null
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val prefetchScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val historyScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var loadJob: Job? = null
     private var progressJob: Job? = null
+    private var activeVideo: Video? = null
+    private var appContext: Context? = null
+    private var pendingStartPosMs: Long = 0L
+    private var lastPersistedPosMs: Long = -1L
 
     private data class CachedExtraction(
         val result: InnerTubeVideoStreamExtractor.VideoExtractionResult,
@@ -122,6 +127,14 @@ object FeedPlaybackManager {
                             if (playbackState == Player.STATE_READY) {
                                 if (!_isLive.value) {
                                     _durationMs.value = duration.coerceAtLeast(0L)
+                                    val targetStart = pendingStartPosMs
+                                    if (targetStart > 0L) {
+                                        pendingStartPosMs = 0L
+                                        if (currentPosition < targetStart - 1_500L) {
+                                            seekTo(targetStart)
+                                            _currentPositionMs.value = targetStart
+                                        }
+                                    }
                                 }
                                 if (_isFirstFrameRendered.value) {
                                     _isReadyToPlay.value = true
@@ -205,6 +218,10 @@ object FeedPlaybackManager {
         }
 
         stop()
+        appContext = context.applicationContext
+        activeVideo = video
+        lastPersistedPosMs = -1L
+        pendingStartPosMs = 0L
         _activeVideoId.value = video.id
         _isLive.value = video.isLive
         _isReadyToPlay.value = false
@@ -224,10 +241,23 @@ object FeedPlaybackManager {
                         null
                     }
                 }
-                val startPosMs = if (savedProgress != null && savedProgress.position > 1500L &&
-                    (savedProgress.duration <= 0L || savedProgress.position < (savedProgress.duration * 0.95f))) {
-                    savedProgress.position
-                } else 0L
+                val resolvedDurationMs =
+                    savedProgress?.duration?.takeIf { it > 0L }
+                        ?: (video.duration * 1000L).coerceAtLeast(0L)
+                val startPosMs =
+                    if (!video.isLive &&
+                        savedProgress != null &&
+                        savedProgress.position >= 1_000L &&
+                        (resolvedDurationMs <= 0L || savedProgress.position < (resolvedDurationMs * 0.95f))
+                    ) {
+                        savedProgress.position
+                    } else {
+                        0L
+                    }
+                if (startPosMs > 0L) {
+                    _currentPositionMs.value = startPosMs
+                    lastPersistedPosMs = startPosMs
+                }
 
                 val preferredQuality = try {
                     PlayerPreferences(context.applicationContext).feedPlaybackQuality.first()
@@ -289,12 +319,16 @@ object FeedPlaybackManager {
                     } else null
                 } ?: return@launch
 
-                player.setMediaSource(mediaSource)
-                player.prepare()
                 if (!isLiveStream && startPosMs > 0L) {
-                    player.seekTo(startPosMs)
+                    pendingStartPosMs = startPosMs
+                    player.setMediaSource(mediaSource, startPosMs)
                     _currentPositionMs.value = startPosMs
-                } else if (isLiveStream) {
+                } else {
+                    pendingStartPosMs = 0L
+                    player.setMediaSource(mediaSource)
+                }
+                player.prepare()
+                if (isLiveStream) {
                     player.seekToDefaultPosition()
                 }
                 player.play()
@@ -322,6 +356,40 @@ object FeedPlaybackManager {
         }
     }
 
+    private fun persistProgressAsync(
+        video: Video?,
+        positionMs: Long,
+        durationMs: Long,
+        isLiveStream: Boolean,
+    ) {
+        val ctx = appContext ?: return
+        val targetVideo = video ?: return
+        if (isLiveStream || positionMs < 1_000L) return
+        val effectiveDuration =
+            durationMs.takeIf { it > 0L }
+                ?: (targetVideo.duration * 1000L).takeIf { it > 0L }
+                ?: return
+        val clampedPos = positionMs.coerceIn(0L, effectiveDuration)
+        lastPersistedPosMs = clampedPos
+        historyScope.launch {
+            try {
+                ViewHistory.getInstance(ctx).savePlaybackPosition(
+                    videoId = targetVideo.id,
+                    position = clampedPos,
+                    duration = effectiveDuration,
+                    title = targetVideo.title,
+                    thumbnailUrl = targetVideo.thumbnailUrl,
+                    channelName = targetVideo.channelName,
+                    channelId = targetVideo.channelId,
+                    isMusic = false,
+                    isShort = targetVideo.isShort,
+                )
+            } catch (_: Exception) {
+                // Ignore best-effort history save failures
+            }
+        }
+    }
+
     private fun startProgressTracking() {
         progressJob?.cancel()
         progressJob = scope.launch {
@@ -333,6 +401,10 @@ object FeedPlaybackManager {
                     }
                     if (p.duration > 0 && p.duration != _durationMs.value) {
                         _durationMs.value = p.duration
+                    }
+                    if (!_isLive.value && pos >= 1_000L && kotlin.math.abs(pos - lastPersistedPosMs) >= 1_500L) {
+                        val dur = p.duration.takeIf { it > 0L } ?: _durationMs.value
+                        persistProgressAsync(activeVideo, pos, dur, isLiveStream = false)
                     }
                 }
                 delay(100)
@@ -350,8 +422,10 @@ object FeedPlaybackManager {
         exoPlayer?.let { p ->
             val maxDur = if (p.duration > 0) p.duration else _durationMs.value
             val target = positionMs.coerceIn(0L, maxDur.coerceAtLeast(0L))
+            pendingStartPosMs = 0L
             p.seekTo(target)
             _currentPositionMs.value = target
+            persistProgressAsync(activeVideo, target, maxDur, isLiveStream = _isLive.value)
         }
     }
 
@@ -365,8 +439,22 @@ object FeedPlaybackManager {
     }
 
     fun stop() {
+        // Persist watched position before resetting ExoPlayer so blue timeline & resume stay exact
+        val finishingVideo = activeVideo
+        val finishingIsLive = _isLive.value
+        val finishingDur = exoPlayer?.duration?.takeIf { it > 0L } ?: _durationMs.value
+        val finishingPos =
+            exoPlayer?.currentPosition?.takeIf { it > 0L }
+                ?: _currentPositionMs.value
+        if (finishingVideo != null && !finishingIsLive && finishingPos >= 1_000L) {
+            persistProgressAsync(finishingVideo, finishingPos, finishingDur, isLiveStream = false)
+        }
+
         loadJob?.cancel()
         progressJob?.cancel()
+        activeVideo = null
+        pendingStartPosMs = 0L
+        lastPersistedPosMs = -1L
         _activeVideoId.value = null
         _isLive.value = false
         _isReadyToPlay.value = false

@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import com.fedoratube.org.R
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.sp
 import com.fedoratube.org.innertube.pages.channel.ChannelFilterGroup
 import com.fedoratube.org.innertube.pages.channel.ChannelHeader
@@ -105,6 +106,23 @@ internal fun ChannelHeaderSection(
         ) {
             ChannelBanner(imageUrl = bannerUrl)
 
+            // Smooth iOS vignette fading banner bottom cleanly into the page surface
+            Box(
+                modifier =
+                    Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colorStops =
+                                    arrayOf(
+                                        0.00f to Color.Black.copy(alpha = 0.25f),
+                                        0.45f to Color.Transparent,
+                                        1.00f to MaterialTheme.colorScheme.background.copy(alpha = 0.85f),
+                                    ),
+                            ),
+                        ),
+            )
+
             ChannelSortButton(
                 groups = filterGroups,
                 selection = filterSelection,
@@ -131,8 +149,10 @@ internal fun ChannelHeaderSection(
                     contentDescription = stringResource(R.string.channel_avatar),
                     modifier =
                         Modifier
-                            .size(76.dp)
+                            .size(78.dp)
                             .border(3.dp, MaterialTheme.colorScheme.background, CircleShape)
+                            .padding(1.5.dp)
+                            .border(0.9.dp, Color.White.copy(alpha = 0.28f), CircleShape)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                             .clickable(enabled = header.avatarUrl.isNotEmpty()) { showFullSizeAvatar = true },
@@ -154,30 +174,49 @@ internal fun ChannelHeaderSection(
             }
         }
 
-        Spacer(modifier = Modifier.height(44.dp))
+        Spacer(modifier = Modifier.height(46.dp))
 
+        val isDarkGlass = com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.isDarkSurface()
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+                    .padding(bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ChannelName(header.title)
 
             val metadata = remember(header) { listOfNotNull(header.handle, header.subscriberCountText, header.videoCountText) }
             if (metadata.isNotEmpty()) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.cardColor(isDarkGlass),
+                    border = com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.borderStroke(isDarkGlass, width = 0.75.dp),
+                    tonalElevation = 0.dp,
                 ) {
-                    metadata.forEach { entry ->
-                        Text(
-                            text = entry,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.extendedColors.textSecondary,
-                        )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        metadata.forEachIndexed { idx, entry ->
+                            if (idx > 0) {
+                                Text(
+                                    text = "•",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.extendedColors.textSecondary.copy(alpha = 0.6f),
+                                )
+                            }
+                            Text(
+                                text = entry,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (idx == 0) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (idx == 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.extendedColors.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
@@ -186,7 +225,7 @@ internal fun ChannelHeaderSection(
                 FlowNoteCard(
                     text = note,
                     onEdit = onEditNote,
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
         }

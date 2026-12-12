@@ -84,6 +84,7 @@ fun MediaThumbnail(
         )
 
         val activeFeedVideoId by FeedPlaybackManager.activeVideoId.collectAsState()
+        val isFeedReady by FeedPlaybackManager.isReadyToPlay.collectAsState()
         val isFeedPlayingThis = enableFeedPlayback && activeFeedVideoId == videoId
         if (isFeedPlayingThis) {
             InlineFeedPlayerView(thumbnailUrl = thumbnailUrl, modifier = Modifier.fillMaxSize())
@@ -109,7 +110,7 @@ fun MediaThumbnail(
             )
         }
 
-        if (showWatchProgress) {
+        if (showWatchProgress && !(isFeedPlayingThis && isFeedReady)) {
             ThumbnailWatchProgress(
                 videoId = videoId,
                 modifier = Modifier.align(Alignment.BottomCenter),

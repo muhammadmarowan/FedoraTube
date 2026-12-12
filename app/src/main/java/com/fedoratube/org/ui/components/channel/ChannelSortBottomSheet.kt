@@ -6,17 +6,18 @@
 
 package com.fedoratube.org.ui.components.channel
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -34,9 +35,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fedoratube.org.R
 import com.fedoratube.org.innertube.pages.channel.ChannelFilterGroup
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.shared.FlowCenteredPopupDialog
-import com.fedoratube.org.ui.theme.extendedColors
+import com.fedoratube.org.ui.components.shared.LiquidGlassCircleButton
+import com.fedoratube.org.ui.components.shared.LiquidGlassDefaults
 
+/**
+ * Professional iOS-style Liquid Glass sort/filter sheet for Channel pages.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChannelSortBottomSheet(
@@ -48,34 +54,69 @@ fun ChannelSortBottomSheet(
     val dropdowns = groups.withIndex().filter { it.value.isDropdown || it.value.options.isNotEmpty() }
     if (dropdowns.isEmpty()) return
 
+    val isDark = LiquidGlassDefaults.isDarkSurface()
+    val accent = MaterialTheme.colorScheme.primary
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+
     FlowCenteredPopupDialog(
         onDismissRequest = onDismissRequest,
-        containerColor = Color.Black,
+        useLiquidGlass = true,
     ) {
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(top = 2.dp, bottom = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
+            // iOS-style Header
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.filter_sort_by),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 19.sp),
+                    color = onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                LiquidGlassCircleButton(
+                    onClick = onDismissRequest,
+                    size = 32.dp,
+                    containerColor = LiquidGlassDefaults.cardColor(isDark),
+                    border = LiquidGlassDefaults.borderStroke(isDark, width = 0.75.dp),
+                    rippleColor = onSurface,
+                ) {
+                    Icon(
+                        imageVector = IosIcons.Xmark,
+                        contentDescription = stringResource(R.string.close),
+                        tint = onSurface,
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
             dropdowns.forEachIndexed { position, (groupIndex, group) ->
                 if (position > 0) {
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-                    )
+                    Spacer(Modifier.height(14.dp))
                 }
                 val groupTitle = group.title
                 if (dropdowns.size > 1 && groupTitle != null) {
                     Text(
-                        text = groupTitle,
+                        text = groupTitle.uppercase(),
                         style =
-                            MaterialTheme.typography.labelLarge.copy(
+                            MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary,
+                                letterSpacing = 0.6.sp,
+                                color = onSurfaceVariant,
                             ),
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                     )
                 }
 
@@ -87,49 +128,62 @@ fun ChannelSortBottomSheet(
                         else -> -1
                     }
 
-                group.options.forEachIndexed { optIndex, option ->
-                    val isActive = optIndex == activeIndex
-                    Surface(
-                        onClick = {
-                            onFilterSelected(groupIndex, optIndex)
-                            onDismissRequest()
-                        },
-                        color = Color.Transparent,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 24.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            if (isActive) {
-                                Icon(
-                                    imageVector = com.fedoratube.org.ui.components.icons.IosIcons.Checkmark,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(19.dp),
+                // Grouped iOS Frosted Card
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = LiquidGlassDefaults.cardColor(isDark),
+                    border = LiquidGlassDefaults.borderStroke(isDark, width = 0.8.dp),
+                    tonalElevation = 0.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        group.options.forEachIndexed { optIndex, option ->
+                            val isActive = optIndex == activeIndex
+                            Row(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .background(if (isActive) accent.copy(alpha = 0.12f) else Color.Transparent)
+                                        .clickable {
+                                            onFilterSelected(groupIndex, optIndex)
+                                            onDismissRequest()
+                                        }
+                                        .padding(horizontal = 18.dp, vertical = 15.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Text(
+                                    text = option.label,
+                                    style =
+                                        MaterialTheme.typography.bodyLarge.copy(
+                                            fontSize = 15.5.sp,
+                                            fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
+                                            color = if (isActive) accent else onSurface,
+                                        ),
+                                    modifier = Modifier.weight(1f),
                                 )
-                            } else {
-                                Spacer(modifier = Modifier.size(19.dp))
+                                if (isActive) {
+                                    Icon(
+                                        imageVector = IosIcons.CheckmarkCircleFill,
+                                        contentDescription = null,
+                                        tint = accent,
+                                        modifier = Modifier.size(21.dp),
+                                    )
+                                }
                             }
-
-                            Text(
-                                text = option.label,
-                                style =
-                                    MaterialTheme.typography.bodyLarge.copy(
-                                        fontSize = 15.sp,
-                                        fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
-                                        color = if (isActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    ),
-                                modifier = Modifier.weight(1f),
-                            )
+                            if (optIndex < group.options.lastIndex) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 18.dp),
+                                    thickness = 0.55.dp,
+                                    color = onSurface.copy(alpha = 0.10f),
+                                )
+                            }
                         }
                     }
                 }
             }
+
+            Spacer(Modifier.height(12.dp))
         }
     }
 }

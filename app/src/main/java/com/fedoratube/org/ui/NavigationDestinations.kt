@@ -29,8 +29,9 @@ internal fun NavController.navigateToTab(
     }
 }
 
-/** Downloads is not displayed with the bottom navigation bar. */
-internal fun FlowTab?.showsNavigationBar(): Boolean = this != null && this != FlowTab.Downloads
+/** Downloads and Search are not displayed with the bottom navigation bar. */
+internal fun FlowTab?.showsNavigationBar(): Boolean =
+    this != null && this != FlowTab.Downloads && this != FlowTab.Search
 
 internal fun youtubeChannelUrl(channelIdOrHandle: String): String? {
     val value = channelIdOrHandle.trim()

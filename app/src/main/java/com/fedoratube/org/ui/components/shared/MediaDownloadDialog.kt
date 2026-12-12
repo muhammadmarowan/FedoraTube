@@ -2,27 +2,59 @@ package com.fedoratube.org.ui.components.shared
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.fedoratube.org.R
 import com.fedoratube.org.data.model.Video
 import com.fedoratube.org.data.video.DownloadStreamPolicy
-import com.fedoratube.org.data.video.downloader.request.DownloadSubtitle
 import com.fedoratube.org.player.state.SubtitleOption
 import com.fedoratube.org.player.stream.VideoCodecUtils
+import com.fedoratube.org.ui.components.icons.IosIcons
 
+/**
+ * Professional iOS-style Liquid Glass video download quality selector sheet.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MediaDownloadDialog(
@@ -34,167 +66,241 @@ fun MediaDownloadDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val audioLangPref =
         remember(context) {
             com.fedoratube.org.data.local
                 .PlayerPreferences(context)
         }
     val preferredLang by audioLangPref.preferredAudioLanguage.collectAsState(initial = "")
+    val isDark = LiquidGlassDefaults.isDarkSurface()
+    val accent = MaterialTheme.colorScheme.primary
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
 
-    BasicAlertDialog(onDismissRequest = onDismiss) {
-        Surface(
+    val effectiveAudioForDownload =
+        remember(innerTubeAudioFormats) { DownloadStreamPolicy.buildDownloadAudioFormats(innerTubeAudioFormats) }
+    val distinctFormats =
+        remember(innerTubeVideoFormats) { DownloadStreamPolicy.buildDownloadVideoFormats(innerTubeVideoFormats) }
+    val hdrLabel = stringResource(R.string.download_quality_hdr)
+
+    FlowCenteredPopupDialog(
+        onDismissRequest = onDismiss,
+        useLiquidGlass = true,
+    ) {
+        Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-            shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation,
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
-            Column(
-                modifier =
-                    Modifier.padding(
-                        start = FlowDialogDefaults.ContentPadding,
-                        top = FlowDialogDefaults.ContentPadding,
-                        end = FlowDialogDefaults.ContentPadding,
-                        bottom = FlowDialogDefaults.BottomPadding,
-                    ),
+            // iOS Sheet Header with Video Thumbnail + Title + Close
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = stringResource(R.string.download_video),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
+                AsyncImage(
+                    model = thumbnailUrlOrNull(video.thumbnailUrl),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier =
+                        Modifier
+                            .width(64.dp)
+                            .aspectRatio(16f / 9f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .border(0.75.dp, onSurface.copy(alpha = 0.14f), RoundedCornerShape(10.dp)),
                 )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = stringResource(R.string.select_quality),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                val effectiveAudioForDownload =
-                    remember(innerTubeAudioFormats) { DownloadStreamPolicy.buildDownloadAudioFormats(innerTubeAudioFormats) }
-                val audioFormats =
-                    remember(effectiveAudioForDownload) {
-                        effectiveAudioForDownload.sortedByDescending { it.averageBitrate ?: it.bitrate }
-                    }
-                val distinctFormats =
-                    remember(innerTubeVideoFormats) { DownloadStreamPolicy.buildDownloadVideoFormats(innerTubeVideoFormats) }
-                val hdrLabel = stringResource(R.string.download_quality_hdr)
-
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.heightIn(max = 400.dp),
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.download_video),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
+                        color = onSurface,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = video.title,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                LiquidGlassCircleButton(
+                    onClick = onDismiss,
+                    size = 32.dp,
+                    containerColor = LiquidGlassDefaults.cardColor(isDark),
+                    border = LiquidGlassDefaults.borderStroke(isDark, width = 0.75.dp),
+                    rippleColor = onSurface,
                 ) {
-                    if (distinctFormats.isEmpty()) {
-                        item {
-                            Text(stringResource(R.string.no_download_streams), modifier = Modifier.padding(16.dp))
-                        }
-                        item {
-                            Button(
-                                onClick = {
-                                    onDismiss()
-                                    DownloadLauncher.startDefaultDownload(context, video)
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(stringResource(R.string.ui_try_sabr_download))
-                            }
+                    Icon(
+                        imageVector = IosIcons.Xmark,
+                        contentDescription = stringResource(R.string.close),
+                        tint = onSurface,
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            Text(
+                text = stringResource(R.string.select_quality).uppercase(),
+                style =
+                    MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.6.sp,
+                        color = onSurfaceVariant,
+                    ),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+
+            Spacer(Modifier.height(4.dp))
+
+            if (distinctFormats.isEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = LiquidGlassDefaults.cardColor(isDark),
+                    border = LiquidGlassDefaults.borderStroke(isDark, width = 0.8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.no_download_streams),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = onSurfaceVariant,
+                        )
+                        Button(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                onDismiss()
+                                DownloadLauncher.startDefaultDownload(context, video)
+                            },
+                            shape = CircleShape,
+                            modifier = Modifier.fillMaxWidth().height(46.dp),
+                        ) {
+                            Icon(IosIcons.ArrowDownCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.ui_try_sabr_download), fontWeight = FontWeight.SemiBold)
                         }
                     }
+                }
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = LiquidGlassDefaults.cardColor(isDark),
+                    border = LiquidGlassDefaults.borderStroke(isDark, width = 0.8.dp),
+                    tonalElevation = 0.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.heightIn(max = 360.dp),
+                    ) {
+                        itemsIndexed(distinctFormats) { streamIndex, format ->
+                            val codecKey = DownloadStreamPolicy.videoCodecKey(format)
+                            val qualityHeight = DownloadStreamPolicy.videoHeight(format)
+                            val qualityLabel = DownloadStreamPolicy.videoQualityLabel(format, hdrLabel)
+                            val sizeText =
+                                approxDownloadSizeLabel(streamSizes[VideoCodecUtils.streamSizeKey(qualityHeight, codecKey)])
 
-                    itemsIndexed(distinctFormats) { streamIndex, format ->
-                        val codecKey = DownloadStreamPolicy.videoCodecKey(format)
-                        val qualityHeight = DownloadStreamPolicy.videoHeight(format)
-                        val qualityLabel = DownloadStreamPolicy.videoQualityLabel(format, hdrLabel)
-
-                        val sizeText =
-                            approxDownloadSizeLabel(streamSizes[VideoCodecUtils.streamSizeKey(qualityHeight, codecKey)])
-
-                        val resBadge =
-                            when {
-                                qualityHeight >= 2160 -> R.string.filter_4k
-                                qualityHeight >= 1440 -> R.string.quality_badge_2k
-                                qualityHeight >= 1080 -> R.string.filter_hd
-                                else -> null
-                            }
-
-                        Surface(
-                            onClick = downloadVideo@{
-                                onDismiss()
-                                val compatibleAudio =
-                                    DownloadStreamPolicy.pickAacAudio(
-                                        allAudio = effectiveAudioForDownload,
-                                        preferredLang = preferredLang,
-                                    )
-                                if (compatibleAudio == null) {
-                                    Toast
-                                        .makeText(
-                                            context,
-                                            context.getString(R.string.download_no_compatible_audio),
-                                            Toast.LENGTH_LONG,
-                                        ).show()
-                                    return@downloadVideo
+                            val resBadge =
+                                when {
+                                    qualityHeight >= 2160 -> R.string.filter_4k
+                                    qualityHeight >= 1440 -> R.string.quality_badge_2k
+                                    qualityHeight >= 1080 -> R.string.filter_hd
+                                    else -> null
                                 }
-                                DownloadLauncher.startVideoDownload(
-                                    context,
-                                    video,
-                                    format,
-                                    compatibleAudio,
-                                )
-                            },
-                            shape = flowRowGroupShape(streamIndex, distinctFormats.size),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
+
                             Row(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
+                                        .clickable {
+                                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                            onDismiss()
+                                            val compatibleAudio =
+                                                DownloadStreamPolicy.pickAacAudio(
+                                                    allAudio = effectiveAudioForDownload,
+                                                    preferredLang = preferredLang,
+                                                )
+                                            if (compatibleAudio == null) {
+                                                Toast
+                                                    .makeText(
+                                                        context,
+                                                        context.getString(R.string.download_no_compatible_audio),
+                                                        Toast.LENGTH_LONG,
+                                                    ).show()
+                                                return@clickable
+                                            }
+                                            DownloadLauncher.startVideoDownload(
+                                                context,
+                                                video,
+                                                format,
+                                                compatibleAudio,
+                                            )
+                                        }
                                         .padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = qualityLabel,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.5.sp),
+                                        color = onSurface,
                                     )
                                     if (sizeText != null) {
+                                        Spacer(Modifier.height(2.dp))
                                         Text(
                                             text = sizeText,
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = onSurfaceVariant,
                                         )
                                     }
                                 }
 
                                 if (resBadge != null) {
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    MediaTextBadge(
-                                        text = stringResource(resBadge),
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .clip(CircleShape)
+                                                .background(accent.copy(alpha = 0.16f))
+                                                .border(0.7.dp, accent.copy(alpha = 0.35f), CircleShape)
+                                                .padding(horizontal = 9.dp, vertical = 3.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(resBadge),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = accent,
+                                        )
+                                    }
+                                    Spacer(Modifier.width(10.dp))
                                 }
+
+                                Icon(
+                                    imageVector = IosIcons.ArrowDownCircle,
+                                    contentDescription = stringResource(R.string.download),
+                                    tint = accent,
+                                    modifier = Modifier.size(21.dp),
+                                )
+                            }
+
+                            if (streamIndex < distinctFormats.lastIndex) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    thickness = 0.55.dp,
+                                    color = onSurface.copy(alpha = 0.10f),
+                                )
                             }
                         }
                     }
                 }
-
-                Spacer(modifier = Modifier.height(FlowDialogDefaults.ActionsSpacing))
-
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.End),
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
             }
+
+            Spacer(Modifier.height(12.dp))
         }
     }
 }

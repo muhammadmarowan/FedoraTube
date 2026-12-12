@@ -288,16 +288,11 @@ fun FlowBottomSheet(
                         translationY = dragRangePx(size.height) * (1f - progress.value)
                     },
             shape = shape,
-            color = containerColor.copy(alpha = 0.94f),
+            color = containerColor,
             tonalElevation = 0.dp,
-            border = LiquidGlassDefaults.borderStroke(isDark = LiquidGlassDefaults.isDarkSurface(), width = 0.85.dp),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
         ) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .background(LiquidGlassDefaults.sheenBrush(isDark = LiquidGlassDefaults.isDarkSurface())),
-            ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
                 val currentFrame = liveAmbientFrame
                 if (currentFrame != null) {
                     val pulseFactor by rememberInfiniteTransition(label = "sheetAmbientPulse").animateFloat(

@@ -218,6 +218,7 @@ fun SettingsMenuDialog(
     if (enableVerticalDismiss) {
         FlowCenteredPopupDialog(
             onDismissRequest = onDismiss,
+            containerColor = Color.Black,
             modifier = modifier,
         ) {
             if (currentPage != PlayerSettingsPage.Main && currentPage != PlayerSettingsPage.Speed) {
@@ -228,17 +229,16 @@ fun SettingsMenuDialog(
                     onBack = backPage?.let { page -> { currentPage = page } },
                     contentPadding = PaddingValues(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
                     closeButtonSize = null,
-                    dividerAlpha = 0.25f,
+                    dividerAlpha = 0.4f,
                     showDragHandle = false,
                 )
             }
             settingsContent()
         }
     } else {
-        val isDarkGlass = com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.isDarkSurface()
         Surface(
             modifier = modifier.fillMaxSize(),
-            color = com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.containerColor(isDarkGlass, darkAlpha = 0.92f, lightAlpha = 0.94f),
+            color = Color.Black,
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 FlowSheetHeader(

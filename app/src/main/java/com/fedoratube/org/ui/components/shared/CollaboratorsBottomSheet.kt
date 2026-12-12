@@ -1,37 +1,209 @@
 package com.fedoratube.org.ui.components.shared
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fedoratube.org.R
 import com.fedoratube.org.data.model.VideoCollaborator
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.layout.navigation.LocalMediaNavigator
 import com.fedoratube.org.ui.components.shared.quickactions.QuickActionRow
 import com.fedoratube.org.ui.components.shared.quickactions.QuickActionsDefaults
-import com.fedoratube.org.ui.components.shared.quickactions.QuickActionsGroup
-import com.fedoratube.org.ui.components.shared.quickactions.QuickActionsSheet
 import com.fedoratube.org.ui.components.shared.quickactions.QuickActionsViewModel
 import com.fedoratube.org.ui.components.shared.quickactions.sharedQuickActionsViewModel
+import androidx.compose.ui.res.stringResource
 
-/** The channels behind a collaboration, each one openable and subscribable. */
+/**
+ * Professional iOS-style Liquid Glass Collaborators sheet with header, count badge,
+ * grouped frosted glass card, specular avatar rings, and clean navigation chevrons.
+ */
 @Composable
 fun CollaboratorsBottomSheet(
     collaborators: List<VideoCollaborator>,
     onDismiss: () -> Unit,
     viewModel: QuickActionsViewModel = sharedQuickActionsViewModel(),
 ) {
-    QuickActionsSheet(onDismiss = onDismiss) { sheet ->
-        QuickActionsGroup(
-            title = null,
-            rows = collaboratorRows(collaborators = collaborators, onOpened = sheet::close, viewModel = viewModel),
-        )
+    val navigator = LocalMediaNavigator.current
+    val fallbackName = stringResource(R.string.collaborator)
+    val isDark = LiquidGlassDefaults.isDarkSurface()
+    val accent = MaterialTheme.colorScheme.primary
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+
+    FlowCenteredPopupDialog(
+        onDismissRequest = onDismiss,
+        useLiquidGlass = true,
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+        ) {
+            // iOS-style Sheet Header
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.collaborators),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 19.sp),
+                    color = onSurface,
+                )
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier =
+                        Modifier
+                            .clip(CircleShape)
+                            .background(accent.copy(alpha = 0.16f))
+                            .border(0.75.dp, accent.copy(alpha = 0.35f), CircleShape)
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = collaborators.size.toString(),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = accent,
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                LiquidGlassCircleButton(
+                    onClick = onDismiss,
+                    size = 32.dp,
+                    containerColor = LiquidGlassDefaults.cardColor(isDark),
+                    border = LiquidGlassDefaults.borderStroke(isDark, width = 0.75.dp),
+                    rippleColor = onSurface,
+                ) {
+                    Icon(
+                        imageVector = IosIcons.Xmark,
+                        contentDescription = stringResource(R.string.close),
+                        tint = onSurface,
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            // iOS Grouped Frosted Glass Card
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = LiquidGlassDefaults.cardColor(isDark),
+                border = LiquidGlassDefaults.borderStroke(isDark, width = 0.8.dp),
+                tonalElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    collaborators.forEachIndexed { index, collaborator ->
+                        val name = collaborator.name.ifBlank { fallbackName }
+                        val canOpen = collaborator.channelId.isNotBlank()
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable(enabled = canOpen) {
+                                        navigator.openChannel(collaborator.channelId)
+                                        onDismiss()
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .size(44.dp)
+                                        .clip(CircleShape)
+                                        .border(1.dp, onSurface.copy(alpha = 0.16f), CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                ChannelAvatarStack(
+                                    urls = listOf(collaborator.thumbnailUrl).filter { it.isNotBlank() },
+                                    contentDescription = null,
+                                    avatarSize = 44.dp,
+                                    ringColor = LiquidGlassDefaults.cardColor(isDark),
+                                )
+                            }
+
+                            Spacer(Modifier.width(14.dp))
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = name,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.5.sp),
+                                    color = onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (collaborator.subscriberCountText.isNotBlank()) {
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = collaborator.subscriberCountText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+
+                            if (canOpen) {
+                                Spacer(Modifier.width(8.dp))
+                                Icon(
+                                    imageVector = IosIcons.ChevronRight,
+                                    contentDescription = null,
+                                    tint = onSurfaceVariant.copy(alpha = 0.75f),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+
+                        if (index < collaborators.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 74.dp, end = 16.dp),
+                                thickness = 0.55.dp,
+                                color = onSurface.copy(alpha = 0.10f),
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+        }
     }
 }
 
@@ -54,7 +226,7 @@ internal fun collaboratorRows(
     onOpened: () -> Unit,
     viewModel: QuickActionsViewModel,
 ): List<QuickActionRow> {
-    val subscribedChannelIds = subscribedCollaboratorIds(collaborators, viewModel)
+    subscribedCollaboratorIds(collaborators, viewModel)
     val navigator = LocalMediaNavigator.current
     val fallbackName = stringResource(R.string.collaborator)
     val ringColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -83,10 +255,11 @@ internal fun collaboratorRows(
                 trailingContent =
                     if (canOpen) {
                         {
-                            androidx.compose.material3.Icon(
-                                imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            Icon(
+                                imageVector = IosIcons.ChevronRight,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
                             )
                         }
                     } else {

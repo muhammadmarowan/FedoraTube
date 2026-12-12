@@ -22,6 +22,7 @@ import com.fedoratube.org.data.local.BackupRepository
 import com.fedoratube.org.data.update.AppRelease
 import com.fedoratube.org.data.update.UpdateDownload
 import com.fedoratube.org.data.update.UpdateFailure
+import com.fedoratube.org.network.AppProxyManager
 import com.fedoratube.org.notification.NotificationHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -39,10 +40,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.Request
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -55,14 +61,17 @@ private const val READY_NOTIFICATION_ID = 9999
 private const val BUFFER_SIZE = 64 * 1024
 private const val PROGRESS_INTERVAL_MS = 120L
 private const val PERCENT = 100
-private const val MAX_DOWNLOAD_ATTEMPTS = 3
-private const val RETRY_DELAY_MS = 1500L
+private const val MAX_OKHTTP_ATTEMPTS = 2
+private const val MAX_URLCONN_ATTEMPTS = 2
+private const val MAX_REDIRECT_HOPS = 8
+private const val RETRY_DELAY_MS = 1200L
 private const val TAG = "AppUpdateInstaller"
 
 /**
- * Downloads a release APK directly with no WorkManager/FGS stall or 60s timeout cap, verifies its
- * SHA-256 and package identity, and installs it through a platform PackageInstaller session with
- * an automatic FileProvider ACTION_VIEW fallback.
+ * Downloads a release APK using a dedicated HTTP/1.1 streaming OkHttp client (immune to HTTP/2
+ * stream resets on GitHub/Azure release CDNs and without the 60s callTimeout cap), supports
+ * Range-based resume on transient mobile drops, and automatically falls back to Android's native
+ * HttpURLConnection if OkHttp encounters a network/TLS error.
  */
 @Singleton
 class AppUpdateInstaller
@@ -84,24 +93,27 @@ class AppUpdateInstaller
         val isAvailable: Boolean = true
 
         private val downloadClient: OkHttpClient by lazy {
-            baseOkHttpClient
-                .newBuilder()
-                .cache(null)
-                .callTimeout(0, TimeUnit.SECONDS) // Never abort large APK downloads at 60s
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(60, TimeUnit.SECONDS)
-                .writeTimeout(60, TimeUnit.SECONDS)
-                .followRedirects(true)
-                .followSslRedirects(true)
-                .retryOnConnectionFailure(true)
-                .build()
+            // Dedicated HTTP/1.1 client with its own clean pool and zero total callTimeout cap
+            AppProxyManager.buildLive(
+                OkHttpClient
+                    .Builder()
+                    .protocols(listOf(Protocol.HTTP_1_1))
+                    .connectionPool(ConnectionPool(2, 1, TimeUnit.MINUTES))
+                    .cache(null)
+                    .callTimeout(0, TimeUnit.SECONDS)
+                    .connectTimeout(30, TimeUnit.SECONDS)
+                    .readTimeout(90, TimeUnit.SECONDS)
+                    .writeTimeout(60, TimeUnit.SECONDS)
+                    .followRedirects(true)
+                    .followSslRedirects(true)
+                    .retryOnConnectionFailure(true),
+            )
         }
 
         fun download(release: AppRelease) {
             val apk = release.apk ?: return
             val version = release.version
             val cacheKey = release.channelKey
-            // Cancel any legacy WorkManager job or previous in-flight download
             runCatching { WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME) }
             activeJob?.cancel()
             activeVersion = cacheKey
@@ -116,16 +128,19 @@ class AppUpdateInstaller
                     val part = UpdateFiles.partFile(context, cacheKey)
                     val apkFile = UpdateFiles.apkFile(context, cacheKey)
                     try {
-                        val actualSha = downloadWithRetry(apk.url, version, cacheKey, apk.sizeBytes, part)
+                        downloadWithFallbackAndResume(apk.url, version, cacheKey, apk.sizeBytes, part)
 
                         setVersionState(cacheKey, UpdateDownload.Verifying)
                         val expectedSha = apk.sha256?.takeIf { it.isNotBlank() }
-                        if (expectedSha != null && !expectedSha.equals(actualSha, ignoreCase = true)) {
-                            Log.w(TAG, "SHA-256 mismatch for v$version: expected=$expectedSha actual=$actualSha")
-                            part.delete()
-                            cancelProgressNotification()
-                            setVersionState(cacheKey, UpdateDownload.Failed(UpdateFailure.CHECKSUM))
-                            return@launch
+                        if (expectedSha != null) {
+                            val actualSha = computeSha256(part)
+                            if (!expectedSha.equals(actualSha, ignoreCase = true)) {
+                                Log.w(TAG, "SHA-256 mismatch for v$version: expected=$expectedSha actual=$actualSha")
+                                part.delete()
+                                cancelProgressNotification()
+                                setVersionState(cacheKey, UpdateDownload.Failed(UpdateFailure.CHECKSUM))
+                                return@launch
+                            }
                         }
 
                         if (!moveIntoPlace(part, apkFile)) {
@@ -155,7 +170,7 @@ class AppUpdateInstaller
                         setVersionState(cacheKey, UpdateDownload.Idle)
                         throw e
                     } catch (e: IOException) {
-                        Log.w(TAG, "Update download failed for v$version", e)
+                        Log.w(TAG, "Update download failed for v$version: ${e.javaClass.simpleName}: ${e.message}", e)
                         part.delete()
                         cancelProgressNotification()
                         val failure =
@@ -166,7 +181,7 @@ class AppUpdateInstaller
                             }
                         setVersionState(cacheKey, UpdateDownload.Failed(failure))
                     } catch (e: Exception) {
-                        Log.w(TAG, "Unexpected update download error for v$version", e)
+                        Log.w(TAG, "Unexpected update download error for v$version: ${e.javaClass.simpleName}: ${e.message}", e)
                         part.delete()
                         cancelProgressNotification()
                         setVersionState(cacheKey, UpdateDownload.Failed(UpdateFailure.NETWORK))
@@ -243,7 +258,6 @@ class AppUpdateInstaller
 
                 if (sessionStarted) return@withContext true
 
-                // Fallback: hand APK directly to Android's package installer activity via FileProvider
                 runCatching {
                     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", apk)
                     val intent =
@@ -267,94 +281,235 @@ class AppUpdateInstaller
             _installFailed.value = true
         }
 
-        private suspend fun downloadWithRetry(
+        private suspend fun downloadWithFallbackAndResume(
             url: String,
             version: String,
             cacheKey: String,
             expectedSizeBytes: Long,
             target: File,
-        ): String {
+        ) {
+            target.parentFile?.mkdirs()
+            if (target.exists()) target.delete()
+
             var lastError: IOException? = null
-            for (attempt in 1..MAX_DOWNLOAD_ATTEMPTS) {
+            // Phase 1: Dedicated HTTP/1.1 OkHttp with Range resume
+            for (attempt in 1..MAX_OKHTTP_ATTEMPTS) {
                 try {
-                    return downloadOnce(url, version, cacheKey, expectedSizeBytes, target)
+                    downloadViaOkHttp(url, version, cacheKey, expectedSizeBytes, target)
+                    return
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: IOException) {
                     lastError = e
-                    Log.w(TAG, "Download attempt $attempt/$MAX_DOWNLOAD_ATTEMPTS failed: ${e.message}")
-                    target.delete()
-                    if (attempt < MAX_DOWNLOAD_ATTEMPTS) {
-                        delay(RETRY_DELAY_MS * attempt)
-                    }
+                    Log.w(TAG, "OkHttp attempt $attempt/$MAX_OKHTTP_ATTEMPTS failed: ${e.message}")
+                    if (attempt < MAX_OKHTTP_ATTEMPTS) delay(RETRY_DELAY_MS)
                 }
             }
-            throw lastError ?: IOException("Update download failed")
+
+            // Phase 2: Native Android HttpURLConnection fallback with manual redirect & Range resume
+            for (attempt in 1..MAX_URLCONN_ATTEMPTS) {
+                try {
+                    downloadViaUrlConnection(url, version, cacheKey, expectedSizeBytes, target)
+                    return
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: IOException) {
+                    lastError = e
+                    Log.w(TAG, "HttpURLConnection fallback $attempt/$MAX_URLCONN_ATTEMPTS failed: ${e.message}")
+                    // On final fallback retry, clear partial file in case server rejected Range
+                    if (attempt == 1 && target.exists()) target.delete()
+                    if (attempt < MAX_URLCONN_ATTEMPTS) delay(RETRY_DELAY_MS)
+                }
+            }
+
+            throw lastError ?: IOException("Update download failed across all transports")
         }
 
-        private suspend fun downloadOnce(
+        private suspend fun downloadViaOkHttp(
             url: String,
             version: String,
             cacheKey: String,
             expectedSizeBytes: Long,
             target: File,
-        ): String =
-            withContext(Dispatchers.IO) {
-                target.parentFile?.mkdirs()
-                if (target.exists()) target.delete()
+        ) = withContext(Dispatchers.IO) {
+            val existingBytes = target.takeIf { it.exists() }?.length() ?: 0L
+            val requestBuilder =
+                Request
+                    .Builder()
+                    .url(url)
+                    .header("User-Agent", "FedoraTube/${BuildConfig.VERSION_NAME}")
+                    .header("Accept", "application/octet-stream, */*")
+                    .header("Accept-Encoding", "identity")
+            if (existingBytes > 0L) {
+                requestBuilder.header("Range", "bytes=$existingBytes-")
+            }
 
-                val request =
-                    Request
-                        .Builder()
-                        .url(url)
-                        .header("User-Agent", "FedoraTube/${BuildConfig.VERSION_NAME}")
-                        .header("Accept", "application/octet-stream, */*")
-                        .build()
-
-                val digest = MessageDigest.getInstance("SHA-256")
-                downloadClient.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) {
-                        throw IOException("HTTP ${response.code} downloading update")
+            downloadClient.newCall(requestBuilder.build()).execute().use { response ->
+                val isPartial = response.code == 206 && existingBytes > 0L
+                if (!response.isSuccessful && response.code != 206) {
+                    if (response.code == 416 && target.exists()) {
+                        target.delete()
                     }
-                    val body = response.body
-                    val total =
-                        body.contentLength().takeIf { it > 0L }
-                            ?: expectedSizeBytes.takeIf { it > 0L }
+                    throw IOException("HTTP ${response.code} downloading update")
+                }
 
-                    var read = 0L
-                    var reportedAt = 0L
-                    var lastNotifiedPercent = -1
-                    setVersionState(cacheKey, UpdateDownload.Running(if (total != null) 0f else null))
+                val resumeOffset = if (isPartial) existingBytes else 0L
+                if (!isPartial && target.exists()) target.delete()
 
-                    body.byteStream().use { input ->
-                        target.outputStream().use { output ->
-                            val buffer = ByteArray(BUFFER_SIZE)
-                            while (true) {
-                                ensureActive()
-                                val count = input.read(buffer)
-                                if (count < 0) break
-                                output.write(buffer, 0, count)
-                                digest.update(buffer, 0, count)
-                                read += count
+                val body = response.body
+                val contentLength = body.contentLength().takeIf { it > 0L }
+                val total =
+                    contentLength?.let { it + resumeOffset }
+                        ?: expectedSizeBytes.takeIf { it > 0L }
 
-                                val now = System.currentTimeMillis()
-                                if (now - reportedAt >= PROGRESS_INTERVAL_MS) {
-                                    reportedAt = now
-                                    val progress = total?.let { (read.toFloat() / it).coerceIn(0f, 1f) }
-                                    setVersionState(cacheKey, UpdateDownload.Running(progress))
-                                    val pct = progress?.let { (it * PERCENT).toInt() } ?: -1
-                                    if (pct != lastNotifiedPercent) {
-                                        lastNotifiedPercent = pct
-                                        postProgressNotification(version, progress)
-                                    }
+                var read = resumeOffset
+                var reportedAt = 0L
+                var lastNotifiedPercent = -1
+                setVersionState(cacheKey, UpdateDownload.Running(total?.let { (read.toFloat() / it).coerceIn(0f, 1f) }))
+
+                body.byteStream().use { input ->
+                    FileOutputStream(target, isPartial).use { output ->
+                        val buffer = ByteArray(BUFFER_SIZE)
+                        while (true) {
+                            ensureActive()
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                            read += count
+
+                            val now = System.currentTimeMillis()
+                            if (now - reportedAt >= PROGRESS_INTERVAL_MS) {
+                                reportedAt = now
+                                val progress = total?.let { (read.toFloat() / it).coerceIn(0f, 1f) }
+                                setVersionState(cacheKey, UpdateDownload.Running(progress))
+                                val pct = progress?.let { (it * PERCENT).toInt() } ?: -1
+                                if (pct != lastNotifiedPercent) {
+                                    lastNotifiedPercent = pct
+                                    postProgressNotification(version, progress)
                                 }
                             }
-                            output.flush()
                         }
+                        output.flush()
                     }
-                    if (read <= 0L) throw IOException("Downloaded 0 bytes")
+                }
+                if (read <= 0L) throw IOException("Downloaded 0 bytes")
+                if (expectedSizeBytes > 0L && target.length() < expectedSizeBytes) {
+                    throw IOException("Incomplete download: got ${target.length()} of $expectedSizeBytes bytes")
+                }
+            }
+            setVersionState(cacheKey, UpdateDownload.Running(1f))
+        }
+
+        private suspend fun downloadViaUrlConnection(
+            initialUrl: String,
+            version: String,
+            cacheKey: String,
+            expectedSizeBytes: Long,
+            target: File,
+        ) = withContext(Dispatchers.IO) {
+            val existingBytes = target.takeIf { it.exists() }?.length() ?: 0L
+            var currentUrl = initialUrl
+            var connection: HttpURLConnection? = null
+
+            try {
+                var hops = 0
+                while (hops < MAX_REDIRECT_HOPS) {
+                    ensureActive()
+                    val proxy = AppProxyManager.currentProxy()
+                    val urlObj = URL(currentUrl)
+                    val conn =
+                        (if (proxy != null) urlObj.openConnection(proxy) else urlObj.openConnection()) as HttpURLConnection
+                    conn.instanceFollowRedirects = false
+                    conn.connectTimeout = 30_000
+                    conn.readTimeout = 90_000
+                    conn.setRequestProperty("User-Agent", "FedoraTube/${BuildConfig.VERSION_NAME}")
+                    conn.setRequestProperty("Accept", "application/octet-stream, */*")
+                    conn.setRequestProperty("Accept-Encoding", "identity")
+                    if (existingBytes > 0L) {
+                        conn.setRequestProperty("Range", "bytes=$existingBytes-")
+                    }
+
+                    val code = conn.responseCode
+                    if (code in setOf(301, 302, 303, 307, 308)) {
+                        val location = conn.getHeaderField("Location")
+                        conn.disconnect()
+                        if (location.isNullOrBlank()) throw IOException("Redirect without Location header")
+                        currentUrl = URL(urlObj, location).toString()
+                        hops++
+                        continue
+                    }
+                    connection = conn
+                    break
+                }
+
+                val conn = connection ?: throw IOException("Too many redirects downloading update")
+                val code = conn.responseCode
+                val isPartial = code == HttpURLConnection.HTTP_PARTIAL && existingBytes > 0L
+                if (code !in 200..299) {
+                    if (code == 416 && target.exists()) target.delete()
+                    throw IOException("HTTP $code downloading update (fallback)")
+                }
+
+                val resumeOffset = if (isPartial) existingBytes else 0L
+                if (!isPartial && target.exists()) target.delete()
+
+                val contentLength = conn.contentLengthLong.takeIf { it > 0L }
+                val total =
+                    contentLength?.let { it + resumeOffset }
+                        ?: expectedSizeBytes.takeIf { it > 0L }
+
+                var read = resumeOffset
+                var reportedAt = 0L
+                var lastNotifiedPercent = -1
+                setVersionState(cacheKey, UpdateDownload.Running(total?.let { (read.toFloat() / it).coerceIn(0f, 1f) }))
+
+                conn.inputStream.use { input ->
+                    FileOutputStream(target, isPartial).use { output ->
+                        val buffer = ByteArray(BUFFER_SIZE)
+                        while (true) {
+                            ensureActive()
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                            read += count
+
+                            val now = System.currentTimeMillis()
+                            if (now - reportedAt >= PROGRESS_INTERVAL_MS) {
+                                reportedAt = now
+                                val progress = total?.let { (read.toFloat() / it).coerceIn(0f, 1f) }
+                                setVersionState(cacheKey, UpdateDownload.Running(progress))
+                                val pct = progress?.let { (it * PERCENT).toInt() } ?: -1
+                                if (pct != lastNotifiedPercent) {
+                                    lastNotifiedPercent = pct
+                                    postProgressNotification(version, progress)
+                                }
+                            }
+                        }
+                        output.flush()
+                    }
+                }
+                if (read <= 0L) throw IOException("Downloaded 0 bytes (fallback)")
+                if (expectedSizeBytes > 0L && target.length() < expectedSizeBytes) {
+                    throw IOException("Incomplete fallback download: got ${target.length()} of $expectedSizeBytes bytes")
                 }
                 setVersionState(cacheKey, UpdateDownload.Running(1f))
+            } finally {
+                connection?.disconnect()
+            }
+        }
+
+        private suspend fun computeSha256(file: File): String =
+            withContext(Dispatchers.IO) {
+                val digest = MessageDigest.getInstance("SHA-256")
+                file.inputStream().use { input ->
+                    val buffer = ByteArray(BUFFER_SIZE)
+                    while (true) {
+                        ensureActive()
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        digest.update(buffer, 0, count)
+                    }
+                }
                 digest.digest().joinToString("") { "%02x".format(it) }
             }
 

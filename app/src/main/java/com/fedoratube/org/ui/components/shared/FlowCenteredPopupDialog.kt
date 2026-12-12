@@ -73,8 +73,9 @@ import kotlinx.coroutines.launch
 fun FlowCenteredPopupDialog(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
-    containerColor: Color = Color.Unspecified,
+    shape: Shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
+    containerColor: Color = Color.Black,
+    useLiquidGlass: Boolean = false,
     maxHeight: Dp? = null,
     maxWidth: Dp = 480.dp,
     properties: DialogProperties = DialogProperties(
@@ -169,11 +170,17 @@ fun FlowCenteredPopupDialog(
                 ) + fadeOut(animationSpec = tween(durationMillis = 140)),
             ) {
                 val isDarkGlass = LiquidGlassDefaults.isDarkSurface()
-                val effectiveGlassColor =
-                    if (containerColor == Color.Unspecified || containerColor == Color.Black) {
-                        LiquidGlassDefaults.containerColor(isDark = isDarkGlass, darkAlpha = 0.92f, lightAlpha = 0.94f)
+                val effectiveShape =
+                    if (useLiquidGlass) {
+                        RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
                     } else {
-                        containerColor.copy(alpha = 0.93f)
+                        shape
+                    }
+                val effectiveColor =
+                    if (useLiquidGlass) {
+                        LiquidGlassDefaults.containerColor(isDark = isDarkGlass, darkAlpha = 0.90f, lightAlpha = 0.94f)
+                    } else {
+                        containerColor
                     }
                 Surface(
                     modifier = Modifier
@@ -191,16 +198,22 @@ fun FlowCenteredPopupDialog(
                             indication = null,
                             onClick = {}, // Prevent dismiss when tapping inside sheet
                         ),
-                    shape = shape,
-                    color = effectiveGlassColor,
-                    border = LiquidGlassDefaults.borderStroke(isDark = isDarkGlass, width = 0.85.dp),
+                    shape = effectiveShape,
+                    color = effectiveColor,
+                    border = if (useLiquidGlass) LiquidGlassDefaults.borderStroke(isDark = isDarkGlass, width = 0.85.dp) else null,
                     tonalElevation = 0.dp,
-                    shadowElevation = 20.dp,
+                    shadowElevation = if (useLiquidGlass) 22.dp else 16.dp,
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(LiquidGlassDefaults.sheenBrush(isDark = isDarkGlass))
+                            .then(
+                                if (useLiquidGlass) {
+                                    Modifier.background(LiquidGlassDefaults.sheenBrush(isDark = isDarkGlass))
+                                } else {
+                                    Modifier
+                                },
+                            )
                             .navigationBarsPadding()
                             .padding(bottom = 8.dp),
                     ) {

@@ -182,17 +182,16 @@ fun ProvideVideoCardState(
 }
 
 /**
- * Below 3% a video counts as not started, and at 90% the bar is filled rather than left a sliver
- * short of the end. Mirrors what each card computed for itself before.
+ * Any video in watch history with at least 1 second watched shows its blue progress bar right at
+ * the saved position (minimum 2% visibility for very long videos, full bar at 92%+).
  */
 internal fun List<WatchProgress>.toWatchProgressMap(): Map<String, Float> =
     buildMap {
         this@toWatchProgressMap.forEach { entry ->
-            if (entry.duration <= 0) return@forEach
-            val percentage = entry.position.toFloat() / entry.duration.toFloat() * 100f
-            if (percentage >= 3f) {
-                put(entry.videoId, if (percentage >= 90f) 1f else percentage / 100f)
-            }
+            if (entry.duration <= 0 || entry.position < 1_000L) return@forEach
+            val fraction = (entry.position.toFloat() / entry.duration.toFloat()).coerceIn(0f, 1f)
+            val displayFraction = if (fraction >= 0.92f) 1f else fraction.coerceAtLeast(0.02f)
+            put(entry.videoId, displayFraction)
         }
     }
 
