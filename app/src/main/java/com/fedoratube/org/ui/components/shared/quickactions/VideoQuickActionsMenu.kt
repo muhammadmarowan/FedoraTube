@@ -1,19 +1,15 @@
 package com.fedoratube.org.ui.components.shared.quickactions
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.WatchLater
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.ThumbDown
-import androidx.compose.material.icons.outlined.ThumbUp
-import androidx.compose.material.icons.outlined.WatchLater
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,17 +20,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fedoratube.org.R
 import com.fedoratube.org.data.model.Video
+import com.fedoratube.org.ui.components.icons.IosIcons
+import com.fedoratube.org.ui.components.shared.LiquidGlassDefaults
 import com.fedoratube.org.ui.components.shared.SaveVideoSheet
 import com.fedoratube.org.ui.components.shared.rememberVideoShareAction
 
+private val MenuIconSize = 20.dp
+
 /**
- * The ⋮ menu a video card opens: an anchored popup under the button, styled like YouTube's, rather
- * than a bottom sheet. [title] is the card's resolved title so a DeArrow title stays consistent.
- * "Save to playlist" hands off to [SaveVideoSheet]; every other row runs its action and closes.
+ * iOS 26 Liquid Glass context menu opened from a video card's 3-dot button.
+ * Uses translucent smoked/frosted glass, Fresnel specular rim, crisp SF-Symbol icons,
+ * and subtle section separation for feed feedback & destructive channel blocking.
  */
 @Composable
 fun VideoQuickActionsMenu(
@@ -49,18 +50,35 @@ fun VideoQuickActionsMenu(
     val share = rememberVideoShareAction()
     val haptics = LocalHapticFeedback.current
     val isWatchLater = video.id in watchLaterIds
+    val isDark = LiquidGlassDefaults.isDarkSurface()
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val errorColor = MaterialTheme.colorScheme.error
 
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = Modifier.widthIn(min = 240.dp),
+        shape = RoundedCornerShape(22.dp),
+        containerColor = LiquidGlassDefaults.containerColor(isDark = isDark, darkAlpha = 0.90f, lightAlpha = 0.94f),
+        tonalElevation = 0.dp,
+        shadowElevation = 20.dp,
+        border = LiquidGlassDefaults.borderStroke(isDark = isDark, width = 0.85.dp),
+        modifier = Modifier.widthIn(min = 242.dp),
     ) {
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.watch_later)) },
+            text = {
+                Text(
+                    text = stringResource(R.string.watch_later),
+                    fontWeight = if (isWatchLater) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (isWatchLater) primaryColor else onSurface,
+                )
+            },
             leadingIcon = {
                 Icon(
-                    imageVector = if (isWatchLater) Icons.Filled.WatchLater else Icons.Outlined.WatchLater,
+                    imageVector = if (isWatchLater) IosIcons.ClockFill else IosIcons.Clock,
                     contentDescription = null,
+                    tint = if (isWatchLater) primaryColor else onSurface,
+                    modifier = Modifier.size(MenuIconSize),
                 )
             },
             onClick = {
@@ -70,9 +88,20 @@ fun VideoQuickActionsMenu(
             },
         )
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.save_to_playlist)) },
+            text = {
+                Text(
+                    text = stringResource(R.string.save_to_playlist),
+                    fontWeight = FontWeight.Medium,
+                    color = onSurface,
+                )
+            },
             leadingIcon = {
-                Icon(Icons.Outlined.BookmarkBorder, contentDescription = null)
+                Icon(
+                    imageVector = IosIcons.Bookmark,
+                    contentDescription = null,
+                    tint = onSurface,
+                    modifier = Modifier.size(MenuIconSize),
+                )
             },
             onClick = {
                 showSave = true
@@ -80,9 +109,20 @@ fun VideoQuickActionsMenu(
             },
         )
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.download)) },
+            text = {
+                Text(
+                    text = stringResource(R.string.download),
+                    fontWeight = FontWeight.Medium,
+                    color = onSurface,
+                )
+            },
             leadingIcon = {
-                Icon(Icons.Outlined.Download, contentDescription = null)
+                Icon(
+                    imageVector = IosIcons.ArrowDownCircle,
+                    contentDescription = null,
+                    tint = onSurface,
+                    modifier = Modifier.size(MenuIconSize),
+                )
             },
             onClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -91,19 +131,48 @@ fun VideoQuickActionsMenu(
             },
         )
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.share)) },
+            text = {
+                Text(
+                    text = stringResource(R.string.share),
+                    fontWeight = FontWeight.Medium,
+                    color = onSurface,
+                )
+            },
             leadingIcon = {
-                Icon(Icons.Outlined.Share, contentDescription = null)
+                Icon(
+                    imageVector = IosIcons.ShareIos,
+                    contentDescription = null,
+                    tint = onSurface,
+                    modifier = Modifier.size(MenuIconSize),
+                )
             },
             onClick = {
                 share(video.id, title, video.isShort)
                 onDismissRequest()
             },
         )
+
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+            thickness = 0.6.dp,
+            color = onSurface.copy(alpha = 0.10f),
+        )
+
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.interested)) },
+            text = {
+                Text(
+                    text = stringResource(R.string.interested),
+                    fontWeight = FontWeight.Medium,
+                    color = onSurface,
+                )
+            },
             leadingIcon = {
-                Icon(Icons.Outlined.ThumbUp, contentDescription = null)
+                Icon(
+                    imageVector = IosIcons.HandThumbsUp,
+                    contentDescription = null,
+                    tint = onSurface,
+                    modifier = Modifier.size(MenuIconSize),
+                )
             },
             onClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -112,9 +181,20 @@ fun VideoQuickActionsMenu(
             },
         )
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.not_interested)) },
+            text = {
+                Text(
+                    text = stringResource(R.string.not_interested),
+                    fontWeight = FontWeight.Medium,
+                    color = onSurface,
+                )
+            },
             leadingIcon = {
-                Icon(Icons.Outlined.ThumbDown, contentDescription = null)
+                Icon(
+                    imageVector = IosIcons.HandThumbsDown,
+                    contentDescription = null,
+                    tint = onSurface,
+                    modifier = Modifier.size(MenuIconSize),
+                )
             },
             onClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.Reject)
@@ -123,10 +203,26 @@ fun VideoQuickActionsMenu(
             },
         )
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.dont_show_channel)) },
-            leadingIcon = {
-                Icon(Icons.Outlined.Block, contentDescription = null)
+            text = {
+                Text(
+                    text = stringResource(R.string.dont_show_channel),
+                    fontWeight = FontWeight.Medium,
+                    color = errorColor,
+                )
             },
+            leadingIcon = {
+                Icon(
+                    imageVector = IosIcons.NoSign,
+                    contentDescription = null,
+                    tint = errorColor,
+                    modifier = Modifier.size(MenuIconSize),
+                )
+            },
+            colors =
+                MenuDefaults.itemColors(
+                    textColor = errorColor,
+                    leadingIconColor = errorColor,
+                ),
             onClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.Reject)
                 viewModel.blockChannel(video)

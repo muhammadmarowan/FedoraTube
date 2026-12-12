@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.fedoratube.org.R
+import com.fedoratube.org.ui.components.icons.IosIcons
+import com.fedoratube.org.ui.components.shared.LiquidGlassDefaults
 import com.fedoratube.org.ui.theme.PlayerScrim
 import com.fedoratube.org.ui.theme.PlayerScrimAffordance
 import com.fedoratube.org.ui.theme.PlayerScrimContent
@@ -57,7 +59,8 @@ private fun PlayerLabelPill(
             haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
             onClick()
         },
-        color = PlayerScrimAffordance,
+        color = LiquidGlassDefaults.mediaOverlayColor(alpha = 0.56f),
+        border = LiquidGlassDefaults.mediaOverlayBorder(width = 0.75.dp),
         shape = CircleShape,
         modifier =
             Modifier
@@ -156,7 +159,7 @@ internal fun PlayerBottomBar(
                 if (showCommentsButton) {
                     PlayerPillIconButton(
                         onClick = actions.onCommentsClick,
-                        icon = Icons.Outlined.ChatBubbleOutline,
+                        icon = IosIcons.ChatBubble,
                         contentDescription = stringResource(R.string.comments),
                         buttonSize = metrics.pillHeight,
                         iconSize = metrics.expandIconSize,
@@ -172,14 +175,15 @@ internal fun PlayerBottomBar(
                     onClick = { if (isLive) actions.onLiveClick() else actions.onToggleRemainingTime() },
                     modifier = Modifier.height(metrics.pillHeight),
                     containerColor =
-                        if (isPortraitFullscreen) Color.Transparent else PlayerScrimAffordance,
+                        if (isPortraitFullscreen) Color.Transparent else LiquidGlassDefaults.mediaOverlayColor(alpha = 0.56f),
                     isLayerVisible = isLayerVisible,
                 )
 
                 if (currentChapter != null) {
                     Surface(
                         onClick = actions.onChapterClick,
-                        color = PlayerScrimAffordance,
+                        color = LiquidGlassDefaults.mediaOverlayColor(alpha = 0.56f),
+                        border = LiquidGlassDefaults.mediaOverlayBorder(width = 0.75.dp),
                         shape = CircleShape,
                         modifier = Modifier.height(metrics.pillHeight),
                     ) {
@@ -198,7 +202,7 @@ internal fun PlayerBottomBar(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(
-                                imageVector = Icons.Rounded.ChevronRight,
+                                imageVector = IosIcons.ChevronRight,
                                 contentDescription = null,
                                 tint = PlayerScrimContentSecondary,
                                 modifier = Modifier.size(14.dp),
@@ -222,7 +226,7 @@ internal fun PlayerBottomBar(
 
                 PlayerPillIconButton(
                     onClick = actions.onFullscreenClick,
-                    icon = if (isFullscreen) Icons.Rounded.CloseFullscreen else Icons.Rounded.OpenInFull,
+                    icon = if (isFullscreen) IosIcons.CollapseFullscreen else IosIcons.ExpandFullscreen,
                     contentDescription = stringResource(R.string.fullscreen),
                     buttonSize = metrics.pillHeight,
                     iconSize = metrics.expandIconSize,

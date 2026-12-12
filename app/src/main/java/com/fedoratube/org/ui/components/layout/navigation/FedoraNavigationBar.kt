@@ -45,6 +45,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -77,19 +78,14 @@ private const val MAX_BAR_TABS = 5
 
 /** Compact iOS 26 SF-Symbol icon size inside the floating liquid glass pill. */
 private val NavIconSize = 19.5.dp
-private val CapsuleInnerPadding = 3.5.dp
+private val CapsuleInnerPadding = 4.dp
 
 /**
  * Compact floating iOS 26 Liquid Glass bottom navigation pill.
  *
- * Features:
- * - Slimmer, refined floating capsule (`56.dp` height) with multi-layer Liquid Glass optics:
- *   translucent smoked/frosted body, curved top specular highlight, inner bevel depth, and
- *   dual-angle Fresnel glass rim.
- * - Solid SF-Symbol icons with crisp compact labels; active tab tinted in the app accent color.
- * - Interactive Liquid Glass sliding lens that rests as a pillowy frosted glass cushion and
- *   morphs into a crystalline refractive droplet on tap, glide, or continuous horizontal scrub.
- * - Zero per-frame Compose recomposition (`graphicsLayer` + `drawWithCache`) for 60Hz–120Hz fluidity.
+ * Uses strictly full-capsule curved geometry (`CircleShape`) across both the outer glass capsule
+ * and the sliding refractive indicator pill so no secondary rectangle or corner seam can ever
+ * peek through behind the indicator.
  */
 @Composable
 internal fun FedoraNavigationBar(
@@ -163,14 +159,14 @@ internal fun FedoraNavigationBar(
         targetValue = if (isLensActive) 1f else 0f,
         animationSpec =
             spring(
-                dampingRatio = 0.70f,
+                dampingRatio = 0.72f,
                 stiffness = 420f,
             ),
         label = "liquidGlassLensMorph",
     )
 
     val capsuleScale by animateFloatAsState(
-        targetValue = if (isDragging) 1.025f else 1f,
+        targetValue = if (isDragging) 1.022f else 1f,
         animationSpec = spring(dampingRatio = 0.74f, stiffness = Spring.StiffnessMedium),
         label = "navCapsuleScale",
     )
@@ -189,7 +185,8 @@ internal fun FedoraNavigationBar(
         } else {
             Color(0xFF1C1C1E).copy(alpha = 0.78f)
         }
-    val capsuleBaseColor = if (isDarkTheme) Color(0xCC111218) else Color(0xDCF6F8FC)
+    // More translucent smoked/frosted glass so underlying feed colors subtly shine through
+    val capsuleBaseColor = if (isDarkTheme) Color(0xBA11131A) else Color(0xD8F5F7FC)
 
     Box(
         modifier =
@@ -216,48 +213,30 @@ internal fun FedoraNavigationBar(
             Box(
                 modifier =
                     Modifier
+                        .clip(CircleShape)
                         .drawWithCache {
                             val cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
                             val outerStroke = 0.9.dp.toPx()
-                            val innerStroke = 0.65.dp.toPx()
-                            val specularInset = 1.25.dp.toPx()
+                            val innerStroke = 0.6.dp.toPx()
 
-                            val bodySheen =
+                            val bodyRefraction =
                                 Brush.verticalGradient(
-                                    colors =
+                                    colorStops =
                                         if (isDarkTheme) {
-                                            listOf(
-                                                Color(0xFFEAF4FF).copy(alpha = 0.12f),
-                                                Color.White.copy(alpha = 0.03f),
-                                                Color.Transparent,
-                                                Color.Black.copy(alpha = 0.24f),
+                                            arrayOf(
+                                                0.00f to Color(0xFFF2F8FF).copy(alpha = 0.16f),
+                                                0.22f to Color(0xFFEAF4FF).copy(alpha = 0.06f),
+                                                0.55f to Color.Transparent,
+                                                1.00f to Color.Black.copy(alpha = 0.22f),
                                             )
                                         } else {
-                                            listOf(
-                                                Color.White.copy(alpha = 0.72f),
-                                                Color.White.copy(alpha = 0.16f),
-                                                Color.Transparent,
-                                                Color.Black.copy(alpha = 0.05f),
+                                            arrayOf(
+                                                0.00f to Color.White.copy(alpha = 0.80f),
+                                                0.25f to Color.White.copy(alpha = 0.24f),
+                                                0.60f to Color.Transparent,
+                                                1.00f to Color.Black.copy(alpha = 0.05f),
                                             )
                                         },
-                                )
-
-                            val topGlossBand =
-                                Brush.verticalGradient(
-                                    colors =
-                                        if (isDarkTheme) {
-                                            listOf(
-                                                Color.White.copy(alpha = 0.16f),
-                                                Color.Transparent,
-                                            )
-                                        } else {
-                                            listOf(
-                                                Color.White.copy(alpha = 0.85f),
-                                                Color.Transparent,
-                                            )
-                                        },
-                                    startY = 0f,
-                                    endY = size.height * 0.42f,
                                 )
 
                             val outerRim =
@@ -265,17 +244,17 @@ internal fun FedoraNavigationBar(
                                     colors =
                                         if (isDarkTheme) {
                                             listOf(
-                                                Color(0xFFF0F8FF).copy(alpha = 0.42f),
+                                                Color(0xFFF2FAFF).copy(alpha = 0.44f),
                                                 Color.White.copy(alpha = 0.14f),
                                                 Color.White.copy(alpha = 0.06f),
-                                                Color(0xFFD6EAFF).copy(alpha = 0.24f),
+                                                Color(0xFFD6ECFF).copy(alpha = 0.26f),
                                             )
                                         } else {
                                             listOf(
-                                                Color.White.copy(alpha = 0.95f),
+                                                Color.White.copy(alpha = 0.96f),
                                                 Color.Black.copy(alpha = 0.07f),
                                                 Color.Black.copy(alpha = 0.05f),
-                                                Color.Black.copy(alpha = 0.13f),
+                                                Color.Black.copy(alpha = 0.14f),
                                             )
                                         },
                                     start = Offset(0f, 0f),
@@ -284,24 +263,16 @@ internal fun FedoraNavigationBar(
 
                             val innerDepthColor =
                                 if (isDarkTheme) {
-                                    Color.Black.copy(alpha = 0.38f)
+                                    Color.Black.copy(alpha = 0.36f)
                                 } else {
-                                    Color.White.copy(alpha = 0.65f)
+                                    Color.White.copy(alpha = 0.68f)
                                 }
 
                             onDrawBehind {
-                                // 1. Multi-stop translucent liquid glass body sheen
-                                drawRoundRect(brush = bodySheen, cornerRadius = cornerRadius)
+                                // 1. Smooth full-capsule refraction sheen (zero inner box seams)
+                                drawRoundRect(brush = bodyRefraction, cornerRadius = cornerRadius)
 
-                                // 2. Curved top glass specular reflection
-                                drawRoundRect(
-                                    brush = topGlossBand,
-                                    topLeft = Offset(specularInset, specularInset),
-                                    size = Size(size.width - specularInset * 2f, size.height * 0.46f),
-                                    cornerRadius = CornerRadius(size.height * 0.45f, size.height * 0.45f),
-                                )
-
-                                // 3. Subtle inner bevel ring for physical glass thickness
+                                // 2. Subtle inner bevel depth hairline
                                 val bevelOffset = outerStroke + innerStroke * 0.5f
                                 drawRoundRect(
                                     color = innerDepthColor,
@@ -311,7 +282,7 @@ internal fun FedoraNavigationBar(
                                     style = Stroke(width = innerStroke),
                                 )
 
-                                // 4. Crisp Fresnel specular outer glass rim
+                                // 3. Crisp angled Fresnel specular outer glass rim
                                 drawRoundRect(
                                     brush = outerRim,
                                     topLeft = Offset(outerStroke / 2f, outerStroke / 2f),
@@ -414,18 +385,19 @@ internal fun FedoraNavigationBar(
                         },
                 contentAlignment = Alignment.CenterStart,
             ) {
-                // iOS 26 Liquid Glass refractive sliding lens (pure GPU/draw-phase animation)
+                // Single unified iOS 26 Liquid Glass lens pill (strictly clipped to CircleShape, zero ghost layers)
                 Box(
                     modifier =
                         Modifier
                             .graphicsLayer {
                                 translationX = indicatorOffset.value * tabWidthPx
-                                val velocityStretch = (abs(indicatorOffset.velocity) * 0.015f).coerceIn(0f, 0.09f)
-                                scaleX = 1f + 0.085f * lensMorph + velocityStretch
-                                scaleY = 1f + 0.115f * lensMorph - velocityStretch * 0.25f
+                                val velocityStretch = (abs(indicatorOffset.velocity) * 0.012f).coerceIn(0f, 0.06f)
+                                scaleX = 1f + 0.045f * lensMorph + velocityStretch
+                                scaleY = 1f + 0.035f * lensMorph
                             }
                             .width(tabWidth)
                             .fillMaxHeight()
+                            .clip(CircleShape)
                             .drawWithCache {
                                 val cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
                                 val baseStroke = 0.85.dp.toPx()
@@ -433,70 +405,54 @@ internal fun FedoraNavigationBar(
                                     val m = lensMorph.coerceIn(0f, 1f)
                                     val baseTint = if (isDarkTheme) Color.White else Color.Black
 
-                                    // 1. Pillowy glass cushion fill (becomes brighter & more translucent as lens lifts)
-                                    val fillTop = if (isDarkTheme) 0.13f + 0.14f * m else 0.07f + 0.10f * m
-                                    val fillMid = if (isDarkTheme) 0.07f + 0.08f * m else 0.04f + 0.05f * m
-                                    val fillBottom = if (isDarkTheme) 0.10f + 0.10f * m else 0.05f + 0.07f * m
+                                    // 1. Unified curved liquid-glass fill (smooth specular top, crystal body, subtle bottom reflection)
+                                    val topSpec = if (isDarkTheme) 0.20f + 0.16f * m else 0.12f + 0.12f * m
+                                    val upperMid = if (isDarkTheme) 0.10f + 0.08f * m else 0.06f + 0.06f * m
+                                    val lowerMid = if (isDarkTheme) 0.06f + 0.06f * m else 0.03f + 0.04f * m
+                                    val bottomBounce = if (isDarkTheme) 0.12f + 0.10f * m else 0.06f + 0.07f * m
                                     drawRoundRect(
                                         brush =
                                             Brush.verticalGradient(
-                                                colors =
-                                                    listOf(
-                                                        baseTint.copy(alpha = fillTop),
-                                                        baseTint.copy(alpha = fillMid),
-                                                        baseTint.copy(alpha = fillBottom),
+                                                colorStops =
+                                                    arrayOf(
+                                                        0.00f to baseTint.copy(alpha = topSpec),
+                                                        0.26f to baseTint.copy(alpha = upperMid),
+                                                        0.64f to baseTint.copy(alpha = lowerMid),
+                                                        1.00f to baseTint.copy(alpha = bottomBounce),
                                                     ),
                                             ),
                                         cornerRadius = cornerRadius,
                                     )
 
-                                    // 2. Soft refractive accent bloom inside the liquid glass lens
+                                    // 2. Soft internal accent refraction glow
                                     drawRoundRect(
                                         brush =
                                             Brush.radialGradient(
                                                 colors =
                                                     listOf(
-                                                        accentColor.copy(alpha = 0.07f + 0.14f * m),
+                                                        accentColor.copy(alpha = 0.08f + 0.14f * m),
                                                         Color.Transparent,
                                                     ),
-                                                center = Offset(size.width * 0.5f, size.height * 0.42f),
-                                                radius = size.width * 0.68f,
+                                                center = Offset(size.width * 0.5f, size.height * 0.45f),
+                                                radius = size.width * 0.65f,
                                             ),
                                         cornerRadius = cornerRadius,
                                     )
 
-                                    // 3. Top liquid gloss crescent simulating curved glass lens refraction
-                                    val glossAlpha = if (isDarkTheme) 0.12f + 0.26f * m else 0.45f + 0.35f * m
-                                    drawRoundRect(
-                                        brush =
-                                            Brush.verticalGradient(
-                                                colors =
-                                                    listOf(
-                                                        Color.White.copy(alpha = glossAlpha),
-                                                        Color.Transparent,
-                                                    ),
-                                                startY = 0f,
-                                                endY = size.height * 0.48f,
-                                            ),
-                                        topLeft = Offset(baseStroke * 2f, baseStroke),
-                                        size = Size(size.width - baseStroke * 4f, size.height * 0.44f),
-                                        cornerRadius = CornerRadius(size.height * 0.42f, size.height * 0.42f),
-                                    )
-
-                                    // 4. Crystalline Fresnel specular rim (subtle at rest, luminous when gliding)
-                                    val rimTopLeft = if (isDarkTheme) 0.20f + 0.54f * m else 0.45f + 0.45f * m
-                                    val rimMid = if (isDarkTheme) 0.04f + 0.18f * m else 0.08f + 0.20f * m
-                                    val rimBottomRight = if (isDarkTheme) 0.10f + 0.34f * m else 0.14f + 0.28f * m
-                                    val strokeWidth = baseStroke * (0.85f + 0.45f * m)
+                                    // 3. Crystalline Fresnel specular glass rim around the exact pill contour
+                                    val rimTopLeft = if (isDarkTheme) 0.24f + 0.46f * m else 0.45f + 0.40f * m
+                                    val rimMid = if (isDarkTheme) 0.05f + 0.14f * m else 0.08f + 0.16f * m
+                                    val rimBottomRight = if (isDarkTheme) 0.12f + 0.28f * m else 0.14f + 0.24f * m
+                                    val strokeWidth = baseStroke * (0.85f + 0.35f * m)
 
                                     drawRoundRect(
                                         brush =
                                             Brush.linearGradient(
                                                 colors =
                                                     listOf(
-                                                        Color(0xFFF2F9FF).copy(alpha = rimTopLeft),
+                                                        Color(0xFFF4FAFF).copy(alpha = rimTopLeft),
                                                         Color.White.copy(alpha = rimMid),
-                                                        Color(0xFFDCEEFF).copy(alpha = rimBottomRight),
+                                                        Color(0xFFD8EEFF).copy(alpha = rimBottomRight),
                                                     ),
                                                 start = Offset(0f, 0f),
                                                 end = Offset(size.width, size.height),

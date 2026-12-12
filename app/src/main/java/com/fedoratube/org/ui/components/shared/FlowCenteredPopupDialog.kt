@@ -73,8 +73,8 @@ import kotlinx.coroutines.launch
 fun FlowCenteredPopupDialog(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
-    containerColor: Color = Color.Black,
+    shape: Shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
+    containerColor: Color = Color.Unspecified,
     maxHeight: Dp? = null,
     maxWidth: Dp = 480.dp,
     properties: DialogProperties = DialogProperties(
@@ -168,6 +168,13 @@ fun FlowCenteredPopupDialog(
                     ),
                 ) + fadeOut(animationSpec = tween(durationMillis = 140)),
             ) {
+                val isDarkGlass = LiquidGlassDefaults.isDarkSurface()
+                val effectiveGlassColor =
+                    if (containerColor == Color.Unspecified || containerColor == Color.Black) {
+                        LiquidGlassDefaults.containerColor(isDark = isDarkGlass, darkAlpha = 0.92f, lightAlpha = 0.94f)
+                    } else {
+                        containerColor.copy(alpha = 0.93f)
+                    }
                 Surface(
                     modifier = Modifier
                         .offset { IntOffset(0, dragOffsetY.value.roundToInt()) }
@@ -185,13 +192,15 @@ fun FlowCenteredPopupDialog(
                             onClick = {}, // Prevent dismiss when tapping inside sheet
                         ),
                     shape = shape,
-                    color = containerColor,
+                    color = effectiveGlassColor,
+                    border = LiquidGlassDefaults.borderStroke(isDark = isDarkGlass, width = 0.85.dp),
                     tonalElevation = 0.dp,
-                    shadowElevation = 16.dp,
+                    shadowElevation = 20.dp,
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .background(LiquidGlassDefaults.sheenBrush(isDark = isDarkGlass))
                             .navigationBarsPadding()
                             .padding(bottom = 8.dp),
                     ) {

@@ -229,37 +229,41 @@ private fun ChannelSortButton(
                 openSheet = true
             }
         },
-        shape = androidx.compose.foundation.shape.CircleShape,
-        color = Color.Black.copy(alpha = 0.65f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+        shape = CircleShape,
+        color = com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.mediaOverlayColor(alpha = 0.64f),
+        border = com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.mediaOverlayBorder(width = 0.85.dp),
+        shadowElevation = 6.dp,
         modifier = modifier,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            modifier =
+                Modifier
+                    .background(com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.sheenBrush(isDark = true))
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(
-                imageVector = Icons.Outlined.FilterAlt,
+                imageVector = com.fedoratube.org.ui.components.icons.IosIcons.Sliders,
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(15.dp),
             )
             if (!activeLabel.isNullOrBlank()) {
                 Text(
                     text = activeLabel,
                     style =
                         MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = FontWeight.SemiBold,
                             color = Color.White,
                         ),
                 )
             }
             Icon(
-                imageVector = Icons.Rounded.KeyboardArrowDown,
+                imageVector = com.fedoratube.org.ui.components.icons.IosIcons.ChevronDown,
                 contentDescription = stringResource(R.string.channel_sort_open),
                 tint = Color.White.copy(alpha = 0.85f),
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(14.dp),
             )
         }
     }

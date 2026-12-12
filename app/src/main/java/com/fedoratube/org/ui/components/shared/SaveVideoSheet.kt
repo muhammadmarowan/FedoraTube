@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fedoratube.org.R
 import com.fedoratube.org.data.local.PlaylistRepository
 import com.fedoratube.org.data.model.Video
+import com.fedoratube.org.ui.components.icons.IosIcons
 
 @Composable
 fun SaveVideoSheet(
@@ -48,7 +49,7 @@ fun SaveVideoSheet(
     SaveToCollectionSheet(
         title = stringResource(R.string.save_to),
         entries = entries,
-        placeholderIcon = Icons.AutoMirrored.Outlined.PlaylistPlay,
+        placeholderIcon = IosIcons.PlaylistPlay,
         createLabel = stringResource(R.string.create_new_playlist),
         emptyLabel = stringResource(R.string.no_playlists_found),
         onToggle = { entry -> viewModel.toggle(video, entry.id) },
@@ -60,7 +61,7 @@ fun SaveVideoSheet(
         CollectionEditDialog(
             title = stringResource(R.string.create_new_playlist),
             confirmLabel = stringResource(R.string.create),
-            icon = Icons.Default.PlaylistAdd,
+            icon = IosIcons.Plus,
             onDismiss = { showCreateDialog = false },
             onConfirm = { name, description ->
                 viewModel.createAndAdd(video, name, description)

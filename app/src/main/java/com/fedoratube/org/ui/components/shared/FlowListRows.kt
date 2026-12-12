@@ -80,7 +80,14 @@ fun FlowSelectionRow(
         leadingContent = rowLeadingContent(leadingIcon, null),
         trailingContent =
             if (selected) {
-                { Icon(imageVector = Icons.Filled.Check, contentDescription = null) }
+                {
+                    Icon(
+                        imageVector = com.fedoratube.org.ui.components.icons.IosIcons.Checkmark,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             } else {
                 null
             },

@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.fedoratube.org.R
+import com.fedoratube.org.ui.components.icons.IosIcons
 
 /** The values every player bottom sheet header shares; a caller overrides only where it differs. */
 object FlowSheetHeaderDefaults {
@@ -104,13 +105,18 @@ fun FlowSheetHeader(
             horizontalArrangement = if (leadingIcon != null) Arrangement.spacedBy(12.dp) else Arrangement.Start,
         ) {
             if (onBack != null) {
-                IconButton(
+                LiquidGlassCircleButton(
                     onClick = onBack,
-                    modifier = Modifier.padding(end = 4.dp),
+                    size = 34.dp,
+                    containerColor = LiquidGlassDefaults.cardColor(LiquidGlassDefaults.isDarkSurface()),
+                    border = LiquidGlassDefaults.borderStroke(LiquidGlassDefaults.isDarkSurface(), width = 0.75.dp),
+                    modifier = Modifier.padding(end = 10.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        imageVector = IosIcons.ChevronLeft,
                         contentDescription = stringResource(R.string.back),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
@@ -141,13 +147,17 @@ fun FlowSheetHeader(
                 }
             }
             actions()
-            IconButton(
+            LiquidGlassCircleButton(
                 onClick = onClose,
-                modifier = if (closeButtonSize != null) Modifier.size(closeButtonSize) else Modifier,
+                size = 34.dp,
+                containerColor = LiquidGlassDefaults.cardColor(LiquidGlassDefaults.isDarkSurface()),
+                border = LiquidGlassDefaults.borderStroke(LiquidGlassDefaults.isDarkSurface(), width = 0.75.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Close,
+                    imageVector = IosIcons.Xmark,
                     contentDescription = stringResource(R.string.close),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(16.dp),
                 )
             }
         }

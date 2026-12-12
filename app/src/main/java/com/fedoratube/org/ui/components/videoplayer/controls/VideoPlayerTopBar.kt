@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.fedoratube.org.R
 import com.fedoratube.org.data.local.PlayerOverlayPreferences
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.theme.PlayerScrim
 import com.fedoratube.org.ui.theme.PlayerScrimAffordance
 import com.fedoratube.org.ui.theme.PlayerScrimContent
@@ -123,7 +124,7 @@ internal fun VideoPlayerTopBar(
             ) {
                 PlayerPillIconButton(
                     onClick = actions.onBack,
-                    icon = Icons.Rounded.KeyboardArrowDown,
+                    icon = IosIcons.ChevronDown,
                     contentDescription = stringResource(R.string.btn_minimize),
                     buttonSize = actionButtonSize,
                     iconSize = actionIconSize,
@@ -164,7 +165,7 @@ internal fun VideoPlayerTopBar(
                         onClick = actions.onPipClick,
                         buttonSize = actionButtonSize,
                         iconSize = actionIconSize,
-                        icon = Icons.Rounded.PictureInPicture,
+                        icon = IosIcons.Pip,
                         contentDescription = stringResource(R.string.pip_mode),
                     )
                 }
@@ -237,9 +238,9 @@ internal fun VideoPlayerTopBar(
                         iconSize = actionIconSize,
                         icon =
                             if (isSubtitlesEnabled) {
-                                Icons.Rounded.ClosedCaption
+                                IosIcons.CaptionsBubbleFill
                             } else {
-                                Icons.Outlined.ClosedCaption
+                                IosIcons.CaptionsBubble
                             },
                         contentDescription = stringResource(R.string.captions),
                         onLongClick = actions.onSubtitleLongClick,
@@ -253,7 +254,7 @@ internal fun VideoPlayerTopBar(
                         enabled = !isLooping,
                         buttonSize = actionButtonSize,
                         iconSize = actionIconSize,
-                        icon = Icons.Rounded.SlowMotionVideo,
+                        icon = IosIcons.ForwardEndFill,
                         contentDescription = stringResource(R.string.autoplay),
                     )
                 }
@@ -263,7 +264,7 @@ internal fun VideoPlayerTopBar(
                         onClick = actions.onTouchLockToggle,
                         buttonSize = actionButtonSize,
                         iconSize = actionIconSize,
-                        icon = Icons.Rounded.Lock,
+                        icon = IosIcons.Lock,
                         contentDescription = stringResource(R.string.player_lock_controls),
                     )
                 }
@@ -273,7 +274,7 @@ internal fun VideoPlayerTopBar(
                         onClick = actions.onLiveChatClick,
                         buttonSize = actionButtonSize,
                         iconSize = actionIconSize,
-                        icon = Icons.Outlined.ChatBubbleOutline,
+                        icon = IosIcons.ChatBubble,
                         contentDescription = stringResource(R.string.live_chat),
                     )
                 }
@@ -283,7 +284,7 @@ internal fun VideoPlayerTopBar(
                         onClick = actions.onCommentsClick,
                         buttonSize = actionButtonSize,
                         iconSize = actionIconSize,
-                        icon = Icons.Outlined.Comment,
+                        icon = IosIcons.ChatBubble,
                         contentDescription = stringResource(R.string.comments),
                     )
                 }
@@ -292,7 +293,7 @@ internal fun VideoPlayerTopBar(
                     onClick = actions.onSettingsClick,
                     buttonSize = actionButtonSize,
                     iconSize = actionIconSize,
-                    icon = Icons.Rounded.Settings,
+                    icon = IosIcons.Gearshape,
                     contentDescription = stringResource(R.string.settings),
                 )
             }

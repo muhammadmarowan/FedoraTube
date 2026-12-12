@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.fedoratube.org.R
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.shared.FlowActionButtonPair
 import com.fedoratube.org.ui.components.shared.FlowPairAction
 import com.fedoratube.org.ui.components.shared.FlowSortChip
@@ -152,7 +153,7 @@ private fun PlaylistArtwork(
             AsyncImage(model = artworkUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.PlaylistPlay,
+                imageVector = IosIcons.PlaylistPlay,
                 contentDescription = null,
                 modifier = Modifier.size(PlaceholderIconSize),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = ARTWORK_PLACEHOLDER_ALPHA),
@@ -179,8 +180,8 @@ private fun ColumnScope.PlaylistTitleBlock(state: PlaylistHeaderState) {
 @Composable
 private fun PlaylistPrimaryActions(actions: PlaylistHeaderActions) {
     FlowActionButtonPair(
-        primary = FlowPairAction(Icons.Filled.PlayArrow, stringResource(R.string.play_all), actions.onPlayAll),
-        secondary = FlowPairAction(Icons.Filled.Shuffle, stringResource(R.string.shuffle), actions.onShuffle),
+        primary = FlowPairAction(IosIcons.PlayFill, stringResource(R.string.play_all), actions.onPlayAll),
+        secondary = FlowPairAction(IosIcons.Shuffle, stringResource(R.string.shuffle), actions.onShuffle),
     )
 }
 
@@ -191,20 +192,21 @@ private fun PlaylistSecondaryActions(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         val progress = state.downloadProgress
-        IconButton(onClick = actions.onDownloadAll, enabled = progress == null) {
+        IconButton(onClick = actions.onDownloadAll, enabled = progress == null && !state.isDownloaded) {
             if (progress != null) {
                 CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(DownloadProgressSize))
             } else {
                 Icon(
-                    imageVector = if (state.isDownloaded) Icons.Outlined.DownloadDone else Icons.Outlined.Download,
+                    imageVector = if (state.isDownloaded) IosIcons.CheckmarkCircleFill else IosIcons.ArrowDownCircle,
                     contentDescription = stringResource(if (state.isDownloaded) R.string.downloaded else R.string.download_all),
+                    tint = if (state.isDownloaded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
         if (state.canSave) {
             IconToggleButton(checked = state.isSaved, onCheckedChange = { actions.onSaveToggle() }) {
                 Icon(
-                    imageVector = if (state.isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                    imageVector = if (state.isSaved) IosIcons.BookmarkFill else IosIcons.Bookmark,
                     contentDescription =
                         stringResource(if (state.isSaved) R.string.ui_remove_from_library else R.string.ui_save_to_library),
                 )

@@ -107,13 +107,13 @@ fun ChannelSortBottomSheet(
                         ) {
                             if (isActive) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Check,
+                                    imageVector = com.fedoratube.org.ui.components.icons.IosIcons.Checkmark,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(20.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(19.dp),
                                 )
                             } else {
-                                Spacer(modifier = Modifier.size(20.dp))
+                                Spacer(modifier = Modifier.size(19.dp))
                             }
 
                             Text(

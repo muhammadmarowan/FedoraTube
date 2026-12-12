@@ -29,9 +29,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import com.fedoratube.org.R
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.layout.topbar.FlowTopBar
+import com.fedoratube.org.ui.components.shared.LiquidGlassDefaults
 
 /**
  * Top bar for playlist screens: playlist title beside back button, with Saved, Download, and Sort icons on the right.
@@ -75,13 +78,14 @@ internal fun PlaylistDetailTopBar(
             if (inSelectionMode) {
                 if (selectedCount > 0) {
                     IconButton(onClick = onDelete) {
-                        Icon(imageVector = Icons.Outlined.Delete, contentDescription = stringResource(R.string.remove))
+                        Icon(imageVector = IosIcons.Trash, contentDescription = stringResource(R.string.remove), modifier = Modifier.size(21.dp))
                     }
                 }
                 IconButton(onClick = onSelectAll) {
                     Icon(
-                        imageVector = if (allSelected) Icons.Outlined.CheckBox else Icons.Default.SelectAll,
+                        imageVector = if (allSelected) IosIcons.CheckmarkCircleFill else IosIcons.ListBullet,
                         contentDescription = stringResource(if (allSelected) R.string.deselect_all else R.string.select_all),
+                        modifier = Modifier.size(21.dp),
                     )
                 }
                 return@FlowTopBar
@@ -91,37 +95,51 @@ internal fun PlaylistDetailTopBar(
             if (canSave && onSaveToggle != null) {
                 IconToggleButton(checked = isSaved, onCheckedChange = { onSaveToggle() }) {
                     Icon(
-                        imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                        imageVector = if (isSaved) IosIcons.BookmarkFill else IosIcons.Bookmark,
                         contentDescription = stringResource(if (isSaved) R.string.ui_remove_from_library else R.string.ui_save_to_library),
+                        tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(21.dp),
                     )
                 }
             }
 
             // Download all button
             if (onDownloadAll != null) {
-                IconButton(onClick = onDownloadAll, enabled = downloadProgress == null) {
+                IconButton(onClick = onDownloadAll, enabled = downloadProgress == null && !isDownloaded) {
                     if (downloadProgress != null) {
-                        CircularProgressIndicator(progress = { downloadProgress }, modifier = Modifier.size(24.dp))
+                        CircularProgressIndicator(progress = { downloadProgress }, modifier = Modifier.size(22.dp))
                     } else {
                         Icon(
-                            imageVector = if (isDownloaded) Icons.Outlined.DownloadDone else Icons.Outlined.Download,
+                            imageVector = if (isDownloaded) IosIcons.CheckmarkCircleFill else IosIcons.ArrowDownCircle,
                             contentDescription = stringResource(if (isDownloaded) R.string.downloaded else R.string.download_all),
+                            tint = if (isDownloaded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(21.dp),
                         )
                     }
                 }
             }
 
+            val isDarkGlass = LiquidGlassDefaults.isDarkSurface()
+
             // More options for user-created playlists (Edit / Delete)
             if (canEdit && (onEdit != null || onDeletePlaylist != null)) {
                 Box {
                     IconButton(onClick = { overflowOpen = true }) {
-                        Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.more_options))
+                        Icon(IosIcons.Ellipsis, contentDescription = stringResource(R.string.more_options), modifier = Modifier.size(21.dp))
                     }
-                    DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
+                    DropdownMenu(
+                        expanded = overflowOpen,
+                        onDismissRequest = { overflowOpen = false },
+                        shape = RoundedCornerShape(20.dp),
+                        containerColor = LiquidGlassDefaults.containerColor(isDark = isDarkGlass, darkAlpha = 0.90f, lightAlpha = 0.94f),
+                        border = LiquidGlassDefaults.borderStroke(isDark = isDarkGlass, width = 0.85.dp),
+                        tonalElevation = 0.dp,
+                        shadowElevation = 18.dp,
+                    ) {
                         if (onEdit != null) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.edit_playlist_action)) },
-                                leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                                leadingIcon = { Icon(IosIcons.Pencil, contentDescription = null, modifier = Modifier.size(19.dp)) },
                                 onClick = {
                                     overflowOpen = false
                                     onEdit()
@@ -131,7 +149,14 @@ internal fun PlaylistDetailTopBar(
                         if (onDeletePlaylist != null) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.delete_playlist_action), color = MaterialTheme.colorScheme.error) },
-                                leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                                leadingIcon = {
+                                    Icon(
+                                        IosIcons.Trash,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(19.dp),
+                                    )
+                                },
                                 onClick = {
                                     overflowOpen = false
                                     onDeletePlaylist()
@@ -147,11 +172,20 @@ internal fun PlaylistDetailTopBar(
                 Box {
                     IconButton(onClick = { sortMenuOpen = true }) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.Sort,
+                            imageVector = IosIcons.SortLines,
                             contentDescription = stringResource(R.string.filter_sort_by),
+                            modifier = Modifier.size(21.dp),
                         )
                     }
-                    DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                    DropdownMenu(
+                        expanded = sortMenuOpen,
+                        onDismissRequest = { sortMenuOpen = false },
+                        shape = RoundedCornerShape(20.dp),
+                        containerColor = LiquidGlassDefaults.containerColor(isDark = isDarkGlass, darkAlpha = 0.90f, lightAlpha = 0.94f),
+                        border = LiquidGlassDefaults.borderStroke(isDark = isDarkGlass, width = 0.85.dp),
+                        tonalElevation = 0.dp,
+                        shadowElevation = 18.dp,
+                    ) {
                         sortOptions.forEach { option ->
                             DropdownMenuItem(
                                 text = {
@@ -160,6 +194,19 @@ internal fun PlaylistDetailTopBar(
                                         color = if (option == selectedSort) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                     )
                                 },
+                                trailingIcon =
+                                    if (option == selectedSort) {
+                                        {
+                                            Icon(
+                                                imageVector = IosIcons.Checkmark,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
                                 onClick = {
                                     sortMenuOpen = false
                                     onSortSelected(option)

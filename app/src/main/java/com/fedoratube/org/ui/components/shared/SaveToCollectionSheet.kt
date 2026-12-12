@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.shared.FlowCenteredPopupDialog
 
 private val SheetTitlePadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp)
@@ -63,7 +64,6 @@ fun SaveToCollectionSheet(
 
     FlowCenteredPopupDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
             modifier =
@@ -110,9 +110,9 @@ fun SaveToCollectionSheet(
                                 Icon(
                                     imageVector =
                                         if (entry.isSaved) {
-                                            Icons.Filled.Bookmark
+                                            IosIcons.BookmarkFill
                                         } else {
-                                            Icons.Outlined.BookmarkBorder
+                                            IosIcons.Bookmark
                                         },
                                     contentDescription = null,
                                     tint =
@@ -121,7 +121,7 @@ fun SaveToCollectionSheet(
                                         } else {
                                             MaterialTheme.colorScheme.onSurfaceVariant
                                         },
-                                    modifier = Modifier.size(SaveIndicatorSize),
+                                    modifier = Modifier.size(22.dp),
                                 )
                             },
                         ) {
@@ -146,7 +146,7 @@ fun SaveToCollectionSheet(
                                 .heightIn(min = buttonHeight),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Add,
+                            imageVector = IosIcons.Plus,
                             contentDescription = null,
                             modifier = Modifier.size(ButtonDefaults.iconSizeFor(buttonHeight)),
                         )

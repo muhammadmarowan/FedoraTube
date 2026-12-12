@@ -163,7 +163,10 @@ fun PlaylistsScreen(
                     } else {
                         if (listOrder == PlaylistListOrder.CUSTOM) {
                             IconButton(onClick = { reordering = true }) {
-                                Icon(Icons.Rounded.SwapVert, contentDescription = stringResource(R.string.playlists_reorder))
+                                Icon(
+                                    com.fedoratube.org.ui.components.icons.IosIcons.SortLines,
+                                    contentDescription = stringResource(R.string.playlists_reorder),
+                                )
                             }
                         }
                     }

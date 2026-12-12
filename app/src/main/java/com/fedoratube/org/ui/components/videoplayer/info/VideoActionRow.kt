@@ -154,7 +154,12 @@ internal fun VideoActionRow(
 
         item(key = "action_watch_later") {
             ActionToggle(
-                icon = com.fedoratube.org.ui.components.icons.IosIcons.Clock,
+                icon =
+                    if (isWatchLater) {
+                        com.fedoratube.org.ui.components.icons.IosIcons.ClockFill
+                    } else {
+                        com.fedoratube.org.ui.components.icons.IosIcons.Clock
+                    },
                 label = stringResource(R.string.watch_later),
                 checked = isWatchLater,
                 onCheckedChange = onWatchLaterClick,
@@ -190,7 +195,12 @@ internal fun VideoActionRow(
 
         item(key = "action_save") {
             ActionToggle(
-                icon = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                icon =
+                    if (isSaved) {
+                        com.fedoratube.org.ui.components.icons.IosIcons.BookmarkFill
+                    } else {
+                        com.fedoratube.org.ui.components.icons.IosIcons.Bookmark
+                    },
                 label = if (isSaved) stringResource(R.string.saved) else stringResource(R.string.save),
                 checked = isSaved,
                 onCheckedChange = onSaveClick,
@@ -286,6 +296,13 @@ private fun ActionToggle(
     onCheckedChange: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
+    val isDark = com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.isDarkSurface()
+    val border =
+        if (checked) {
+            androidx.compose.foundation.BorderStroke(0.85.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+        } else {
+            com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.borderStroke(isDark = isDark, width = 0.75.dp)
+        }
     ToggleButton(
         checked = checked,
         enabled = enabled,
@@ -297,6 +314,7 @@ private fun ActionToggle(
         },
         shapes = actionToggleShapes(),
         colors = actionToggleColors(),
+        border = border,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
         modifier = Modifier.size(38.dp),
     ) {
@@ -313,17 +331,16 @@ private fun ActionButton(
     haptic: HapticFeedbackType = HapticFeedbackType.Confirm,
 ) {
     val haptics = LocalHapticFeedback.current
-    androidx.compose.material3.FilledTonalIconButton(
+    val isDark = com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.isDarkSurface()
+    com.fedoratube.org.ui.components.shared.LiquidGlassCircleButton(
         onClick = {
             haptics.performHapticFeedback(haptic)
             onClick()
         },
-        modifier = Modifier.size(38.dp),
-        colors =
-            androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
+        size = 38.dp,
+        containerColor = com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.cardColor(isDark),
+        border = com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.borderStroke(isDark = isDark, width = 0.75.dp),
+        rippleColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Icon(
             imageVector = icon,

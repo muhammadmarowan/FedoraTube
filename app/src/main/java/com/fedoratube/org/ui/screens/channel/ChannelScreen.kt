@@ -239,29 +239,17 @@ fun ChannelScreen(
                 exit = androidx.compose.animation.fadeOut(),
                 modifier = Modifier.align(Alignment.TopStart),
             ) {
-                Surface(
+                com.fedoratube.org.ui.components.shared.LiquidGlassCircleButton(
                     onClick = onBackClick,
-                    shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.65f),
-                    contentColor = Color.White,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-                    shadowElevation = 2.dp,
-                    modifier =
-                        Modifier
-                            .padding(start = 12.dp, top = 8.dp)
-                            .size(36.dp),
+                    size = 36.dp,
+                    modifier = Modifier.padding(start = 12.dp, top = 8.dp),
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.btn_back),
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
+                    Icon(
+                        imageVector = com.fedoratube.org.ui.components.icons.IosIcons.ChevronLeft,
+                        contentDescription = stringResource(R.string.btn_back),
+                        tint = Color.White,
+                        modifier = Modifier.size(19.dp),
+                    )
                 }
             }
         }

@@ -6,39 +6,41 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Replay
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.fedoratube.org.R
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.shared.FlowLoadingIndicator
+import com.fedoratube.org.ui.components.shared.LiquidGlassDefaults
 import com.fedoratube.org.ui.components.shared.pressScale
 import com.fedoratube.org.ui.theme.PlayerScrimAffordance
 import com.fedoratube.org.ui.theme.PlayerScrimContent
@@ -47,10 +49,10 @@ import com.fedoratube.org.ui.theme.PlayerScrimContentDisabled
 private enum class TransportIcon { Buffering, Replay, Pause, Play }
 
 private val PlayPauseButtonSize = 62.dp
-private val PlayPauseIconSize = 54.dp
-private val BufferingIndicatorSlot = 48.dp
-private val SkipButtonSize = 48.dp
-private val SkipIconSize = 36.dp
+private val PlayPauseIconSize = 34.dp
+private val BufferingIndicatorSlot = 42.dp
+private val SkipButtonSize = 46.dp
+private val SkipIconSize = 26.dp
 
 /** Breathing room kept at each end, so the outer button never touches the player edge. */
 private val TransportEdgeInset = 8.dp
@@ -109,7 +111,7 @@ internal fun PlayerTransportControls(
                 SkipButton(
                     onClick = actions.onPrevious,
                     enabled = hasPrevious,
-                    icon = Icons.Rounded.SkipPrevious,
+                    icon = IosIcons.BackwardEndFill,
                     contentDescription = stringResource(R.string.previous_video),
                 )
             }
@@ -118,30 +120,42 @@ internal fun PlayerTransportControls(
                 SkipButton(
                     onClick = { actions.onStepFrame(false) },
                     enabled = true,
-                    icon = Icons.Rounded.KeyboardArrowLeft,
+                    icon = IosIcons.ChevronLeft,
                     contentDescription = stringResource(R.string.previous_frame),
                 )
             }
 
             val playPauseInteractionSource = remember { MutableInteractionSource() }
-            FilledIconButton(
-                onClick = {
-                    haptics.performHapticFeedback(
-                        if (isPlaying) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
-                    )
-                    actions.onPlayPause()
-                },
-                shapes = IconButtonDefaults.shapes(),
-                colors =
-                    IconButtonDefaults.filledIconButtonColors(
-                        containerColor = PlayerScrimAffordance,
-                        contentColor = PlayerScrimContent,
-                    ),
-                interactionSource = playPauseInteractionSource,
+            Box(
                 modifier =
                     Modifier
                         .size(PlayPauseButtonSize)
-                        .pressScale(playPauseInteractionSource, pressedScale = 0.88f),
+                        .pressScale(playPauseInteractionSource, pressedScale = 0.88f)
+                        .clip(CircleShape)
+                        .background(LiquidGlassDefaults.mediaOverlayColor(alpha = 0.60f))
+                        .background(
+                            Brush.verticalGradient(
+                                colors =
+                                    listOf(
+                                        Color.White.copy(alpha = 0.16f),
+                                        Color.Transparent,
+                                        Color.Black.copy(alpha = 0.16f),
+                                    ),
+                            ),
+                        )
+                        .border(LiquidGlassDefaults.mediaOverlayBorder(width = 0.9.dp), CircleShape)
+                        .clickable(
+                            interactionSource = playPauseInteractionSource,
+                            indication = ripple(bounded = true, color = Color.White),
+                            role = Role.Button,
+                            onClick = {
+                                haptics.performHapticFeedback(
+                                    if (isPlaying) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
+                                )
+                                actions.onPlayPause()
+                            },
+                        ),
+                contentAlignment = Alignment.Center,
             ) {
                 val transportIcon =
                     when {
@@ -164,9 +178,9 @@ internal fun PlayerTransportControls(
                         Icon(
                             imageVector =
                                 when (icon) {
-                                    TransportIcon.Replay -> Icons.Rounded.Replay
-                                    TransportIcon.Pause -> Icons.Rounded.Pause
-                                    else -> Icons.Rounded.PlayArrow
+                                    TransportIcon.Replay -> IosIcons.ArrowCounterClockwise
+                                    TransportIcon.Pause -> IosIcons.PauseFill
+                                    else -> IosIcons.PlayFill
                                 },
                             contentDescription =
                                 when (icon) {
@@ -174,6 +188,7 @@ internal fun PlayerTransportControls(
                                     TransportIcon.Pause -> stringResource(R.string.pause)
                                     else -> stringResource(R.string.play)
                                 },
+                            tint = PlayerScrimContent,
                             modifier = Modifier.size(PlayPauseIconSize),
                         )
                     }
@@ -184,7 +199,7 @@ internal fun PlayerTransportControls(
                 SkipButton(
                     onClick = { actions.onStepFrame(true) },
                     enabled = true,
-                    icon = Icons.Rounded.KeyboardArrowRight,
+                    icon = IosIcons.ChevronRight,
                     contentDescription = stringResource(R.string.next_frame),
                 )
             }
@@ -193,7 +208,7 @@ internal fun PlayerTransportControls(
                 SkipButton(
                     onClick = actions.onNext,
                     enabled = hasNext,
-                    icon = Icons.Rounded.SkipNext,
+                    icon = IosIcons.ForwardEndFill,
                     contentDescription = stringResource(R.string.next_video),
                 )
             }
