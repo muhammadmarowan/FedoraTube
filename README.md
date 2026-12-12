@@ -62,7 +62,7 @@ Read the complete privacy policy in **[privacy.md](privacy.md)**.
 
 ---
 
-## 📄 License
+## License
 
 Distributed under the **[GNU General Public License v3.0 (GPLv3)](License)**.  
 All source code and modifications remain free and open source.
