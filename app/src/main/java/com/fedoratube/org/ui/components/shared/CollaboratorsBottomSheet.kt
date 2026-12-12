@@ -63,7 +63,8 @@ fun CollaboratorsBottomSheet(
 
     FlowCenteredPopupDialog(
         onDismissRequest = onDismiss,
-        useLiquidGlass = true,
+        containerColor = androidx.compose.ui.graphics.Color.Black,
+        useLiquidGlass = false,
     ) {
         Column(
             modifier =
@@ -104,8 +105,8 @@ fun CollaboratorsBottomSheet(
                 LiquidGlassCircleButton(
                     onClick = onDismiss,
                     size = 32.dp,
-                    containerColor = LiquidGlassDefaults.cardColor(isDark),
-                    border = LiquidGlassDefaults.borderStroke(isDark, width = 0.75.dp),
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = androidx.compose.foundation.BorderStroke(0.5.dp, onSurface.copy(alpha = 0.12f)),
                     rippleColor = onSurface,
                 ) {
                     Icon(
@@ -119,11 +120,10 @@ fun CollaboratorsBottomSheet(
 
             Spacer(Modifier.height(10.dp))
 
-            // iOS Grouped Frosted Glass Card
+            // Grouped Card on solid black sheet background
             Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = LiquidGlassDefaults.cardColor(isDark),
-                border = LiquidGlassDefaults.borderStroke(isDark, width = 0.8.dp),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 0.dp,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -154,7 +154,7 @@ fun CollaboratorsBottomSheet(
                                     urls = listOf(collaborator.thumbnailUrl).filter { it.isNotBlank() },
                                     contentDescription = null,
                                     avatarSize = 44.dp,
-                                    ringColor = LiquidGlassDefaults.cardColor(isDark),
+                                    ringColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 )
                             }
 

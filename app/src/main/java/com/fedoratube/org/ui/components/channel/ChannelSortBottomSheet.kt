@@ -61,7 +61,8 @@ fun ChannelSortBottomSheet(
 
     FlowCenteredPopupDialog(
         onDismissRequest = onDismissRequest,
-        useLiquidGlass = true,
+        containerColor = Color.Black,
+        useLiquidGlass = false,
     ) {
         Column(
             modifier =
@@ -87,8 +88,8 @@ fun ChannelSortBottomSheet(
                 LiquidGlassCircleButton(
                     onClick = onDismissRequest,
                     size = 32.dp,
-                    containerColor = LiquidGlassDefaults.cardColor(isDark),
-                    border = LiquidGlassDefaults.borderStroke(isDark, width = 0.75.dp),
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = androidx.compose.foundation.BorderStroke(0.5.dp, onSurface.copy(alpha = 0.12f)),
                     rippleColor = onSurface,
                 ) {
                     Icon(
@@ -128,11 +129,10 @@ fun ChannelSortBottomSheet(
                         else -> -1
                     }
 
-                // Grouped iOS Frosted Card
+                // Grouped Card on solid black sheet background
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = LiquidGlassDefaults.cardColor(isDark),
-                    border = LiquidGlassDefaults.borderStroke(isDark, width = 0.8.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     tonalElevation = 0.dp,
                     modifier = Modifier.fillMaxWidth(),
                 ) {

@@ -382,6 +382,26 @@ object IosIcons {
         }
     }
 
+    /** SF Symbol `play.rectangle` — rounded video card frame with play glyph for Feed Playback settings. */
+    val PlayRectangle: ImageVector by lazy {
+        strokeIcon("IosPlayRectangle") {
+            moveTo(5.25f, 5.25f)
+            horizontalLineTo(18.75f)
+            curveTo(20.0f, 5.25f, 21.0f, 6.25f, 21.0f, 7.5f)
+            verticalLineTo(16.5f)
+            curveTo(21.0f, 17.75f, 20.0f, 18.75f, 18.75f, 18.75f)
+            horizontalLineTo(5.25f)
+            curveTo(4.0f, 18.75f, 3.0f, 17.75f, 3.0f, 16.5f)
+            verticalLineTo(7.5f)
+            curveTo(3.0f, 6.25f, 4.0f, 5.25f, 5.25f, 5.25f)
+            close()
+            moveTo(10.25f, 9.15f)
+            lineTo(15.25f, 12.0f)
+            lineTo(10.25f, 14.85f)
+            close()
+        }
+    }
+
     val PlayFill: ImageVector by lazy {
         fillIcon("IosPlayFill") {
             moveTo(7.5f, 5.45f)

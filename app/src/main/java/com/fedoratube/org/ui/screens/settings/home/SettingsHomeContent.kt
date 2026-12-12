@@ -110,7 +110,7 @@ internal fun SettingsListScope.homeContent(
                 supportingText = stringResource(R.string.feed_playback_summary),
                 checked = state.isFeedPlaybackEnabled,
                 onCheckedChange = actions.onFeedPlaybackChange,
-                leadingIcon = IosIcons.PlayCircle,
+                leadingIcon = IosIcons.PlayRectangle,
                 shape = shape,
             )
         }

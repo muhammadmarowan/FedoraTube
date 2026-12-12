@@ -296,13 +296,6 @@ private fun ActionToggle(
     onCheckedChange: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    val isDark = com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.isDarkSurface()
-    val border =
-        if (checked) {
-            androidx.compose.foundation.BorderStroke(0.85.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
-        } else {
-            com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.borderStroke(isDark = isDark, width = 0.75.dp)
-        }
     ToggleButton(
         checked = checked,
         enabled = enabled,
@@ -314,7 +307,6 @@ private fun ActionToggle(
         },
         shapes = actionToggleShapes(),
         colors = actionToggleColors(),
-        border = border,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
         modifier = Modifier.size(38.dp),
     ) {
@@ -322,7 +314,7 @@ private fun ActionToggle(
     }
 }
 
-/** An action that happens once and holds no state. */
+/** An action that happens once and holds no state — matches ActionToggle container & tint exactly. */
 @Composable
 private fun ActionButton(
     icon: ImageVector,
@@ -331,16 +323,17 @@ private fun ActionButton(
     haptic: HapticFeedbackType = HapticFeedbackType.Confirm,
 ) {
     val haptics = LocalHapticFeedback.current
-    val isDark = com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.isDarkSurface()
-    com.fedoratube.org.ui.components.shared.LiquidGlassCircleButton(
+    androidx.compose.material3.FilledTonalIconButton(
         onClick = {
             haptics.performHapticFeedback(haptic)
             onClick()
         },
-        size = 38.dp,
-        containerColor = com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.cardColor(isDark),
-        border = com.fedoratube.org.ui.components.shared.LiquidGlassDefaults.borderStroke(isDark = isDark, width = 0.75.dp),
-        rippleColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.size(38.dp),
+        colors =
+            androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
     ) {
         Icon(
             imageVector = icon,
