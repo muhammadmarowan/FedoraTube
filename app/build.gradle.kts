@@ -206,6 +206,27 @@ android {
     }
 }
 
+// Publish APKs under the app name (FedoraTube-...) instead of the module/flavor prefix
+// (app-github-...) that AGP generates, so release assets read FedoraTube-universal-release.apk.
+val generatedApkDir = layout.buildDirectory.dir("outputs/apk")
+tasks
+    .matching { it.name.startsWith("assemble") }
+    .configureEach {
+        doLast {
+            generatedApkDir
+                .get()
+                .asFile
+                .walkTopDown()
+                .filter { it.isFile && it.extension == "apk" && it.name.startsWith("app-") }
+                .forEach { apk ->
+                    val renamed =
+                        apk.resolveSibling(
+                            "FedoraTube-" + apk.name.removePrefix("app-").substringAfter('-'),
+                        )
+                    if (!renamed.exists()) apk.renameTo(renamed)
+                }
+        }
+    }
 
 room {
     schemaDirectory("$projectDir/schemas")
