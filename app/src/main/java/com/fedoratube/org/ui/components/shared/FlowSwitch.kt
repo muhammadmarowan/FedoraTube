@@ -1,18 +1,38 @@
 package com.fedoratube.org.ui.components.shared
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+
+private val IosSwitchWidth = 51.dp
+private val IosSwitchHeight = 31.dp
+private val IosThumbSize = 27.dp
+private val IosThumbPadding = 2.dp
+private val IosGreen = Color(0xFF34C759)
 
 /**
- * The app's switch: Material 3's own, with a check on the thumb when on and a cross when off, so
- * the state reads from the thumb alone and not only from its colour and position.
+ * iOS-style pill toggle switch with a smooth spring-animated white thumb.
  */
 @Composable
 fun FlowSwitch(
@@ -21,17 +41,60 @@ fun FlowSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Switch(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        modifier = modifier,
-        enabled = enabled,
-        thumbContent = {
-            Icon(
-                imageVector = if (checked) Icons.Rounded.Check else Icons.Rounded.Close,
-                contentDescription = null,
-                modifier = Modifier.size(SwitchDefaults.IconSize),
-            )
+    val trackColor by animateColorAsState(
+        targetValue = if (checked) {
+            IosGreen
+        } else {
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
         },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "iosSwitchTrackColor",
     )
+
+    val thumbOffset by animateDpAsState(
+        targetValue = if (checked) {
+            IosSwitchWidth - IosThumbSize - IosThumbPadding * 2
+        } else {
+            0.dp
+        },
+        animationSpec = spring(
+            dampingRatio = 0.72f,
+            stiffness = 500f,
+        ),
+        label = "iosSwitchThumbOffset",
+    )
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val toggleModifier = if (onCheckedChange != null) {
+        Modifier.toggleable(
+            value = checked,
+            enabled = enabled,
+            role = Role.Switch,
+            interactionSource = interactionSource,
+            indication = null,
+            onValueChange = onCheckedChange,
+        )
+    } else {
+        Modifier
+    }
+
+    Box(
+        modifier = modifier
+            .size(width = IosSwitchWidth, height = IosSwitchHeight)
+            .alpha(if (enabled) 1f else 0.5f)
+            .clip(CircleShape)
+            .background(trackColor)
+            .then(toggleModifier)
+            .padding(IosThumbPadding),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffset)
+                .size(IosThumbSize)
+                .shadow(elevation = 2.dp, shape = CircleShape, clip = false)
+                .clip(CircleShape)
+                .background(Color.White),
+        )
+    }
 }

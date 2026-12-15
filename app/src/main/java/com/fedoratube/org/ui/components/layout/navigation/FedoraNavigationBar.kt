@@ -110,6 +110,7 @@ internal fun FedoraNavigationBar(
     val currentOnTabSelected by rememberUpdatedState(onTabSelected)
     val currentBarTabs by rememberUpdatedState(barTabs)
     val currentOverflowTabs by rememberUpdatedState(overflowTabs)
+    val currentSelectedTab by rememberUpdatedState(selectedTab)
 
     val selectedIndex =
         remember(barTabs, overflowTabs, selectedTab) {
@@ -324,7 +325,10 @@ internal fun FedoraNavigationBar(
                                                     )
                                                 }
                                                 if (finalSlot < currentBarTabs.size) {
-                                                    currentOnTabSelected(currentBarTabs[finalSlot])
+                                                    val targetTab = currentBarTabs[finalSlot]
+                                                    if (targetTab != currentSelectedTab) {
+                                                        currentOnTabSelected(targetTab)
+                                                    }
                                                 } else if (currentOverflowTabs.isNotEmpty()) {
                                                     overflowExpanded = true
                                                 }

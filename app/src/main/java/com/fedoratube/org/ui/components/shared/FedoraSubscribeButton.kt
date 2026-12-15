@@ -118,27 +118,35 @@ fun FlowSubscribeButton(
     val tonalColors =
         if (tint != null) {
             ButtonDefaults.filledTonalButtonColors(
-                containerColor = tint.raised,
+                containerColor = tint.raised.copy(alpha = 0.85f),
                 contentColor = tint.onContainer,
             )
         } else {
-            ButtonDefaults.filledTonalButtonColors()
+            ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            )
         }
     val subscribeColors =
         ToggleButtonDefaults.toggleButtonColors(
-            containerColor = tint?.onContainer ?: MaterialTheme.colorScheme.primary,
-            contentColor = tint?.container ?: MaterialTheme.colorScheme.onPrimary,
+            containerColor = tint?.onContainer ?: MaterialTheme.colorScheme.onSurface,
+            contentColor = tint?.container ?: MaterialTheme.colorScheme.surface,
         )
 
     Box(modifier = modifier) {
         if (isSubscribed && onSubscribedClick != null) {
             FilledTonalButton(
                 onClick = onSubscribedClick,
+                shape = CircleShape,
                 colors = tonalColors,
                 contentPadding = if (compact) ButtonDefaults.ExtraSmallContentPadding else ButtonDefaults.ContentPadding,
                 modifier = Modifier.heightIn(min = containerHeight),
             ) {
-                Text(text = stringResource(R.string.subscribed), maxLines = 1)
+                Text(
+                    text = stringResource(R.string.subscribed),
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    maxLines = 1,
+                )
             }
         } else if (isSubscribed) {
             SplitButtonLayout(
@@ -175,7 +183,11 @@ fun FlowSubscribeButton(
                         )
                         if (showSubscribedLabel) {
                             Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                            Text(text = stringResource(R.string.subscribed), maxLines = 1)
+                            Text(
+                                text = stringResource(R.string.subscribed),
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                maxLines = 1,
+                            )
                         }
                     }
                 },
@@ -218,7 +230,11 @@ fun FlowSubscribeButton(
                 modifier = fill.heightIn(min = containerHeight),
             ) {
                 if (showSubscribeLabel) {
-                    Text(text = stringResource(R.string.subscribe), maxLines = 1)
+                    Text(
+                        text = stringResource(R.string.subscribe),
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        maxLines = 1,
+                    )
                 } else {
                     Icon(
                         imageVector = Icons.Outlined.Subscriptions,

@@ -303,9 +303,13 @@ object FeedPlaybackManager {
                 _isLive.value = isLiveStream
                 player.repeatMode = if (isLiveStream) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ALL
 
+                val originalAudio = convertedAudios.firstOrNull {
+                    it.audioTrackType == org.schabi.newpipe.extractor.stream.AudioTrackType.ORIGINAL
+                } ?: convertedAudios.firstOrNull()
+
                 val mediaSource = resolver.resolve(
                     videoStreams = filteredVideos,
-                    audioStream = convertedAudios.firstOrNull(),
+                    audioStream = originalAudio,
                     dashManifestUrl = extraction.playerResponse.streamingData?.dashManifestUrl,
                     hlsUrl = extraction.liveHlsUrl,
                     durationSeconds = if (isLiveStream) 0L else video.duration.toLong(),

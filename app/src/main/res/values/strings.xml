@@ -1856,6 +1856,7 @@
     <string name="section_app">App</string>
     <string name="section_contact">Contact</string>
     <string name="section_legal">Legal</string>
+    <string name="section_more_from_developer">More from Developer</string>
     <string name="section_device">Device</string>
     <string name="section_report">Report</string>
     <string name="about_report">Report a problem</string>
