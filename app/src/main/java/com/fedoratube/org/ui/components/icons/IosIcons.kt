@@ -1378,4 +1378,36 @@ object IosIcons {
             horizontalLineTo(19.5f)
         }
     }
+
+    /** Clean code brackets for open-source links. */
+    val Code: ImageVector by lazy {
+        strokeIcon("IosCode") {
+            moveTo(8.75f, 7.5f)
+            lineTo(4.25f, 12.0f)
+            lineTo(8.75f, 16.5f)
+            moveTo(15.25f, 7.5f)
+            lineTo(19.75f, 12.0f)
+            lineTo(15.25f, 16.5f)
+            moveTo(13.5f, 5.25f)
+            lineTo(10.5f, 18.75f)
+        }
+    }
+
+    /** Rounded chain link for copying and sharing URLs. */
+    val Link: ImageVector by lazy {
+        strokeIcon("IosLink") {
+            moveTo(9.5f, 14.5f)
+            lineTo(14.5f, 9.5f)
+            moveTo(11.0f, 7.0f)
+            lineTo(12.75f, 5.25f)
+            curveTo(14.55f, 3.45f, 17.45f, 3.45f, 19.25f, 5.25f)
+            curveTo(21.05f, 7.05f, 21.05f, 9.95f, 19.25f, 11.75f)
+            lineTo(17.5f, 13.5f)
+            moveTo(13.0f, 17.0f)
+            lineTo(11.25f, 18.75f)
+            curveTo(9.45f, 20.55f, 6.55f, 20.55f, 4.75f, 18.75f)
+            curveTo(2.95f, 16.95f, 2.95f, 14.05f, 4.75f, 12.25f)
+            lineTo(6.5f, 10.5f)
+        }
+    }
 }

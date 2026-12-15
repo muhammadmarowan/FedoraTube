@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fedoratube.org.BuildConfig
 import com.fedoratube.org.R
 import com.fedoratube.org.data.local.PlayerPreferences
 import com.fedoratube.org.ui.components.settings.SettingsDestination
@@ -40,6 +41,9 @@ internal fun SettingsHomeScreen(
     val preferences = remember(context) { PlayerPreferences(context) }
     val isFeedPlaybackEnabled by preferences.feedPlaybackEnabled.collectAsStateWithLifecycle(initialValue = true)
     val autoClearCacheHours by preferences.autoClearCacheHours.collectAsStateWithLifecycle(initialValue = 12)
+    val betaProgramEnabled by preferences.betaProgramEnabled.collectAsStateWithLifecycle(
+        initialValue = BuildConfig.IS_PRE_RELEASE,
+    )
     val coroutineScope = rememberCoroutineScope()
 
     val deepFlow by viewModel.deepFlow.collectAsStateWithLifecycle()
@@ -76,6 +80,7 @@ internal fun SettingsHomeScreen(
                     updateCheckingLabel = checkingLabel.takeIf { updateCheck == UpdateCheckState.Checking },
                     isFeedPlaybackEnabled = isFeedPlaybackEnabled,
                     autoClearCacheHours = autoClearCacheHours,
+                    betaProgramEnabled = betaProgramEnabled,
                 ),
             actions =
                 SettingsHomeActions(

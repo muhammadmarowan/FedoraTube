@@ -20,7 +20,6 @@ import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Verified
-import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -71,6 +70,7 @@ internal data class SettingsHomeState(
     val updateCheckingLabel: String?,
     val isFeedPlaybackEnabled: Boolean = true,
     val autoClearCacheHours: Int = 12,
+    val betaProgramEnabled: Boolean = BuildConfig.IS_PRE_RELEASE,
 )
 
 internal class SettingsHomeActions(
@@ -131,6 +131,16 @@ internal fun SettingsListScope.homeContent(
                 supportingText = autoClearCacheLabel(state.autoClearCacheHours),
                 onClick = actions.onAutoClearCacheClick,
                 leadingIcon = IosIcons.Trash,
+                shape = shape,
+            )
+        }
+        row("home.beta_program") { shape ->
+            FlowSwitchRow(
+                title = stringResource(R.string.settings_beta_program_title),
+                supportingText = stringResource(R.string.settings_beta_program_summary),
+                checked = state.betaProgramEnabled,
+                onCheckedChange = actions.onToggleBetaProgram,
+                leadingIcon = Icons.Outlined.Science,
                 shape = shape,
             )
         }

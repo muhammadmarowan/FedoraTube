@@ -57,11 +57,18 @@ internal fun GitHubRelease.toAppReleaseIfNewer(
     if (!includeBeta && prerelease) return null
     if (tagName.isBlank()) return null
     val isNewerVersion = AppVersions.isNewer(tagName, currentVersion)
-    val isPromotedToStable = currentIsPrerelease && !prerelease && AppVersions.isSame(tagName, currentVersion)
-    if (!forceChannelSwitch && !isNewerVersion && !isPromotedToStable) return null
+    val isSameVersion = AppVersions.isSame(tagName, currentVersion)
+    val isPromotedToStable = currentIsPrerelease && !prerelease && isSameVersion
+    // A channel switch may move between stable and pre-release builds of the same version, but it
+    // must never offer the same channel again or an older version as a downgrade (Android rejects
+    // those installs anyway).
+    val isSameVersionChannelSwitch =
+        forceChannelSwitch && isSameVersion && currentIsPrerelease != prerelease
+    if (!isNewerVersion && !isPromotedToStable && !isSameVersionChannelSwitch) return null
     val apk = selectApk(assets, supportedAbis)?.toReleaseApk() ?: return null
     return AppRelease(
-        version = AppVersions.normalize(tagName),
+        // Keep a -beta.N suffix so pre-release channels get distinct keys and titles.
+        version = tagName.trim().removePrefix("v"),
         tag = tagName,
         notes = body.orEmpty(),
         publishedAt = publishedAt?.let { runCatching { Instant.parse(it) }.getOrNull() },

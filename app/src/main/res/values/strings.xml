@@ -4477,4 +4477,12 @@
     <string name="onboarding_setup_complete_badge">SETUP COMPLETE</string>
     <string name="onboarding_ready_edit">Edit</string>
     <string name="onboarding_ready_perks">Ad-free • Private offline videos • Tailored feed</string>
+    <string name="settings_beta_program_title">Beta Program</string>
+    <string name="settings_beta_program_summary">Try experimental features and pre-release updates. Turn off to return to stable updates right away.</string>
+    <string name="share_sheet_title">Share</string>
+    <string name="share_copy_link">Copy link</string>
+    <string name="share_with_timestamp">Share with timestamp</string>
+    <string name="share_with_timestamp_summary">Starts at %1$s</string>
+    <string name="share_via_apps">Share via apps</string>
+    <string name="share_video_timestamp_intro_template">Check out this video: %1$s\n%2$s</string>
 </resources>

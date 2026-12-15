@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fedoratube.org.data.local.PlayerPreferences
+import com.fedoratube.org.ui.isBetaProgramEnabled
 import com.fedoratube.org.utils.shareVideo
 
 /** The user's "share links without text" preference, for every share affordance to honour. */
@@ -25,7 +26,14 @@ fun rememberShareLinksWithoutText(): State<Boolean> {
 fun rememberVideoShareAction(): (videoId: String, title: String, isShort: Boolean) -> Unit {
     val context = LocalContext.current
     val linkOnly = rememberShareLinksWithoutText()
-    return remember(context) {
-        { videoId: String, title: String, isShort: Boolean -> shareVideo(context, videoId, title, linkOnly.value, isShort) }
+    val betaEnabled = isBetaProgramEnabled()
+    return remember(context, betaEnabled) {
+        { videoId: String, title: String, isShort: Boolean ->
+            if (betaEnabled) {
+                VideoShareController.show(videoId, title, isShort)
+            } else {
+                shareVideo(context, videoId, title, linkOnly.value, isShort)
+            }
+        }
     }
 }

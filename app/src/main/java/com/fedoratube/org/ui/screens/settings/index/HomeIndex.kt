@@ -9,6 +9,15 @@ import com.fedoratube.org.ui.components.settings.SettingsDestination
 internal object HomeIndex {
     private val home = SettingsDestination.HOME
 
+    val betaProgram =
+        SettingEntry(
+            key = "home.beta_program",
+            title = R.string.settings_beta_program_title,
+            summary = R.string.settings_beta_program_summary,
+            section = R.string.settings_group_general,
+            destination = home,
+        )
+
     val checkForUpdates =
         SettingEntry(
             key = "home.updates",
@@ -19,5 +28,5 @@ internal object HomeIndex {
             availability = SettingAvailability.GithubOnly,
         )
 
-    val all = listOf(checkForUpdates)
+    val all = listOf(betaProgram, checkForUpdates)
 }

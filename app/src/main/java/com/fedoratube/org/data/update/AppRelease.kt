@@ -46,10 +46,36 @@ object AppVersions {
     fun isNewer(
         candidate: String,
         current: String,
-    ): Boolean = compare(candidate, current) > 0
+    ): Boolean {
+        val numeric = compare(candidate, current)
+        if (numeric != 0) return numeric > 0
+        // Same numbers: a beta.2 supersedes beta.1, while a stable release of the same number is
+        // never "newer" here (that promotion is handled separately by channel logic).
+        return comparePrerelease(candidate, current) > 0
+    }
 
     fun isSame(
         candidate: String,
         current: String,
     ): Boolean = compare(candidate, current) == 0
+
+    private fun comparePrerelease(
+        a: String,
+        b: String,
+    ): Int {
+        val aSuffix = a.trim().removePrefix("v").substringAfter('-', "")
+        val bSuffix = b.trim().removePrefix("v").substringAfter('-', "")
+        if (aSuffix.isEmpty() || bSuffix.isEmpty()) return 0
+        val aParts = aSuffix.split('.')
+        val bParts = bSuffix.split('.')
+        for (i in 0 until maxOf(aParts.size, bParts.size)) {
+            val ap = aParts.getOrElse(i) { "" }
+            val bp = bParts.getOrElse(i) { "" }
+            val an = ap.toIntOrNull()
+            val bn = bp.toIntOrNull()
+            val result = if (an != null && bn != null) an.compareTo(bn) else ap.compareTo(bp, ignoreCase = true)
+            if (result != 0) return result
+        }
+        return 0
+    }
 }

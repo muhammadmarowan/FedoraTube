@@ -976,17 +976,22 @@ class PlayerPreferences(
     }
 
     suspend fun syncBuildVersionAndBetaStatus() {
-        context.playerPreferencesDataStore.edit { preferences ->
-            val lastVersion = preferences[Keys.LAST_VERSION_CODE] ?: -1
-            if (lastVersion != com.fedoratube.org.BuildConfig.VERSION_CODE) {
-                if (com.fedoratube.org.BuildConfig.IS_PRE_RELEASE) {
-                    preferences[Keys.BETA_PROGRAM_ENABLED] = true
+        val updated =
+            context.playerPreferencesDataStore.edit { preferences ->
+                val lastVersion = preferences[Keys.LAST_VERSION_CODE] ?: -1
+                if (lastVersion != com.fedoratube.org.BuildConfig.VERSION_CODE) {
+                    // A freshly installed build starts on its own channel: pre-release builds opt
+                    // into the Beta Program, stable builds start with it off. The user can still
+                    // switch either way from Settings afterwards.
+                    preferences[Keys.BETA_PROGRAM_ENABLED] = com.fedoratube.org.BuildConfig.IS_PRE_RELEASE
+                    preferences[Keys.LAST_VERSION_CODE] = com.fedoratube.org.BuildConfig.VERSION_CODE
+                } else if (preferences[Keys.BETA_PROGRAM_ENABLED] == null) {
+                    preferences[Keys.BETA_PROGRAM_ENABLED] = com.fedoratube.org.BuildConfig.IS_PRE_RELEASE
                 }
-                preferences[Keys.LAST_VERSION_CODE] = com.fedoratube.org.BuildConfig.VERSION_CODE
-            } else if (preferences[Keys.BETA_PROGRAM_ENABLED] == null && com.fedoratube.org.BuildConfig.IS_PRE_RELEASE) {
-                preferences[Keys.BETA_PROGRAM_ENABLED] = true
             }
-        }
+        BetaProgram.setEnabled(
+            updated[Keys.BETA_PROGRAM_ENABLED] ?: com.fedoratube.org.BuildConfig.IS_PRE_RELEASE,
+        )
     }
 
     val feedPlaybackMode: Flow<FeedPlaybackMode> =
@@ -1254,6 +1259,7 @@ class PlayerPreferences(
     }
 
     suspend fun setBetaProgramEnabled(enabled: Boolean) {
+        BetaProgram.setEnabled(enabled)
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.BETA_PROGRAM_ENABLED] = enabled
         }

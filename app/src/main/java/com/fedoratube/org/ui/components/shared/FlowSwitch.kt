@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.fedoratube.org.ui.isBetaProgramEnabled
 
 private val IosSwitchWidth = 51.dp
 private val IosSwitchHeight = 31.dp
@@ -41,9 +42,11 @@ fun FlowSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val checkedTrackColor =
+        if (isBetaProgramEnabled()) MaterialTheme.colorScheme.primary else IosGreen
     val trackColor by animateColorAsState(
         targetValue = if (checked) {
-            IosGreen
+            checkedTrackColor
         } else {
             MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
         },

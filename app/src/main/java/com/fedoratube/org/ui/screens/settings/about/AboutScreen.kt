@@ -60,6 +60,7 @@ import com.fedoratube.org.R
 import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.settings.SettingsPage
 import com.fedoratube.org.ui.components.shared.FlowNavRow
+import com.fedoratube.org.ui.isBetaProgramEnabled
 import com.fedoratube.org.ui.screens.settings.index.AboutIndex
 
 private enum class AboutDialog { NOTICES }
@@ -86,6 +87,7 @@ internal fun AboutScreen(
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
+    val betaEnabled = isBetaProgramEnabled()
     var dialog by rememberSaveable { mutableStateOf<AboutDialog?>(null) }
     val open = { url: String -> runCatching { uriHandler.openUri(url) } }
 
@@ -110,18 +112,21 @@ internal fun AboutScreen(
                     shape = shape,
                     title = stringResource(R.string.github_label),
                     subtitle = stringResource(R.string.github_subtitle),
-                    painter = painterResource(R.drawable.ic_github),
+                    icon = if (betaEnabled) IosIcons.Code else null,
+                    painter = if (betaEnabled) null else painterResource(R.drawable.ic_github),
                     onClick = { open(REPO_URL) },
                 )
             }
-            row(AboutIndex.reddit.key) { shape ->
-                AboutLinkRow(
-                    shape = shape,
-                    title = stringResource(R.string.about_reddit),
-                    subtitle = stringResource(R.string.about_reddit_subtitle),
-                    icon = IosIcons.ChatBubble,
-                    onClick = { open(DISCUSSIONS_URL) },
-                )
+            if (!betaEnabled) {
+                row(AboutIndex.reddit.key) { shape ->
+                    AboutLinkRow(
+                        shape = shape,
+                        title = stringResource(R.string.about_reddit),
+                        subtitle = stringResource(R.string.about_reddit_subtitle),
+                        icon = IosIcons.ChatBubble,
+                        onClick = { open(DISCUSSIONS_URL) },
+                    )
+                }
             }
         }
 
@@ -167,15 +172,17 @@ internal fun AboutScreen(
             }
         }
 
-        group(key = "about.more", header = R.string.section_more_from_developer) {
-            row("about.more_from_developer") { shape ->
-                MoreFromDeveloperCard(
-                    shape = shape,
-                    appName = "Arrow Puzzle",
-                    description = "Android logic puzzle game.",
-                    iconRes = R.drawable.ic_arrow_puzzle_logo,
-                    onDownloadClick = { open(ARROW_PUZZLE_URL) },
-                )
+        if (!betaEnabled) {
+            group(key = "about.more", header = R.string.section_more_from_developer) {
+                row("about.more_from_developer") { shape ->
+                    MoreFromDeveloperCard(
+                        shape = shape,
+                        appName = "Arrow Puzzle",
+                        description = "Android logic puzzle game.",
+                        iconRes = R.drawable.ic_arrow_puzzle_logo,
+                        onDownloadClick = { open(ARROW_PUZZLE_URL) },
+                    )
+                }
             }
         }
 
@@ -208,6 +215,7 @@ private fun AboutHeroCard(
     onCreatorClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val betaEnabled = isBetaProgramEnabled()
     var avatarLoaded by remember { mutableStateOf(false) }
     Surface(
         shape = shape,
@@ -221,22 +229,23 @@ private fun AboutHeroCard(
                     .padding(horizontal = 20.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = colors.surfaceContainerHighest,
-                border = BorderStroke(1.dp, colors.onSurface.copy(alpha = 0.06f)),
-                modifier = Modifier.size(86.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_launcher_foreground_image),
-                        contentDescription = stringResource(R.string.app_logo_desc),
-                        modifier = Modifier.size(76.dp),
-                    )
+            if (!betaEnabled) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = colors.surfaceContainerHighest,
+                    border = BorderStroke(1.dp, colors.onSurface.copy(alpha = 0.06f)),
+                    modifier = Modifier.size(86.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_launcher_foreground_image),
+                            contentDescription = stringResource(R.string.app_logo_desc),
+                            modifier = Modifier.size(76.dp),
+                        )
+                    }
                 }
+                Spacer(Modifier.height(16.dp))
             }
-
-            Spacer(Modifier.height(16.dp))
             Text(
                 text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, fontSize = 26.sp),
@@ -254,13 +263,15 @@ private fun AboutHeroCard(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                 )
             }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = stringResource(R.string.about_tagline),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            if (!betaEnabled) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = stringResource(R.string.about_tagline),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
 
             Spacer(Modifier.height(20.dp))
             HorizontalDivider(color = colors.onSurface.copy(alpha = 0.08f))

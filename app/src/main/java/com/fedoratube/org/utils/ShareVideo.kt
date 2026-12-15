@@ -34,15 +34,57 @@ fun shareVideoIntent(
     title: String,
     linkOnly: Boolean = true,
     isShort: Boolean = false,
+    positionSeconds: Long? = null,
 ): Intent {
-    val shareText =
-        when {
-            linkOnly && isShort -> youtubeShortsUrl(videoId)
-            linkOnly -> context.getString(R.string.share_link_only_template, videoId)
-            isShort -> context.getString(R.string.check_out_short_template, title, videoId)
-            else -> context.getString(R.string.check_out_video_template, title, videoId)
-        }
+    val shareText = videoShareText(context, videoId, title, linkOnly, isShort, positionSeconds)
     return textShareChooser(shareText, title.takeUnless { linkOnly }, context.getString(R.string.share_video))
+}
+
+/**
+ * The text payload every share affordance sends for a video. With [positionSeconds] on a regular
+ * video the watch link is seeked there, so sharing from the player can start at the current spot.
+ */
+fun videoShareText(
+    context: Context,
+    videoId: String,
+    title: String,
+    linkOnly: Boolean = true,
+    isShort: Boolean = false,
+    positionSeconds: Long? = null,
+): String {
+    if (positionSeconds != null && !isShort) {
+        val link = youtubeWatchUrl(videoId, positionSeconds)
+        return if (linkOnly) link else context.getString(R.string.share_video_timestamp_intro_template, title, link)
+    }
+    return when {
+        linkOnly && isShort -> youtubeShortsUrl(videoId)
+        linkOnly -> context.getString(R.string.share_link_only_template, videoId)
+        isShort -> context.getString(R.string.check_out_short_template, title, videoId)
+        else -> context.getString(R.string.check_out_video_template, title, videoId)
+    }
+}
+
+/** Sends [videoId] straight to one installed share target, falling back to the system sheet. */
+fun shareVideoToApp(
+    context: Context,
+    packageName: String,
+    videoId: String,
+    title: String,
+    linkOnly: Boolean = true,
+    isShort: Boolean = false,
+    positionSeconds: Long? = null,
+) {
+    val shareText = videoShareText(context, videoId, title, linkOnly, isShort, positionSeconds)
+    val send =
+        Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            title.takeUnless { linkOnly }?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
+            putExtra(Intent.EXTRA_TEXT, shareText)
+            setPackage(packageName)
+        }
+    runCatching { context.startActivity(send) }.onFailure {
+        context.startActivity(shareVideoIntent(context, videoId, title, linkOnly, isShort, positionSeconds))
+    }
 }
 
 /** The song counterpart of [shareVideoIntent], linking to YouTube Music. */
@@ -129,6 +171,7 @@ fun shareVideo(
     title: String,
     linkOnly: Boolean = true,
     isShort: Boolean = false,
+    positionSeconds: Long? = null,
 ) {
-    context.startActivity(shareVideoIntent(context, videoId, title, linkOnly, isShort))
+    context.startActivity(shareVideoIntent(context, videoId, title, linkOnly, isShort, positionSeconds))
 }

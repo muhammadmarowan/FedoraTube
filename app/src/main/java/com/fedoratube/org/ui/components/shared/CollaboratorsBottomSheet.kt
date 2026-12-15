@@ -1,11 +1,13 @@
 package com.fedoratube.org.ui.components.shared
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,9 +19,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +43,7 @@ import com.fedoratube.org.R
 import com.fedoratube.org.data.model.VideoCollaborator
 import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.layout.navigation.LocalMediaNavigator
+import com.fedoratube.org.ui.isBetaProgramEnabled
 import com.fedoratube.org.ui.components.shared.quickactions.QuickActionRow
 import com.fedoratube.org.ui.components.shared.quickactions.QuickActionsDefaults
 import com.fedoratube.org.ui.components.shared.quickactions.QuickActionsViewModel
@@ -60,6 +66,8 @@ fun CollaboratorsBottomSheet(
     val accent = MaterialTheme.colorScheme.primary
     val onSurface = MaterialTheme.colorScheme.onSurface
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val betaEnabled = isBetaProgramEnabled()
+    val subscribedIds = if (betaEnabled) subscribedCollaboratorIds(collaborators, viewModel) else emptySet()
 
     FlowCenteredPopupDialog(
         onDismissRequest = onDismiss,
@@ -180,7 +188,52 @@ fun CollaboratorsBottomSheet(
                                 }
                             }
 
-                            if (canOpen) {
+                            if (betaEnabled && canOpen) {
+                                Spacer(Modifier.width(10.dp))
+                                val isSubscribed = collaborator.channelId in subscribedIds
+                                if (isSubscribed) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            viewModel.toggleSubscription(collaborator.channelId, name, collaborator.thumbnailUrl)
+                                        },
+                                        shape = CircleShape,
+                                        border = BorderStroke(1.dp, onSurface.copy(alpha = 0.22f)),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                        colors =
+                                            ButtonDefaults.outlinedButtonColors(
+                                                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                                                contentColor = onSurface,
+                                            ),
+                                        modifier = Modifier.height(34.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.unsubscribe),
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                            maxLines = 1,
+                                        )
+                                    }
+                                } else {
+                                    Button(
+                                        onClick = {
+                                            viewModel.toggleSubscription(collaborator.channelId, name, collaborator.thumbnailUrl)
+                                        },
+                                        shape = CircleShape,
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                                        colors =
+                                            ButtonDefaults.buttonColors(
+                                                containerColor = accent,
+                                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                            ),
+                                        modifier = Modifier.height(34.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.subscribe),
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                            } else if (canOpen) {
                                 Spacer(Modifier.width(8.dp))
                                 Icon(
                                     imageVector = IosIcons.ChevronRight,

@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.fedoratube.org.R
+import com.fedoratube.org.ui.isBetaProgramEnabled
 
 private val MenuWidth = 200.dp
 private val MenuLabelHorizontalPadding = 16.dp
@@ -133,6 +134,10 @@ fun FlowSubscribeButton(
         )
 
     val isCollaboratorControl = onSubscribedClick != null
+    val betaEnabled = isBetaProgramEnabled()
+    // In the Beta Program the collaborator arrow is a direct shortcut to the collaborators sheet,
+    // instead of opening a menu that only repeats that one destination.
+    val arrowOpensCollaboratorsDirectly = isCollaboratorControl && betaEnabled
 
     Box(modifier = modifier) {
         if (isSubscribed) {
@@ -186,8 +191,15 @@ fun FlowSubscribeButton(
                 },
                 trailingButton = {
                     SplitButtonDefaults.TonalTrailingButton(
-                        checked = menuExpanded,
-                        onCheckedChange = { menuExpanded = it },
+                        checked = if (arrowOpensCollaboratorsDirectly) false else menuExpanded,
+                        onCheckedChange = { checked ->
+                            if (arrowOpensCollaboratorsDirectly) {
+                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                onSubscribedClick?.invoke()
+                            } else {
+                                menuExpanded = checked
+                            }
+                        },
                         colors = tonalColors,
                         contentPadding =
                             if (compact) {
@@ -199,7 +211,7 @@ fun FlowSubscribeButton(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = stringResource(R.string.subscribed),
+                            contentDescription = stringResource(R.string.collaborators),
                             modifier = Modifier.size(trailingIconSize),
                         )
                     }
@@ -239,7 +251,7 @@ fun FlowSubscribeButton(
         }
 
         DropdownMenu(
-            expanded = menuExpanded,
+            expanded = menuExpanded && !arrowOpensCollaboratorsDirectly,
             onDismissRequest = { menuExpanded = false },
             modifier = Modifier.width(MenuWidth),
         ) {

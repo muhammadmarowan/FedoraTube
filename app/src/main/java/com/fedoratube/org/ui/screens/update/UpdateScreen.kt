@@ -95,6 +95,7 @@ import com.fedoratube.org.ui.components.shared.FlowErrorState
 import com.fedoratube.org.ui.components.shared.FlowLoadingIndicator
 import com.fedoratube.org.ui.components.shared.FlowMaxContentWidth
 import com.fedoratube.org.ui.components.shared.FlowSectionHeader
+import com.fedoratube.org.ui.isBetaProgramEnabled
 import kotlinx.coroutines.flow.collectLatest
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -224,6 +225,7 @@ private fun UpToDateHeroCard(
     onCheckAgain: () -> Unit,
     isChecking: Boolean = false,
 ) {
+    val betaEnabled = isBetaProgramEnabled()
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -266,7 +268,7 @@ private fun UpToDateHeroCard(
 
             Text(
                 text =
-                    if (BuildConfig.IS_PRE_RELEASE) {
+                    if (betaEnabled) {
                         "You are running the latest pre-release build"
                     } else {
                         "You are currently running the latest official version"
@@ -319,7 +321,7 @@ private fun UpToDateHeroCard(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = if (BuildConfig.IS_PRE_RELEASE) "Pre-Release" else "Official Release",
+                            text = if (betaEnabled) "Pre-Release" else "Official Release",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.primary,
                         )

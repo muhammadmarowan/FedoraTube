@@ -109,61 +109,22 @@ class UpdateRepository
             forceBeta: Boolean? = null,
             forceChannelSwitch: Boolean = false,
         ): AppRelease? {
-            val includePrerelease = forceBeta ?: BuildConfig.IS_PRE_RELEASE
+            // Beta Program ON: every release including pre-releases. OFF: the stable channel only.
+            // Read the persisted switch here (not only the UI mirror) so background workers that
+            // start without the app UI still follow the user's latest channel choice.
+            val includePrerelease = forceBeta ?: playerPreferences.betaProgramEnabled.first()
             val userAgent = "FedoraTube/${BuildConfig.VERSION_NAME}"
             val parsed =
                 withContext(Dispatchers.IO) {
-                    val allReleasesRequest =
-                        Request
-                            .Builder()
-                            .url(ALL_RELEASES_API)
-                            .header("Accept", GITHUB_JSON)
-                            .header("User-Agent", userAgent)
-                            .cacheControl(CacheControl.FORCE_NETWORK)
-                            .build()
-                    val allResponse = runCatching { client.newCall(allReleasesRequest).execute() }.getOrNull()
-                    if (allResponse != null && allResponse.isSuccessful) {
-                        val body = allResponse.body.string()
-                        allResponse.close()
-                        val allParsed = parseGitHubReleases(body)
-                        val releases = allParsed.filter { it.isEligibleRelease(includePrerelease) }
-                        if (releases.isNotEmpty()) {
-                            _allReleases.value = releases
-                            val newest =
-                                releases.reduce { best, candidate ->
-                                    val cmp = AppVersions.compare(candidate.tagName, best.tagName)
-                                    when {
-                                        cmp > 0 -> candidate
-                                        // Same version: always prefer Stable over Pre-Release
-                                        cmp == 0 && !candidate.prerelease && best.prerelease -> candidate
-                                        else -> best
-                                    }
-                                }
-                            return@withContext newest
-                        }
+                    if (includePrerelease) {
+                        fetchNewestRelease(userAgent, includePrerelease = true)
+                            ?: fetchFromReleasesAtomFallback(userAgent, includePrerelease = true)
+                            ?: fetchStableLatest(userAgent)
+                            ?: throw IOException("Update check failed")
                     } else {
-                        allResponse?.close()
-                    }
-
-                    val request =
-                        Request
-                            .Builder()
-                            .url(STABLE_RELEASE_API)
-                            .header("Accept", GITHUB_JSON)
-                            .header("User-Agent", userAgent)
-                            .cacheControl(CacheControl.FORCE_NETWORK)
-                            .build()
-                    val response = runCatching { client.newCall(request).execute() }.getOrNull()
-                    if (response != null && response.isSuccessful) {
-                        val body = response.body.string()
-                        response.close()
-                        parseGitHubRelease(body)
-                    } else {
-                        val code = response?.code ?: "Unknown"
-                        response?.close()
-                        // Fallback to public GitHub releases Atom feed (immune to api.github.com 60/hr IP rate limits)
-                        fetchFromReleasesAtomFallback(userAgent, includePrerelease)
-                            ?: throw IOException("Update check failed: HTTP $code")
+                        fetchStableLatest(userAgent)
+                            ?: fetchFromReleasesAtomFallback(userAgent, includePrerelease = false)
+                            ?: throw IOException("Update check failed")
                     }
                 }
             val release = parsed.toAppReleaseIfNewer(
@@ -175,6 +136,66 @@ class UpdateRepository
             )
             dataManager.setLastUpdateCheck(System.currentTimeMillis())
             _latest.value = release
+            return release
+        }
+
+        /** Reads `/releases` and chooses the newest eligible release, pre-releases included. */
+        private fun fetchNewestRelease(
+            userAgent: String,
+            includePrerelease: Boolean,
+        ): GitHubRelease? {
+            val request =
+                Request
+                    .Builder()
+                    .url(ALL_RELEASES_API)
+                    .header("Accept", GITHUB_JSON)
+                    .header("User-Agent", userAgent)
+                    .cacheControl(CacheControl.FORCE_NETWORK)
+                    .build()
+            val response = runCatching { client.newCall(request).execute() }.getOrNull() ?: return null
+            if (!response.isSuccessful) {
+                response.close()
+                return null
+            }
+            val body = response.body.string()
+            response.close()
+            val releases = parseGitHubReleases(body).filter { it.isEligibleRelease(includePrerelease) }
+            if (releases.isEmpty()) return null
+            _allReleases.value = releases
+            return releases.reduce { best, candidate ->
+                val cmp = AppVersions.compare(candidate.tagName, best.tagName)
+                when {
+                    cmp > 0 -> candidate
+                    // Same version: always prefer Stable over Pre-Release, else the newer beta suffix.
+                    cmp == 0 && !candidate.prerelease && best.prerelease -> candidate
+                    cmp == 0 && candidate.prerelease && best.prerelease &&
+                        AppVersions.isNewer(candidate.tagName, best.tagName) -> candidate
+                    else -> best
+                }
+            }
+        }
+
+        /** Reads `/releases/latest`, which GitHub only ever points at a stable release. */
+        private fun fetchStableLatest(userAgent: String): GitHubRelease? {
+            val request =
+                Request
+                    .Builder()
+                    .url(STABLE_RELEASE_API)
+                    .header("Accept", GITHUB_JSON)
+                    .header("User-Agent", userAgent)
+                    .cacheControl(CacheControl.FORCE_NETWORK)
+                    .build()
+            val response = runCatching { client.newCall(request).execute() }.getOrNull() ?: return null
+            if (!response.isSuccessful) {
+                response.close()
+                return null
+            }
+            val body = response.body.string()
+            response.close()
+            val release = runCatching { parseGitHubRelease(body) }.getOrNull() ?: return null
+            // Guard against a stale cache or an unexpected response carrying a pre-release.
+            if (release.prerelease || !release.isStableRelease()) return null
+            _allReleases.value = listOf(release)
             return release
         }
 
@@ -212,14 +233,17 @@ class UpdateRepository
                     val tag = tagRegex.find(entryXml)?.groupValues?.get(1)?.trim() ?: return@mapNotNull null
                     if (tag.equals("nightly", ignoreCase = true)) return@mapNotNull null
                     val title = titleRegex.find(entryXml)?.groupValues?.get(1).orEmpty()
-                    val isPre = title.contains("pre-release", ignoreCase = true) || title.contains("beta", ignoreCase = true)
+                    val isPre =
+                        title.contains("pre-release", ignoreCase = true) ||
+                            title.contains("beta", ignoreCase = true) ||
+                            tag.contains("beta", ignoreCase = true)
                     if (!includePrerelease && isPre) return@mapNotNull null
                     val updated = updatedRegex.find(entryXml)?.groupValues?.get(1)?.trim()
 
                     val abis = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86", "universal")
                     val assets =
                         abis.map { abi ->
-                            val filename = "app-github-$abi-release.apk"
+                            val filename = "FedoraTube-$abi-release.apk"
                             GitHubAsset(
                                 name = filename,
                                 downloadUrl = "$GITHUB_DOWNLOAD_BASE/$tag/$filename",
@@ -245,6 +269,8 @@ class UpdateRepository
                 when {
                     cmp > 0 -> candidate
                     cmp == 0 && !candidate.prerelease && best.prerelease -> candidate
+                    cmp == 0 && candidate.prerelease && best.prerelease &&
+                        AppVersions.isNewer(candidate.tagName, best.tagName) -> candidate
                     else -> best
                 }
             }

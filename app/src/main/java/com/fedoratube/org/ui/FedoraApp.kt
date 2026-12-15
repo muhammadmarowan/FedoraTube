@@ -33,7 +33,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.fedoratube.org.BuildConfig
 import com.fedoratube.org.MainActivity
+import com.fedoratube.org.data.local.BetaProgram
 import com.fedoratube.org.data.local.PlayerPreferences
 import com.fedoratube.org.data.recommendation.FlowNeuroEngine
 import com.fedoratube.org.player.DeepFlowManager
@@ -62,6 +64,7 @@ import com.fedoratube.org.ui.components.musicplayer.sheet.rememberMusicPlayerShe
 import com.fedoratube.org.ui.components.shared.LocalMediaOpenOrigins
 import com.fedoratube.org.ui.components.shared.MediaMiniBarDefaults
 import com.fedoratube.org.ui.components.shared.MediaOpenOrigins
+import com.fedoratube.org.ui.components.shared.ShareVideoSheetHost
 import com.fedoratube.org.ui.components.shared.mediaMiniBarBounds
 import com.fedoratube.org.ui.components.videoplayer.PlayerSheetValue
 import com.fedoratube.org.ui.components.videoplayer.rememberPlayerDraggableState
@@ -598,6 +601,7 @@ fun FedoraApp(
         )
 
         UpdateLaunchEffect(needsOnboarding = needsOnboarding, onOpenUpdate = { navController.navigate(UPDATE_ROUTE) })
+        ShareVideoSheetHost()
         // No in-app link-handling popup: it interrupted the first-run flow and
         // could never complete (youtube.com can never verify). Users who want
         // link handling can enable it from Settings instead.
@@ -619,17 +623,27 @@ fun FlowApp(
     pendingRoute: String? = null,
     onPendingRouteConsumed: () -> Unit = {},
     onStartDestinationKnown: () -> Unit = {},
-) = FedoraApp(
-    currentTheme = currentTheme,
-    themeVariant = themeVariant,
-    systemLightThemeMode = systemLightThemeMode,
-    systemDarkThemeMode = systemDarkThemeMode,
-    deeplinkVideoId = deeplinkVideoId,
-    isSharedLink = isSharedLink,
-    openMusicPlayerRequest = openMusicPlayerRequest,
-    openMusicLyricsRequest = openMusicLyricsRequest,
-    onDeeplinkConsumed = onDeeplinkConsumed,
-    pendingRoute = pendingRoute,
-    onPendingRouteConsumed = onPendingRouteConsumed,
-    onStartDestinationKnown = onStartDestinationKnown,
-)
+) {
+    val context = LocalContext.current
+    val preferences = remember(context) { PlayerPreferences(context) }
+    val betaProgramEnabled by preferences.betaProgramEnabled.collectAsStateWithLifecycle(
+        initialValue = BuildConfig.IS_PRE_RELEASE,
+    )
+    SideEffect { BetaProgram.setEnabled(betaProgramEnabled) }
+    CompositionLocalProvider(LocalBetaProgramEnabled provides betaProgramEnabled) {
+        FedoraApp(
+            currentTheme = currentTheme,
+            themeVariant = themeVariant,
+            systemLightThemeMode = systemLightThemeMode,
+            systemDarkThemeMode = systemDarkThemeMode,
+            deeplinkVideoId = deeplinkVideoId,
+            isSharedLink = isSharedLink,
+            openMusicPlayerRequest = openMusicPlayerRequest,
+            openMusicLyricsRequest = openMusicLyricsRequest,
+            onDeeplinkConsumed = onDeeplinkConsumed,
+            pendingRoute = pendingRoute,
+            onPendingRouteConsumed = onPendingRouteConsumed,
+            onStartDestinationKnown = onStartDestinationKnown,
+        )
+    }
+}
