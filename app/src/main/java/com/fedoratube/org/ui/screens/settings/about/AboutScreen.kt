@@ -4,24 +4,32 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,31 +42,42 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.fedoratube.org.BuildConfig
 import com.fedoratube.org.R
 import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.settings.SettingsPage
-import com.fedoratube.org.ui.components.settings.nav
+import com.fedoratube.org.ui.components.shared.FlowNavRow
 import com.fedoratube.org.ui.screens.settings.index.AboutIndex
 
 private enum class AboutDialog { NOTICES }
 
 private const val CREATOR_URL = "https://github.com/muhammadmarowan"
+private const val REPO_URL = "https://github.com/muhammadmarowan/FedoraTube"
+private const val DISCUSSIONS_URL = "$REPO_URL/discussions"
 private const val NEWPIPE_URL = "https://github.com/TeamNewPipe/NewPipeExtractor"
-private const val LICENSE_URL = "https://github.com/muhammadmarowan/FedoraTube/blob/main/License"
+private const val LICENSE_URL = "$REPO_URL/blob/main/License"
+private const val ARROW_PUZZLE_URL = "https://github.com/muhammadmarowan/arrow-puzzle/releases/latest"
 private const val CREATOR_AVATAR_URL = "https://github.com/muhammadmarowan.png?size=144"
 private const val REPORT_EMAIL = "muhammadmarowan2007@gmail.com"
 
-private val AvatarSize = 48.dp
+private val AvatarSize = 52.dp
+private val IconTileSize = 38.dp
+private val IconTileShape = RoundedCornerShape(11.dp)
 
-/** Clean About screen for FedoraTube. */
+/** Redesigned iOS-inspired About screen with an identity hero, grouped links and developer app card. */
 @Composable
 internal fun AboutScreen(
     onBack: (() -> Unit)?,
@@ -77,40 +96,91 @@ internal fun AboutScreen(
     ) {
         group(key = "about.creator") {
             row(AboutIndex.creator.key) { shape ->
-                CreatorCard(shape = shape, onClick = { open(CREATOR_URL) })
+                AboutHeroCard(
+                    shape = shape,
+                    versionName = BuildConfig.VERSION_NAME,
+                    onCreatorClick = { open(CREATOR_URL) },
+                )
+            }
+        }
+
+        group(key = "about.links", header = R.string.settings_section_links) {
+            row(AboutIndex.github.key) { shape ->
+                AboutLinkRow(
+                    shape = shape,
+                    title = stringResource(R.string.github_label),
+                    subtitle = stringResource(R.string.github_subtitle),
+                    painter = painterResource(R.drawable.ic_github),
+                    onClick = { open(REPO_URL) },
+                )
+            }
+            row(AboutIndex.reddit.key) { shape ->
+                AboutLinkRow(
+                    shape = shape,
+                    title = stringResource(R.string.about_reddit),
+                    subtitle = stringResource(R.string.about_reddit_subtitle),
+                    icon = IosIcons.ChatBubble,
+                    onClick = { open(DISCUSSIONS_URL) },
+                )
             }
         }
 
         group(key = "about.report", header = R.string.section_report) {
-            nav(AboutIndex.report, icon = IosIcons.Mail, showChevron = false, onClick = { openReport(context) })
+            row(AboutIndex.report.key) { shape ->
+                AboutLinkRow(
+                    shape = shape,
+                    title = stringResource(R.string.about_report),
+                    subtitle = stringResource(R.string.about_report_subtitle),
+                    icon = IosIcons.Mail,
+                    onClick = { openReport(context) },
+                )
+            }
         }
 
         group(key = "about.legal", header = R.string.section_legal) {
-            nav(AboutIndex.license, icon = Icons.Outlined.Description, showChevron = false, onClick = { open(LICENSE_URL) })
-            nav(AboutIndex.newPipe, icon = Icons.Outlined.Extension, showChevron = false, onClick = { open(NEWPIPE_URL) })
-            nav(AboutIndex.notices, icon = Icons.Outlined.Gavel, showChevron = false, onClick = { dialog = AboutDialog.NOTICES })
+            row(AboutIndex.license.key) { shape ->
+                AboutLinkRow(
+                    shape = shape,
+                    title = stringResource(R.string.about_license),
+                    subtitle = stringResource(R.string.about_license_name),
+                    icon = IosIcons.ListBullet,
+                    onClick = { open(LICENSE_URL) },
+                )
+            }
+            row(AboutIndex.newPipe.key) { shape ->
+                AboutLinkRow(
+                    shape = shape,
+                    title = stringResource(R.string.newpipe_extractor_title),
+                    subtitle = stringResource(R.string.newpipe_extractor_subtitle),
+                    icon = IosIcons.Globe,
+                    onClick = { open(NEWPIPE_URL) },
+                )
+            }
+            row(AboutIndex.notices.key) { shape ->
+                AboutLinkRow(
+                    shape = shape,
+                    title = stringResource(R.string.about_notices),
+                    subtitle = stringResource(R.string.about_notices_summary),
+                    icon = IosIcons.Sparkles,
+                    onClick = { dialog = AboutDialog.NOTICES },
+                )
+            }
         }
 
-        item(key = "about.more_from_developer") {
-            androidx.compose.foundation.layout.Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.section_more_from_developer),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-                Spacer(modifier = Modifier.height(4.dp))
+        group(key = "about.more", header = R.string.section_more_from_developer) {
+            row("about.more_from_developer") { shape ->
                 MoreFromDeveloperCard(
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                    shape = shape,
                     appName = "Arrow Puzzle",
                     description = "Android logic puzzle game.",
                     iconRes = R.drawable.ic_arrow_puzzle_logo,
-                    onDownloadClick = { open("https://github.com/muhammadmarowan/arrow-puzzle/releases/latest") },
+                    onDownloadClick = { open(ARROW_PUZZLE_URL) },
                 )
             }
+        }
+
+        item(key = "about.footer") {
+            AboutFooter()
         }
     }
 
@@ -131,155 +201,299 @@ internal fun openReport(context: Context) {
         .onFailure { Toast.makeText(context, R.string.report_no_email_app, Toast.LENGTH_SHORT).show() }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun CreatorCard(
+private fun AboutHeroCard(
     shape: Shape,
-    onClick: () -> Unit,
+    versionName: String,
+    onCreatorClick: () -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     var avatarLoaded by remember { mutableStateOf(false) }
-    SegmentedListItem(
-        onClick = onClick,
-        verticalAlignment = Alignment.CenterVertically,
-        shapes = ListItemDefaults.shapes(shape = shape),
-        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        leadingContent = {
-            Box(
-                modifier =
-                    Modifier
-                        .size(AvatarSize)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                contentAlignment = Alignment.Center,
+    Surface(
+        shape = shape,
+        color = colors.surfaceContainerHigh,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = colors.surfaceContainerHighest,
+                border = BorderStroke(1.dp, colors.onSurface.copy(alpha = 0.06f)),
+                modifier = Modifier.size(86.dp),
             ) {
-                if (!avatarLoaded) {
-                    Icon(
-                        Icons.Outlined.Person,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                Box(contentAlignment = Alignment.Center) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_launcher_foreground_image),
+                        contentDescription = stringResource(R.string.app_logo_desc),
+                        modifier = Modifier.size(76.dp),
                     )
                 }
-                AsyncImage(
-                    model = CREATOR_AVATAR_URL,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    onSuccess = { avatarLoaded = true },
-                    modifier = Modifier.matchParentSize(),
-                )
             }
-        },
-        overlineContent = {
+
+            Spacer(Modifier.height(16.dp))
             Text(
-                text = stringResource(R.string.about_creator),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, fontSize = 26.sp),
+                color = colors.onSurface,
             )
-        },
-        supportingContent = {
-            Text(
-                text = stringResource(R.string.settings_creator_role),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-        trailingContent = {
+            Spacer(Modifier.height(8.dp))
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                modifier = Modifier.size(36.dp),
+                color = colors.primaryContainer.copy(alpha = 0.55f),
+                contentColor = colors.primary,
+            ) {
+                Text(
+                    text = stringResource(R.string.ui_version, versionName),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.about_tagline),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+
+            Spacer(Modifier.height(20.dp))
+            HorizontalDivider(color = colors.onSurface.copy(alpha = 0.08f))
+            Spacer(Modifier.height(14.dp))
+
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable(onClick = onCreatorClick)
+                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Box(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier =
+                        Modifier
+                            .size(AvatarSize)
+                            .clip(CircleShape)
+                            .background(colors.surfaceContainerHighest)
+                            .border(1.dp, colors.onSurface.copy(alpha = 0.08f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
+                    if (!avatarLoaded) {
+                        Icon(
+                            imageVector = Icons.Outlined.Person,
+                            contentDescription = null,
+                            tint = colors.onSurfaceVariant,
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
+                    AsyncImage(
+                        model = CREATOR_AVATAR_URL,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        onSuccess = { avatarLoaded = true },
+                        modifier =
+                            Modifier
+                                .matchParentSize()
+                                .clip(CircleShape),
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.about_creator),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.primary,
+                    )
+                    Text(
+                        text = stringResource(R.string.about_creator_name),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_creator_role),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = colors.surfaceContainerHighest,
+                    contentColor = colors.onSurface,
+                    modifier = Modifier.size(38.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_github),
+                            contentDescription = stringResource(R.string.github_label),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AboutLinkRow(
+    shape: Shape,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    icon: ImageVector? = null,
+    painter: Painter? = null,
+) {
+    FlowNavRow(
+        title = title,
+        supportingText = subtitle,
+        onClick = onClick,
+        shape = shape,
+        leadingContent = {
+            AboutIconTile(icon = icon, painter = painter)
+        },
+    )
+}
+
+@Composable
+private fun AboutIconTile(
+    icon: ImageVector? = null,
+    painter: Painter? = null,
+) {
+    Surface(
+        shape = IconTileShape,
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+        contentColor = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(IconTileSize),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            when {
+                icon != null -> {
                     Icon(
-                        painter = painterResource(R.drawable.ic_github),
-                        contentDescription = "GitHub",
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+
+                painter != null -> {
+                    Icon(
+                        painter = painter,
+                        contentDescription = null,
                         modifier = Modifier.size(20.dp),
                     )
                 }
             }
-        },
-    ) {
-        Text(
-            text = stringResource(R.string.about_creator_name),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        )
+        }
     }
 }
-
 
 @Composable
 private fun MoreFromDeveloperCard(
     shape: Shape,
     appName: String,
     description: String,
-    iconRes: Int? = null,
+    iconRes: Int,
     onDownloadClick: () -> Unit,
 ) {
-    androidx.compose.material3.Surface(
+    val colors = MaterialTheme.colorScheme
+    Surface(
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = colors.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        androidx.compose.foundation.layout.Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            androidx.compose.material3.Surface(
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(48.dp),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                androidx.compose.foundation.layout.Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                    if (iconRes != null) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.surfaceContainerHighest,
+                    modifier = Modifier.size(60.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
                         AsyncImage(
                             model = iconRes,
                             contentDescription = appName,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(40.dp),
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Outlined.Extension,
-                            contentDescription = appName,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(26.dp),
+                            contentScale = ContentScale.Crop,
+                            modifier =
+                                Modifier
+                                    .size(60.dp)
+                                    .clip(RoundedCornerShape(16.dp)),
                         )
                     }
                 }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        text = appName,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.onSurface,
+                    )
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
             }
 
-            androidx.compose.foundation.layout.Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = appName,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            androidx.compose.material3.FilledTonalButton(
+            Button(
                 onClick = onDownloadClick,
-                shape = androidx.compose.foundation.shape.CircleShape,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 46.dp),
             ) {
+                Icon(
+                    imageVector = IosIcons.ArrowDownCircle,
+                    contentDescription = null,
+                    modifier = Modifier.size(19.dp),
+                )
+                Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "Download",
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    text = stringResource(R.string.download),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                 )
             }
         }
     }
+}
+
+@Composable
+private fun AboutFooter() {
+    Text(
+        text = stringResource(R.string.about_footer),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+        textAlign = TextAlign.Center,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 14.dp, bottom = 6.dp, start = 16.dp, end = 16.dp),
+    )
 }

@@ -1,16 +1,10 @@
 package com.fedoratube.org.ui.components.videoplayer.settings
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material.icons.filled.HighQuality
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Subtitles
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.fedoratube.org.R
 import com.fedoratube.org.player.EnhancedPlayerState
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.shared.FlowNavRow
 import com.fedoratube.org.ui.components.shared.FlowRowGroup
 import com.fedoratube.org.ui.components.shared.flowRowGroupShape
@@ -32,7 +26,7 @@ internal fun PlayerSettingsMainPage(
 ) {
     FlowRowGroup {
         FlowNavRow(
-            leadingIcon = Icons.Filled.HighQuality,
+            leadingIcon = IosIcons.HighQuality,
             title = stringResource(R.string.quality),
             trailingText =
                 if (playerState.currentQuality == 0) {
@@ -44,14 +38,14 @@ internal fun PlayerSettingsMainPage(
             onClick = { onNavigateToPage(PlayerSettingsPage.Quality) },
         )
         FlowNavRow(
-            leadingIcon = Icons.Filled.Speed,
+            leadingIcon = IosIcons.Gauge,
             title = stringResource(R.string.playback_speed),
             trailingText = playbackSpeedLabel(playerState.playbackSpeed),
             shape = flowRowGroupShape(1, MAIN_ROWS),
             onClick = { onNavigateToPage(PlayerSettingsPage.Speed) },
         )
         FlowNavRow(
-            leadingIcon = Icons.Filled.Subtitles,
+            leadingIcon = IosIcons.CaptionsBubble,
             title = stringResource(R.string.captions),
             trailingText =
                 if (subtitlesEnabled) stringResource(R.string.on) else stringResource(R.string.off),
@@ -59,7 +53,7 @@ internal fun PlayerSettingsMainPage(
             onClick = { onNavigateToPage(PlayerSettingsPage.Subtitles) },
         )
         FlowNavRow(
-            leadingIcon = Icons.Filled.AudioFile,
+            leadingIcon = IosIcons.MusicNote,
             title = stringResource(R.string.audio_track),
             trailingText =
                 audioTrackDisplayLabel(
@@ -70,14 +64,14 @@ internal fun PlayerSettingsMainPage(
             onClick = { onNavigateToPage(PlayerSettingsPage.Audio) },
         )
         FlowNavRow(
-            leadingIcon = Icons.Rounded.Lock,
+            leadingIcon = IosIcons.Lock,
             title = stringResource(R.string.lock_screen),
             showChevron = false,
             shape = flowRowGroupShape(4, MAIN_ROWS),
             onClick = onLockScreen,
         )
         FlowNavRow(
-            leadingIcon = Icons.Rounded.Settings,
+            leadingIcon = IosIcons.Gearshape,
             title = stringResource(R.string.more_header),
             shape = flowRowGroupShape(5, MAIN_ROWS),
             onClick = { onNavigateToPage(PlayerSettingsPage.More) },

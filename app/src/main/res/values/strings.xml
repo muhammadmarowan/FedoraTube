@@ -1824,6 +1824,8 @@
     <!-- About Screen -->
     <string name="about_creator">Creator</string>
     <string name="about_creator_name">muhammadmarowan</string>
+    <string name="about_tagline">Free, open source and ad-free.</string>
+    <string name="about_footer">FedoraTube • Open source under GPL-3.0</string>
     <string name="about_website">Website</string>
     <string name="about_website_address">github.com/muhammadmarowan/FedoraTube</string>
     <string name="about_reddit">Community</string>

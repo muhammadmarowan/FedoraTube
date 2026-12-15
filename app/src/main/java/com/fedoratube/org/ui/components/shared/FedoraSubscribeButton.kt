@@ -23,7 +23,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -133,26 +132,20 @@ fun FlowSubscribeButton(
             contentColor = androidx.compose.ui.graphics.Color.White,
         )
 
+    val isCollaboratorControl = onSubscribedClick != null
+
     Box(modifier = modifier) {
-        if (isSubscribed && onSubscribedClick != null) {
-            FilledTonalButton(
-                onClick = onSubscribedClick,
-                shape = CircleShape,
-                colors = tonalColors,
-                contentPadding = if (compact) ButtonDefaults.ExtraSmallContentPadding else ButtonDefaults.ContentPadding,
-                modifier = Modifier.heightIn(min = containerHeight),
-            ) {
-                Text(
-                    text = stringResource(R.string.subscribed),
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                    maxLines = 1,
-                )
-            }
-        } else if (isSubscribed) {
+        if (isSubscribed) {
             SplitButtonLayout(
                 leadingButton = {
                     SplitButtonDefaults.TonalLeadingButton(
-                        onClick = { onNotificationChange?.invoke(!isNotificationsEnabled) },
+                        onClick = {
+                            if (onSubscribedClick != null) {
+                                onSubscribedClick()
+                            } else {
+                                onNotificationChange?.invoke(!isNotificationsEnabled)
+                            }
+                        },
                         colors = tonalColors,
                         contentPadding =
                             if (compact) {
@@ -164,7 +157,7 @@ fun FlowSubscribeButton(
                             Modifier
                                 .heightIn(min = containerHeight)
                                 .then(
-                                    if (showSubscribedLabel) {
+                                    if (showSubscribedLabel || isCollaboratorControl) {
                                         Modifier
                                     } else {
                                         Modifier.semantics { toggleableState = ToggleableState(isNotificationsEnabled) }
@@ -173,7 +166,7 @@ fun FlowSubscribeButton(
                     ) {
                         Icon(
                             imageVector =
-                                if (isNotificationsEnabled) {
+                                if (isCollaboratorControl || isNotificationsEnabled) {
                                     Icons.Rounded.NotificationsActive
                                 } else {
                                     Icons.Rounded.NotificationsOff
@@ -293,14 +286,25 @@ fun FlowSubscribeButton(
                 HorizontalDivider()
             }
 
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.unsubscribe)) },
-                leadingIcon = { Icon(Icons.Rounded.PersonRemove, contentDescription = null) },
-                onClick = {
-                    onUnsubscribeClick()
-                    menuExpanded = false
-                },
-            )
+            if (isCollaboratorControl) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.collaborators)) },
+                    leadingIcon = { Icon(Icons.Outlined.Subscriptions, contentDescription = null) },
+                    onClick = {
+                        onSubscribedClick?.invoke()
+                        menuExpanded = false
+                    },
+                )
+            } else {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.unsubscribe)) },
+                    leadingIcon = { Icon(Icons.Rounded.PersonRemove, contentDescription = null) },
+                    onClick = {
+                        onUnsubscribeClick()
+                        menuExpanded = false
+                    },
+                )
+            }
         }
     }
 }

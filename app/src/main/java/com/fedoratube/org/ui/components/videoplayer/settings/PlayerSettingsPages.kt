@@ -3,9 +3,6 @@ package com.fedoratube.org.ui.components.videoplayer.settings
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FileOpen
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -20,6 +17,7 @@ import com.fedoratube.org.player.QualityOption
 import com.fedoratube.org.player.SubtitleOption
 import com.fedoratube.org.player.state.SubtitleOrigin
 import com.fedoratube.org.player.stream.VideoCodecUtils
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.shared.FlowNavRow
 import com.fedoratube.org.ui.components.shared.FlowRowGroup
 import com.fedoratube.org.ui.components.shared.FlowSelectionRow
@@ -173,14 +171,14 @@ internal fun PlayerSettingsSubtitlesPage(
         if (onAddSubtitleFile != null) {
             FlowNavRow(
                 title = stringResource(R.string.subtitle_add_file),
-                leadingIcon = Icons.Filled.FileOpen,
+                leadingIcon = IosIcons.Plus,
                 shape = flowRowGroupShape(0, navRows),
                 onClick = onAddSubtitleFile,
             )
         }
         FlowNavRow(
             title = stringResource(R.string.subtitle_style),
-            leadingIcon = Icons.Filled.Tune,
+            leadingIcon = IosIcons.Sliders,
             shape = flowRowGroupShape(navRows - 1, navRows),
             onClick = onShowStyleCustomizer,
         )

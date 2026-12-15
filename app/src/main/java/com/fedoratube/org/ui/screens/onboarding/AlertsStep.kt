@@ -36,7 +36,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,6 +62,7 @@ import com.fedoratube.org.R
 import com.fedoratube.org.notification.BackgroundWorkPolicy
 import com.fedoratube.org.ui.components.shared.FlowChoice
 import com.fedoratube.org.ui.components.shared.FlowChoiceDialog
+import com.fedoratube.org.ui.components.shared.FlowSwitch
 import com.fedoratube.org.utils.RegionCatalog
 import java.util.Locale
 
@@ -298,7 +298,7 @@ internal fun AlertsStep(
                             )
                         }
                         Spacer(modifier = Modifier.width(4.dp))
-                        Switch(checked = newVideoAlerts, onCheckedChange = onNewVideoAlertsChange)
+                        FlowSwitch(checked = newVideoAlerts, onCheckedChange = onNewVideoAlertsChange)
                     }
 
                     HorizontalDivider(thickness = 0.5.dp, color = Color(0xFF262626), modifier = Modifier.padding(horizontal = 16.dp))

@@ -124,23 +124,17 @@ internal fun VideoActionRow(
                     }
                     if (collaborators.size > 1) {
                         com.fedoratube.org.ui.components.shared.FlowSubscribeButton(
-                            size = com.fedoratube.org.ui.components.shared.FlowSubscribeButtonSize.Compact,
                             isSubscribed = collaborators.any { it.channelId in subscribedCollaboratorIds },
                             onSubscribeClick = onCollaboratorsClick,
                             onSubscribedClick = onCollaboratorsClick,
-                            showSubscribedLabel = false,
-                            showSubscribeLabel = true,
                         )
                     } else {
                         com.fedoratube.org.ui.components.shared.FlowSubscribeButton(
-                            size = com.fedoratube.org.ui.components.shared.FlowSubscribeButtonSize.Compact,
                             isSubscribed = isSubscribed,
                             isNotificationsEnabled = isNotificationsEnabled,
                             onSubscribeClick = onSubscribeClick,
                             onUnsubscribeClick = onUnsubscribeClick,
                             onNotificationChange = onNotificationChange,
-                            showSubscribedLabel = false,
-                            showSubscribeLabel = true,
                         )
                     }
                 }

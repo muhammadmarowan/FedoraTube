@@ -1,21 +1,11 @@
 package com.fedoratube.org.ui.components.videoplayer.settings
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.BlurCircular
-import androidx.compose.material.icons.filled.Equalizer
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.MoreTime
-import androidx.compose.material.icons.filled.PictureInPicture
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.fedoratube.org.R
 import com.fedoratube.org.player.EnhancedPlayerState
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.shared.FlowNavRow
 import com.fedoratube.org.ui.components.shared.FlowRowGroup
 import com.fedoratube.org.ui.components.shared.FlowSwitchRow
@@ -62,14 +52,14 @@ internal fun PlayerSettingsMorePage(
 
     FlowRowGroup {
         FlowSwitchRow(
-            leadingIcon = Icons.Filled.Repeat,
+            leadingIcon = IosIcons.Repeat,
             title = stringResource(R.string.loop_video),
             checked = playerState.isLooping,
             shape = flowRowGroupShape(0, rows),
             onCheckedChange = onLoopToggle,
         )
         FlowSwitchRow(
-            leadingIcon = Icons.Filled.SkipNext,
+            leadingIcon = IosIcons.ForwardEndFill,
             title = stringResource(R.string.autoplay_next),
             checked = autoplayEnabled,
             enabled = !playerState.isLooping,
@@ -78,7 +68,7 @@ internal fun PlayerSettingsMorePage(
         )
         if (sponsorBlockSegmentCount > 0) {
             FlowSwitchRow(
-                leadingIcon = Icons.Filled.Block,
+                leadingIcon = IosIcons.NoSign,
                 title = stringResource(R.string.player_settings_sponsorblock_video),
                 supportingText =
                     pluralStringResource(R.plurals.sb_video_segments, sponsorBlockSegmentCount, sponsorBlockSegmentCount),
@@ -89,40 +79,40 @@ internal fun PlayerSettingsMorePage(
         }
         if (notePositionMs != null) {
             FlowNavRow(
-                leadingIcon = Icons.Filled.MoreTime,
+                leadingIcon = IosIcons.Clock,
                 title = stringResource(R.string.note_at_time, formatDurationMillis(notePositionMs)),
                 shape = flowRowGroupShape(2 + sponsorBlockRows, rows),
                 onClick = onAddNote,
             )
         }
         FlowNavRow(
-            leadingIcon = Icons.Filled.PictureInPicture,
+            leadingIcon = IosIcons.Pip,
             title = stringResource(R.string.pip_mode),
             shape = flowRowGroupShape(overlayIndex, rows),
             onClick = onPipClick,
         )
         FlowNavRow(
-            leadingIcon = Icons.Filled.Bedtime,
+            leadingIcon = IosIcons.Moon,
             title = stringResource(R.string.sleep_timer),
             shape = flowRowGroupShape(overlayIndex + 1, rows),
             onClick = onSleepTimerClick,
         )
         FlowSwitchRow(
-            leadingIcon = Icons.Filled.GraphicEq,
+            leadingIcon = IosIcons.SpeakerSlash,
             title = stringResource(R.string.player_settings_skip_silence),
             checked = playerState.isSkipSilenceEnabled,
             shape = flowRowGroupShape(effectsIndex, rows),
             onCheckedChange = onSkipSilenceToggle,
         )
         FlowSwitchRow(
-            leadingIcon = Icons.AutoMirrored.Filled.VolumeUp,
+            leadingIcon = IosIcons.SpeakerWave,
             title = stringResource(R.string.player_settings_stable_voice),
             checked = playerState.isStableVolumeEnabled,
             shape = flowRowGroupShape(effectsIndex + 1, rows),
             onCheckedChange = onStableVolumeToggle,
         )
         FlowSwitchRow(
-            leadingIcon = Icons.Filled.BlurCircular,
+            leadingIcon = IosIcons.Sparkles,
             title = stringResource(R.string.player_settings_ambient_mode),
             checked = ambientModeEnabled,
             shape = flowRowGroupShape(displayIndex, rows),
