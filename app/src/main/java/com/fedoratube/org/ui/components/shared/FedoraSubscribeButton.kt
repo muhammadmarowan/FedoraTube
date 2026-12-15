@@ -230,12 +230,6 @@ fun FlowSubscribeButton(
                 modifier = fill.heightIn(min = containerHeight),
             ) {
                 if (showSubscribeLabel) {
-                    Icon(
-                        imageVector = Icons.Rounded.NotificationsActive,
-                        contentDescription = null,
-                        modifier = Modifier.size(leadingIconSize),
-                    )
-                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
                     Text(
                         text = stringResource(R.string.subscribe),
                         fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,

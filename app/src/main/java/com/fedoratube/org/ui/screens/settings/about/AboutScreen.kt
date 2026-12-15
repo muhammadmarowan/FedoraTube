@@ -6,7 +6,9 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -100,10 +102,12 @@ internal fun AboutScreen(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
+                Spacer(modifier = Modifier.height(4.dp))
                 MoreFromDeveloperCard(
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
                     appName = "Arrow Puzzle",
                     description = "Android logic puzzle game.",
+                    iconRes = R.drawable.ic_arrow_puzzle_logo,
                     onDownloadClick = { open("https://github.com/muhammadmarowan/arrow-puzzle/releases/latest") },
                 )
             }
@@ -211,6 +215,7 @@ private fun MoreFromDeveloperCard(
     shape: Shape,
     appName: String,
     description: String,
+    iconRes: Int? = null,
     onDownloadClick: () -> Unit,
 ) {
     androidx.compose.material3.Surface(
@@ -221,7 +226,7 @@ private fun MoreFromDeveloperCard(
         androidx.compose.foundation.layout.Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
         ) {
@@ -231,18 +236,27 @@ private fun MoreFromDeveloperCard(
                 modifier = Modifier.size(48.dp),
             ) {
                 androidx.compose.foundation.layout.Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Outlined.Extension,
-                        contentDescription = appName,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(26.dp),
-                    )
+                    if (iconRes != null) {
+                        AsyncImage(
+                            model = iconRes,
+                            contentDescription = appName,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(40.dp),
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.Extension,
+                            contentDescription = appName,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
                 }
             }
 
             androidx.compose.foundation.layout.Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     text = appName,
