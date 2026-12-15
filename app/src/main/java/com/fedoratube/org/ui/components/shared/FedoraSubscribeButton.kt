@@ -118,19 +118,19 @@ fun FlowSubscribeButton(
     val tonalColors =
         if (tint != null) {
             ButtonDefaults.filledTonalButtonColors(
-                containerColor = tint.raised.copy(alpha = 0.85f),
+                containerColor = tint.raised,
                 contentColor = tint.onContainer,
             )
         } else {
             ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             )
         }
     val subscribeColors =
         ToggleButtonDefaults.toggleButtonColors(
-            containerColor = tint?.onContainer ?: MaterialTheme.colorScheme.onSurface,
-            contentColor = tint?.container ?: MaterialTheme.colorScheme.surface,
+            containerColor = androidx.compose.ui.graphics.Color(0xFF0A84FF),
+            contentColor = androidx.compose.ui.graphics.Color.White,
         )
 
     Box(modifier = modifier) {
@@ -230,6 +230,12 @@ fun FlowSubscribeButton(
                 modifier = fill.heightIn(min = containerHeight),
             ) {
                 if (showSubscribeLabel) {
+                    Icon(
+                        imageVector = Icons.Rounded.NotificationsActive,
+                        contentDescription = null,
+                        modifier = Modifier.size(leadingIconSize),
+                    )
+                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
                     Text(
                         text = stringResource(R.string.subscribe),
                         fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
