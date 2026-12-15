@@ -159,7 +159,6 @@ fun ShareVideoSheetHost() {
         }
 
     ShareVideoSheet(
-        title = active.title,
         linkUrl = youtubeWatchUrl(active.videoId),
         timestampSeconds = timestampSeconds,
         onCopyLink = {
@@ -193,7 +192,6 @@ private data class ShareTarget(
 
 @Composable
 private fun ShareVideoSheet(
-    title: String,
     linkUrl: String,
     timestampSeconds: Long?,
     onCopyLink: () -> Unit,
@@ -232,23 +230,12 @@ private fun ShareVideoSheet(
                         .padding(horizontal = 4.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.share_sheet_title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 19.sp),
-                        color = onSurface,
-                    )
-                    if (title.isNotBlank()) {
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+                Text(
+                    text = stringResource(R.string.share_sheet_title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 19.sp),
+                    color = onSurface,
+                    modifier = Modifier.weight(1f),
+                )
                 Spacer(Modifier.width(8.dp))
                 LiquidGlassCircleButton(
                     onClick = onDismiss,

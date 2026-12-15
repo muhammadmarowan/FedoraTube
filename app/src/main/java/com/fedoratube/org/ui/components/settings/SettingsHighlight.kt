@@ -25,13 +25,17 @@ internal fun SettingsHighlightFrame(
     shape: Shape,
     content: @Composable () -> Unit,
 ) {
-    val active = LocalSettingsHighlight.current == key
+    // Most rows never flash; skipping their animation state and draw wrapper keeps scrolling
+    // light. Only the row a search result pointed at pays for the highlight machinery.
+    if (LocalSettingsHighlight.current != key) {
+        content()
+        return
+    }
     val alpha = remember { Animatable(0f) }
     val color = MaterialTheme.colorScheme.primary
     val spec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
 
-    LaunchedEffect(active) {
-        if (!active) return@LaunchedEffect
+    LaunchedEffect(key) {
         repeat(HIGHLIGHT_PULSES) {
             alpha.animateTo(HIGHLIGHT_PEAK_ALPHA, spec)
             alpha.animateTo(0f, spec)

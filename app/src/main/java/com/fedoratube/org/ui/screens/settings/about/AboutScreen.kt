@@ -55,9 +55,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import com.fedoratube.org.BuildConfig
 import com.fedoratube.org.R
 import com.fedoratube.org.ui.components.icons.IosIcons
+import com.fedoratube.org.ui.components.settings.SettingsListScope
 import com.fedoratube.org.ui.components.settings.SettingsPage
 import com.fedoratube.org.ui.components.shared.FlowNavRow
 import com.fedoratube.org.ui.isBetaProgramEnabled
@@ -89,7 +91,7 @@ internal fun AboutScreen(
     val uriHandler = LocalUriHandler.current
     val betaEnabled = isBetaProgramEnabled()
     var dialog by rememberSaveable { mutableStateOf<AboutDialog?>(null) }
-    val open = { url: String -> runCatching { uriHandler.openUri(url) } }
+    val open: (String) -> Unit = { url -> runCatching { uriHandler.openUri(url) } }
 
     SettingsPage(
         title = stringResource(R.string.settings_item_about_flow),
@@ -130,49 +132,18 @@ internal fun AboutScreen(
             }
         }
 
-        group(key = "about.report", header = R.string.section_report) {
-            row(AboutIndex.report.key) { shape ->
-                AboutLinkRow(
-                    shape = shape,
-                    title = stringResource(R.string.about_report),
-                    subtitle = stringResource(R.string.about_report_subtitle),
-                    icon = IosIcons.Mail,
-                    onClick = { openReport(context) },
-                )
-            }
-        }
-
-        group(key = "about.legal", header = R.string.section_legal) {
-            row(AboutIndex.license.key) { shape ->
-                AboutLinkRow(
-                    shape = shape,
-                    title = stringResource(R.string.about_license),
-                    subtitle = stringResource(R.string.about_license_name),
-                    icon = IosIcons.ListBullet,
-                    onClick = { open(LICENSE_URL) },
-                )
-            }
-            row(AboutIndex.newPipe.key) { shape ->
-                AboutLinkRow(
-                    shape = shape,
-                    title = stringResource(R.string.newpipe_extractor_title),
-                    subtitle = stringResource(R.string.newpipe_extractor_subtitle),
-                    icon = IosIcons.Globe,
-                    onClick = { open(NEWPIPE_URL) },
-                )
-            }
-            row(AboutIndex.notices.key) { shape ->
-                AboutLinkRow(
-                    shape = shape,
-                    title = stringResource(R.string.about_notices),
-                    subtitle = stringResource(R.string.about_notices_summary),
-                    icon = IosIcons.Sparkles,
-                    onClick = { dialog = AboutDialog.NOTICES },
-                )
-            }
-        }
-
-        if (!betaEnabled) {
+        if (betaEnabled) {
+            aboutLegalGroup(
+                open = open,
+                onNotices = { dialog = AboutDialog.NOTICES },
+            )
+            aboutReportGroup(context)
+        } else {
+            aboutReportGroup(context)
+            aboutLegalGroup(
+                open = open,
+                onNotices = { dialog = AboutDialog.NOTICES },
+            )
             group(key = "about.more", header = R.string.section_more_from_developer) {
                 row("about.more_from_developer") { shape ->
                     MoreFromDeveloperCard(
@@ -184,16 +155,64 @@ internal fun AboutScreen(
                     )
                 }
             }
-        }
-
-        item(key = "about.footer") {
-            AboutFooter()
+            item(key = "about.footer") {
+                AboutFooter()
+            }
         }
     }
 
     when (dialog) {
         AboutDialog.NOTICES -> NoticesDialog(onDismiss = { dialog = null })
         null -> Unit
+    }
+}
+
+private fun SettingsListScope.aboutReportGroup(context: Context) {
+    group(key = "about.report", header = R.string.section_report) {
+        row(AboutIndex.report.key) { shape ->
+            AboutLinkRow(
+                shape = shape,
+                title = stringResource(R.string.about_report),
+                subtitle = stringResource(R.string.about_report_subtitle),
+                icon = IosIcons.Mail,
+                onClick = { openReport(context) },
+            )
+        }
+    }
+}
+
+private fun SettingsListScope.aboutLegalGroup(
+    open: (String) -> Unit,
+    onNotices: () -> Unit,
+) {
+    group(key = "about.legal", header = R.string.section_legal) {
+        row(AboutIndex.license.key) { shape ->
+            AboutLinkRow(
+                shape = shape,
+                title = stringResource(R.string.about_license),
+                subtitle = stringResource(R.string.about_license_name),
+                icon = IosIcons.ListBullet,
+                onClick = { open(LICENSE_URL) },
+            )
+        }
+        row(AboutIndex.newPipe.key) { shape ->
+            AboutLinkRow(
+                shape = shape,
+                title = stringResource(R.string.newpipe_extractor_title),
+                subtitle = stringResource(R.string.newpipe_extractor_subtitle),
+                icon = IosIcons.Globe,
+                onClick = { open(NEWPIPE_URL) },
+            )
+        }
+        row(AboutIndex.notices.key) { shape ->
+            AboutLinkRow(
+                shape = shape,
+                title = stringResource(R.string.about_notices),
+                subtitle = stringResource(R.string.about_notices_summary),
+                icon = IosIcons.Sparkles,
+                onClick = onNotices,
+            )
+        }
     }
 }
 
@@ -216,7 +235,6 @@ private fun AboutHeroCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val betaEnabled = isBetaProgramEnabled()
-    var avatarLoaded by remember { mutableStateOf(false) }
     Surface(
         shape = shape,
         color = colors.surfaceContainerHigh,
@@ -246,11 +264,20 @@ private fun AboutHeroCard(
                 }
                 Spacer(Modifier.height(16.dp))
             }
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, fontSize = 26.sp),
-                color = colors.onSurface,
-            )
+            if (betaEnabled) {
+                Image(
+                    painter = painterResource(R.drawable.ic_fedora_tube_wordmark),
+                    contentDescription = stringResource(R.string.app_name),
+                    contentScale = ContentScale.FillHeight,
+                    modifier = Modifier.height(36.dp),
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, fontSize = 26.sp),
+                    color = colors.onSurface,
+                )
+            }
             Spacer(Modifier.height(8.dp))
             Surface(
                 shape = CircleShape,
@@ -287,34 +314,7 @@ private fun AboutHeroCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(AvatarSize)
-                            .clip(CircleShape)
-                            .background(colors.surfaceContainerHighest)
-                            .border(1.dp, colors.onSurface.copy(alpha = 0.08f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (!avatarLoaded) {
-                        Icon(
-                            imageVector = Icons.Outlined.Person,
-                            contentDescription = null,
-                            tint = colors.onSurfaceVariant,
-                            modifier = Modifier.size(26.dp),
-                        )
-                    }
-                    AsyncImage(
-                        model = CREATOR_AVATAR_URL,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        onSuccess = { avatarLoaded = true },
-                        modifier =
-                            Modifier
-                                .matchParentSize()
-                                .clip(CircleShape),
-                    )
-                }
+                CreatorAvatar()
 
                 Column(
                     modifier = Modifier.weight(1f),
@@ -358,6 +358,49 @@ private fun AboutHeroCard(
     }
 }
 
+/**
+ * The creator avatar lives in its own composable so the one-off state change when Coil finishes
+ * loading only invalidates this small box, not the whole hero card or the lazy row around it.
+ */
+@Composable
+private fun CreatorAvatar() {
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    var avatarLoaded by remember { mutableStateOf(false) }
+    val request =
+        remember(context) {
+            ImageRequest.Builder(context).data(CREATOR_AVATAR_URL).build()
+        }
+    Box(
+        modifier =
+            Modifier
+                .size(AvatarSize)
+                .clip(CircleShape)
+                .background(colors.surfaceContainerHighest)
+                .border(1.dp, colors.onSurface.copy(alpha = 0.08f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (!avatarLoaded) {
+            Icon(
+                imageVector = Icons.Outlined.Person,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(26.dp),
+            )
+        }
+        AsyncImage(
+            model = request,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            onSuccess = { avatarLoaded = true },
+            modifier =
+                Modifier
+                    .matchParentSize()
+                    .clip(CircleShape),
+        )
+    }
+}
+
 @Composable
 private fun AboutLinkRow(
     shape: Shape,
@@ -383,29 +426,31 @@ private fun AboutIconTile(
     icon: ImageVector? = null,
     painter: Painter? = null,
 ) {
-    Surface(
-        shape = IconTileShape,
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-        contentColor = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.size(IconTileSize),
+    Box(
+        modifier =
+            Modifier
+                .size(IconTileSize)
+                .clip(IconTileShape)
+                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            when {
-                icon != null -> {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+        when {
+            icon != null -> {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
 
-                painter != null -> {
-                    Icon(
-                        painter = painter,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+            painter != null -> {
+                Icon(
+                    painter = painter,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
     }

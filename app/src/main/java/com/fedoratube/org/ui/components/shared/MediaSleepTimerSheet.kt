@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -45,6 +46,7 @@ import com.fedoratube.org.data.local.PlayerPreferences
 import com.fedoratube.org.player.SleepTimerManager
 import com.fedoratube.org.ui.components.shared.FlowCenteredPopupDialog
 import com.fedoratube.org.ui.components.shared.FlowSheetHeader
+import com.fedoratube.org.ui.isBetaProgramEnabled
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -67,6 +69,7 @@ fun MediaSleepTimerSheet(
     val pauseAtEndOfMedia = SleepTimerManager.pauseAtEndOfMedia
     val activeCloseAppOnExpiry = SleepTimerManager.closeAppOnExpiry
     val triggerTimeMs = SleepTimerManager.triggerTimeMs
+    val betaEnabled = isBetaProgramEnabled()
     val context = LocalContext.current
     val playerPreferences = remember(context) { PlayerPreferences(context) }
     val preferredCloseAppOnExpiry by playerPreferences.sleepTimerCloseAppOnExpiry.collectAsState(
@@ -153,20 +156,25 @@ fun MediaSleepTimerSheet(
             pauseAtEndOfMedia = pauseAtEndOfMedia,
             onCancel = onDismiss,
             onStart = {
-                val minutes = customInput.toIntOrNull()
-                when {
-                    customInput.isNotEmpty() && (minutes == null || minutes < 1 || minutes > 1440) -> {
-                        inputError = true
-                    }
+                if (betaEnabled) {
+                    SleepTimerManager.start(sliderValue.roundToInt(), closeApp)
+                    onDismiss()
+                } else {
+                    val minutes = customInput.toIntOrNull()
+                    when {
+                        customInput.isNotEmpty() && (minutes == null || minutes < 1 || minutes > 1440) -> {
+                            inputError = true
+                        }
 
-                    customInput.isNotEmpty() && minutes != null -> {
-                        SleepTimerManager.start(minutes, closeApp)
-                        onDismiss()
-                    }
+                        customInput.isNotEmpty() && minutes != null -> {
+                            SleepTimerManager.start(minutes, closeApp)
+                            onDismiss()
+                        }
 
-                    else -> {
-                        SleepTimerManager.start(sliderValue.roundToInt(), closeApp)
-                        onDismiss()
+                        else -> {
+                            SleepTimerManager.start(sliderValue.roundToInt(), closeApp)
+                            onDismiss()
+                        }
                     }
                 }
             },
@@ -219,12 +227,15 @@ private fun ColumnScope.SleepTimerColumn(
     body: @Composable (Modifier) -> Unit,
     actions: @Composable (Modifier) -> Unit,
 ) {
+    val betaEnabled = isBetaProgramEnabled()
+    val bodyHorizontalPadding = if (betaEnabled && !SleepTimerManager.isActive) 0.dp else 20.dp
+    val bodyVerticalPadding = if (betaEnabled) 8.dp else 18.dp
     body(
         Modifier
             .fillMaxWidth()
             .weight(1f, fill = fillHeight)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 18.dp),
+            .padding(horizontal = bodyHorizontalPadding, vertical = bodyVerticalPadding),
     )
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f))
     actions(
@@ -246,10 +257,11 @@ private fun FlowSleepTimerBottomSheet(
     actions: @Composable (Modifier) -> Unit,
 ) {
     if (enableVerticalDismiss) {
+        val betaEnabled = isBetaProgramEnabled()
         FlowCenteredPopupDialog(
             onDismissRequest = onDismiss,
             shape = RoundedCornerShape(28.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = if (betaEnabled) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = modifier,
         ) {
             FlowSheetHeader(

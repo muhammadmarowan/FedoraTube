@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -52,6 +53,7 @@ import com.fedoratube.org.data.video.DownloadStreamPolicy
 import com.fedoratube.org.player.state.SubtitleOption
 import com.fedoratube.org.player.stream.VideoCodecUtils
 import com.fedoratube.org.ui.components.icons.IosIcons
+import com.fedoratube.org.ui.isBetaProgramEnabled
 
 /**
  * Clean, professional dark-surface video download quality selector sheet.
@@ -85,6 +87,31 @@ fun MediaDownloadDialog(
     val distinctFormats =
         remember(innerTubeVideoFormats) { DownloadStreamPolicy.buildDownloadVideoFormats(innerTubeVideoFormats) }
     val hdrLabel = stringResource(R.string.download_quality_hdr)
+    val betaEnabled = isBetaProgramEnabled()
+    val startDownload: (com.fedoratube.org.innertube.models.response.PlayerResponse.StreamingData.Format) -> Unit = { format ->
+        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        onDismiss()
+        val compatibleAudio =
+            DownloadStreamPolicy.pickAacAudio(
+                allAudio = effectiveAudioForDownload,
+                preferredLang = preferredLang,
+            )
+        if (compatibleAudio == null) {
+            Toast
+                .makeText(
+                    context,
+                    context.getString(R.string.download_no_compatible_audio),
+                    Toast.LENGTH_LONG,
+                ).show()
+        } else {
+            DownloadLauncher.startVideoDownload(
+                context,
+                video,
+                format,
+                compatibleAudio,
+            )
+        }
+    }
 
     FlowCenteredPopupDialog(
         onDismissRequest = onDismiss,
@@ -95,7 +122,7 @@ fun MediaDownloadDialog(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .padding(horizontal = if (betaEnabled) 0.dp else 16.dp, vertical = 4.dp),
         ) {
             // Header Card with Video Thumbnail + Title + Close button
             Surface(
@@ -103,7 +130,10 @@ fun MediaDownloadDialog(
                 color = cardColor,
                 border = cardBorder,
                 tonalElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth(),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .then(if (betaEnabled) Modifier.padding(horizontal = 16.dp) else Modifier),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -167,7 +197,13 @@ fun MediaDownloadDialog(
                         letterSpacing = 0.8.sp,
                         color = onSurfaceVariant,
                     ),
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                modifier =
+                    Modifier.padding(
+                        start = if (betaEnabled) 20.dp else 6.dp,
+                        end = if (betaEnabled) 20.dp else 6.dp,
+                        top = 4.dp,
+                        bottom = 4.dp,
+                    ),
             )
 
             Spacer(Modifier.height(4.dp))
@@ -177,7 +213,10 @@ fun MediaDownloadDialog(
                     shape = RoundedCornerShape(18.dp),
                     color = cardColor,
                     border = cardBorder,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .then(if (betaEnabled) Modifier.padding(horizontal = 16.dp) else Modifier),
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
@@ -201,6 +240,76 @@ fun MediaDownloadDialog(
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.ui_try_sabr_download), fontWeight = FontWeight.SemiBold)
                         }
+                    }
+                }
+            } else if (betaEnabled) {
+                LazyColumn(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 360.dp),
+                    verticalArrangement = Arrangement.spacedBy(FlowSegmentedGap),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                ) {
+                    itemsIndexed(distinctFormats) { streamIndex, format ->
+                        val codecKey = DownloadStreamPolicy.videoCodecKey(format)
+                        val qualityHeight = DownloadStreamPolicy.videoHeight(format)
+                        val qualityLabel = DownloadStreamPolicy.videoQualityLabel(format, hdrLabel)
+                        val sizeText =
+                            approxDownloadSizeLabel(streamSizes[VideoCodecUtils.streamSizeKey(qualityHeight, codecKey)])
+                        val resBadge =
+                            when {
+                                qualityHeight >= 2160 -> R.string.filter_4k
+                                qualityHeight >= 1440 -> R.string.quality_badge_2k
+                                qualityHeight >= 1080 -> R.string.filter_hd
+                                else -> null
+                            }
+
+                        FlowNavRow(
+                            title = qualityLabel,
+                            supportingText = sizeText,
+                            showChevron = false,
+                            shape = flowRowGroupShape(streamIndex, distinctFormats.size),
+                            onClick = { startDownload(format) },
+                            trailingContent = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    if (resBadge != null) {
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = accent.copy(alpha = 0.16f),
+                                            contentColor = accent,
+                                        ) {
+                                            Text(
+                                                text = stringResource(resBadge),
+                                                style =
+                                                    MaterialTheme.typography.labelSmall.copy(
+                                                        fontWeight = FontWeight.Bold,
+                                                    ),
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                            )
+                                        }
+                                    }
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .size(34.dp)
+                                                .clip(CircleShape)
+                                                .background(accent.copy(alpha = 0.14f)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = IosIcons.ArrowDownCircle,
+                                            contentDescription = stringResource(R.string.download),
+                                            tint = accent,
+                                            modifier = Modifier.size(19.dp),
+                                        )
+                                    }
+                                }
+                            },
+                        )
                     }
                 }
             } else {
@@ -233,30 +342,7 @@ fun MediaDownloadDialog(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .clickable {
-                                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                            onDismiss()
-                                            val compatibleAudio =
-                                                DownloadStreamPolicy.pickAacAudio(
-                                                    allAudio = effectiveAudioForDownload,
-                                                    preferredLang = preferredLang,
-                                                )
-                                            if (compatibleAudio == null) {
-                                                Toast
-                                                    .makeText(
-                                                        context,
-                                                        context.getString(R.string.download_no_compatible_audio),
-                                                        Toast.LENGTH_LONG,
-                                                    ).show()
-                                                return@clickable
-                                            }
-                                            DownloadLauncher.startVideoDownload(
-                                                context,
-                                                video,
-                                                format,
-                                                compatibleAudio,
-                                            )
-                                        }
+                                        .clickable { startDownload(format) }
                                         .padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {

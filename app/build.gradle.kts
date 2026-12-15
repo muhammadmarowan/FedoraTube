@@ -55,8 +55,8 @@ android {
         applicationId = "com.fedoratube.org"
         minSdk = 26
         targetSdk = 37
-        versionCode = 62
-        versionName = "1.0.0.4-beta.1"
+        versionCode = 63
+        versionName = "1.0.0.4-beta.2"
 
         buildConfigField("String", "APP_LANGUAGE_TAGS", "\"${(listOf("en") + translatedLocaleTags()).joinToString(",")}\"")
         // Last.fm keys come from the CI secrets; builds without them ask the viewer for their own key.

@@ -51,7 +51,7 @@ import com.fedoratube.org.ui.components.shared.quickactions.sharedQuickActionsVi
 import androidx.compose.ui.res.stringResource
 
 /**
- * Professional iOS-style Liquid Glass Collaborators sheet with header, count badge,
+ * Professional iOS-style Liquid Glass Collaborators sheet with header,
  * grouped frosted glass card, specular avatar rings, and clean navigation chevrons.
  */
 @Composable
@@ -94,20 +94,22 @@ fun CollaboratorsBottomSheet(
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 19.sp),
                     color = onSurface,
                 )
-                Spacer(Modifier.width(8.dp))
-                Box(
-                    modifier =
-                        Modifier
-                            .clip(CircleShape)
-                            .background(accent.copy(alpha = 0.16f))
-                            .border(0.75.dp, accent.copy(alpha = 0.35f), CircleShape)
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                ) {
-                    Text(
-                        text = collaborators.size.toString(),
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = accent,
-                    )
+                if (!betaEnabled) {
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        modifier =
+                            Modifier
+                                .clip(CircleShape)
+                                .background(accent.copy(alpha = 0.16f))
+                                .border(0.75.dp, accent.copy(alpha = 0.35f), CircleShape)
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = collaborators.size.toString(),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = accent,
+                        )
+                    }
                 }
                 Spacer(Modifier.weight(1f))
                 LiquidGlassCircleButton(

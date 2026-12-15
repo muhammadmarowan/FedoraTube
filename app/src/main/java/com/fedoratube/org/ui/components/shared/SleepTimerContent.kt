@@ -44,6 +44,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fedoratube.org.R
+import com.fedoratube.org.ui.components.icons.IosIcons
+import com.fedoratube.org.ui.isBetaProgramEnabled
 import kotlin.math.roundToInt
 
 /** What the sleep timer sheet scrolls: the countdown while a timer runs, the picker otherwise. */
@@ -62,6 +64,7 @@ internal fun SleepTimerBody(
     onCloseAppToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val betaEnabled = isBetaProgramEnabled()
     Column(modifier = modifier.animateContentSize()) {
         AnimatedContent(targetState = isActive, label = "sleepTimerContent") { active ->
             if (active) {
@@ -69,6 +72,12 @@ internal fun SleepTimerBody(
                     pauseAtEndOfMedia = pauseAtEndOfMedia,
                     remainingMs = remainingMs,
                     closeAppOnExpiry = closeAppOnExpiry,
+                )
+            } else if (betaEnabled) {
+                InactiveTimerContentGrouped(
+                    sliderValue = sliderValue,
+                    onSliderChange = onSliderChange,
+                    onEndOfMedia = onEndOfMedia,
                 )
             } else {
                 InactiveTimerContent(
@@ -202,6 +211,90 @@ private fun ActiveTimerActions(
         ) {
             Text(stringResource(R.string.sleep_timer_cancel_timer))
         }
+    }
+}
+
+/**
+ * The beta sleep timer picker, laid out as a grouped Material 3 list like the player settings:
+ * a duration slider row and an end-of-media action row, with no preset chips, custom-time field
+ * or close-app toggle.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun InactiveTimerContentGrouped(
+    sliderValue: Float,
+    onSliderChange: (Float) -> Unit,
+    onEndOfMedia: () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    val minutes = sliderValue.roundToInt()
+    FlowRowGroup {
+        Surface(
+            shape = flowRowGroupShape(0, 2),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Bedtime,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.sleep_timer_duration),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = "$minutes ${stringResource(R.string.sleep_timer_unit)}",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Slider(
+                    value = sliderValue,
+                    onValueChange = onSliderChange,
+                    valueRange = 5f..120f,
+                    steps = 22,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.sleep_timer_min_label),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stringResource(R.string.sleep_timer_max_label),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        FlowNavRow(
+            leadingIcon = IosIcons.Moon,
+            title = stringResource(R.string.sleep_timer_end_of_song),
+            showChevron = false,
+            shape = flowRowGroupShape(1, 2),
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                onEndOfMedia()
+            },
+        )
     }
 }
 
