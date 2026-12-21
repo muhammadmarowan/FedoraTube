@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.ButtonDefaults
@@ -146,7 +146,7 @@ fun SaveToCollectionSheet(
                                 .heightIn(min = buttonHeight),
                     ) {
                         Icon(
-                            imageVector = IosIcons.Plus,
+                            imageVector = Icons.AutoMirrored.Outlined.PlaylistAdd,
                             contentDescription = null,
                             modifier = Modifier.size(ButtonDefaults.iconSizeFor(buttonHeight)),
                         )

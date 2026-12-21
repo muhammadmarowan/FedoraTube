@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.fedoratube.org.BuildConfig
 import com.fedoratube.org.R
 import com.fedoratube.org.data.local.PlayerPreferences
 import com.fedoratube.org.ui.components.settings.SettingsDestination
@@ -28,8 +27,6 @@ import com.fedoratube.org.ui.components.settings.SettingsPage
 import com.fedoratube.org.ui.components.settings.SettingsTarget
 import com.fedoratube.org.ui.components.shared.FlowChoice
 import com.fedoratube.org.ui.components.shared.FlowChoiceDialog
-import com.fedoratube.org.ui.screens.settings.about.DISCUSSIONS_URL
-import com.fedoratube.org.ui.screens.settings.about.GITHUB_RELEASES_URL
 import com.fedoratube.org.ui.screens.settings.about.REPO_URL
 import com.fedoratube.org.ui.screens.settings.about.openReport
 import kotlinx.coroutines.launch
@@ -94,10 +91,8 @@ internal fun SettingsHomeScreen(
                         viewModel.checkForUpdates()
                     },
                     onAutoClearCacheClick = { showAutoClearDialog = true },
-                    onOpenReleases = { runCatching { uriHandler.openUri(GITHUB_RELEASES_URL) } },
                     onReportProblem = { openReport(context) },
                     onOpenGithub = { runCatching { uriHandler.openUri(REPO_URL) } },
-                    onOpenCommunity = { runCatching { uriHandler.openUri(DISCUSSIONS_URL) } },
                 ),
         )
     }

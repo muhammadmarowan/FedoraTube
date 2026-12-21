@@ -1,11 +1,6 @@
 package com.fedoratube.org.ui.screens.settings.topics
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Favorite
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.TipsAndUpdates
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,7 +17,6 @@ import com.fedoratube.org.data.recommendation.NeuroTopicCatalog
 import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.settings.SettingsPage
 import com.fedoratube.org.ui.components.settings.SettingsTabs
-import com.fedoratube.org.ui.components.settings.notice
 import com.fedoratube.org.ui.components.shared.FlowConnectedToggleGroup
 import com.fedoratube.org.ui.components.shared.FlowPillChip
 import com.fedoratube.org.ui.components.shared.FlowPillSection
@@ -77,7 +71,6 @@ internal fun TopicPreferencesScreen(
         },
     ) {
         if (selectedTab == SettingsTabs.TOPICS_BLOCKED) {
-            notice("topics.blocked.notice", text = { stringResource(R.string.hidden_content_desc) }, icon = Icons.Outlined.Security)
             item(TopicsIndex.block.key) {
                 TopicInput(
                     label = stringResource(R.string.block_topic_title),
@@ -108,7 +101,6 @@ internal fun TopicPreferencesScreen(
                 }
             }
         } else {
-            notice("topics.interests.notice", text = { stringResource(R.string.your_interests_desc) }, icon = IosIcons.Sparkles)
             item(TopicsIndex.addInterest.key) {
                 TopicInput(
                     label = stringResource(R.string.ui_custom_interest_title),

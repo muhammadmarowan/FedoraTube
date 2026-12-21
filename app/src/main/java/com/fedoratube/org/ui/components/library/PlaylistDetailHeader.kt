@@ -61,6 +61,7 @@ import coil3.compose.AsyncImage
 import com.fedoratube.org.R
 import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.shared.FlowActionButtonPair
+import com.fedoratube.org.ui.components.shared.FlowMenuShape
 import com.fedoratube.org.ui.components.shared.FlowPairAction
 import com.fedoratube.org.ui.components.shared.FlowSortChip
 import com.fedoratube.org.ui.components.shared.connectedButtonShapes
@@ -231,7 +232,7 @@ private fun PlaylistOverflowMenu(
         IconButton(onClick = { open = true }) {
             Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.more_options))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = FlowMenuShape) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.edit_playlist_action)) },
                 leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },

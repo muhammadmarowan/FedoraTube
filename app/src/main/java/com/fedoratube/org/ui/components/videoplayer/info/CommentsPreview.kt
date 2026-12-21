@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -88,32 +87,31 @@ internal fun CommentsPreview(
 
                     val primaryColor = MaterialTheme.colorScheme.primary
                     val annotatedComment =
-                        if (!latestComment.isNullOrBlank()) {
-                            formatRichText(
-                                text = latestComment,
-                                primaryColor = primaryColor,
-                                textColor = MaterialTheme.colorScheme.onSurface,
-                            )
-                        } else {
-                            null
-                        }
+                        formatRichText(
+                            text = latestComment,
+                            primaryColor = primaryColor,
+                            textColor = MaterialTheme.colorScheme.onSurface,
+                        )
 
                     Text(
-                        text = annotatedComment ?: AnnotatedString(""),
+                        text = annotatedComment,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-            } else if (showPreviewText) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.add_comment_placeholder),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            } else {
+                Spacer(modifier = Modifier.height(8.dp))
             }
+            // The prompt is always part of the card, including videos that already show a
+            // latest comment or have the latest-comment preview turned off.
+            Text(
+                text = stringResource(R.string.add_comment_placeholder),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

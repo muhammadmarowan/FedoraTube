@@ -1,0 +1,20 @@
+FEDORATUBE CHANGE LOG
+VERSION: 1.0.0.4-beta.8
+DATE: 2026-12-21
+STATUS: PRE-RELEASE
+
+UI & INTERACTION FIXES
+- Rounded menus: The Subscribe button dropdown, playlist detail overflow/sort menus, playlist library filter/actions menus, History sort/year menus, and the shared top-bar overflow menu now use the same rounded (22 dp) shape as the app's other compact dropdowns.
+- Subscribe button colors: The Subscribe button now uses the app's primary accent color, matching the Collaborate/Collaborators button.
+- Player bell button: The subscribed notification bell in the player no longer shows the "Subscribed" text beside it; the bell stays icon-only.
+- Comments preview: The "Add a comment..." prompt now appears on every video's comments card, including videos showing a latest comment or with the latest-comment preview turned off. Comments are also reloaded when comments are re-enabled or a restored session becomes active.
+- Create playlist icons: The create-playlist actions outside the Library now use the playlist-add icon instead of a plus icon, matching the music save sheet.
+
+SETTINGS CLEANUP
+- Settings home: Removed the About FedoraTube, Community, and Beta Program rows. The About group now lists Check for updates, GitHub, and Report a problem in that order.
+- Player and playback: Removed the decorative icon on the "Playback in feeds" row.
+- Video quality: Removed the explanatory notice from the quality section.
+- Interests and blocked topics: Removed the explanatory notices from both tabs.
+
+RELEASE
+- Version 1.0.0.4-beta.8 (versionCode 69), signed with the official FedoraTube release key and built locally.

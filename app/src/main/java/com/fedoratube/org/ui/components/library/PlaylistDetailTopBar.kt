@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.fedoratube.org.R
 import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.layout.topbar.FlowTopBar
+import com.fedoratube.org.ui.components.shared.FlowMenuShape
 
 /**
  * Top bar for playlist screens: playlist title beside back button, with Saved, Download, and Sort icons on the right.
@@ -126,6 +127,7 @@ internal fun PlaylistDetailTopBar(
                     DropdownMenu(
                         expanded = overflowOpen,
                         onDismissRequest = { overflowOpen = false },
+                        shape = FlowMenuShape,
                     ) {
                         if (onEdit != null) {
                             DropdownMenuItem(
@@ -171,6 +173,7 @@ internal fun PlaylistDetailTopBar(
                     DropdownMenu(
                         expanded = sortMenuOpen,
                         onDismissRequest = { sortMenuOpen = false },
+                        shape = FlowMenuShape,
                     ) {
                         sortOptions.forEach { option ->
                             DropdownMenuItem(

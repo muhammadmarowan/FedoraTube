@@ -127,6 +127,7 @@ internal fun VideoActionRow(
                             isSubscribed = collaborators.any { it.channelId in subscribedCollaboratorIds },
                             onSubscribeClick = onCollaboratorsClick,
                             onSubscribedClick = onCollaboratorsClick,
+                            showSubscribedLabel = false,
                         )
                     } else {
                         com.fedoratube.org.ui.components.shared.FlowSubscribeButton(
@@ -135,6 +136,7 @@ internal fun VideoActionRow(
                             onSubscribeClick = onSubscribeClick,
                             onUnsubscribeClick = onUnsubscribeClick,
                             onNotificationChange = onNotificationChange,
+                            showSubscribedLabel = false,
                         )
                     }
                 }

@@ -1,6 +1,7 @@
 package com.fedoratube.org.ui.components.shared
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.DropdownMenu
@@ -15,6 +16,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+
+/** Shared rounded shape for the app's compact dropdown menus. */
+val FlowMenuShape = RoundedCornerShape(22.dp)
 
 /**
  * A list's sort order as a chip that opens a menu of [options]. The chip reads as selected
@@ -32,7 +37,7 @@ fun <T> FlowSortChip(
     var open by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
         FlowDropdownFilterChip(label = label(selected), selected = selected != default, onClick = { open = true })
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = FlowMenuShape) {
             options.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(label(option)) },

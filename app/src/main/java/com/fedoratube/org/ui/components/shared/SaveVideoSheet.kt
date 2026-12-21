@@ -1,8 +1,7 @@
 package com.fedoratube.org.ui.components.shared
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
-import androidx.compose.material.icons.filled.PlaylistAdd
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,7 +60,7 @@ fun SaveVideoSheet(
         CollectionEditDialog(
             title = stringResource(R.string.create_new_playlist),
             confirmLabel = stringResource(R.string.create),
-            icon = IosIcons.Plus,
+            icon = Icons.AutoMirrored.Filled.PlaylistAdd,
             onDismiss = { showCreateDialog = false },
             onConfirm = { name, description ->
                 viewModel.createAndAdd(video, name, description)

@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import com.fedoratube.org.R
 import com.fedoratube.org.data.model.PlaylistInfo
 import com.fedoratube.org.ui.components.music.item.MusicCollectionCard
+import com.fedoratube.org.ui.components.shared.FlowMenuShape
 
 @Composable
 internal fun MusicPlaylistLibraryCard(
@@ -68,6 +69,7 @@ internal fun PlaylistActionsMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         modifier = modifier,
+        shape = FlowMenuShape,
     ) {
         if (onDownload != null) {
             DropdownMenuItem(

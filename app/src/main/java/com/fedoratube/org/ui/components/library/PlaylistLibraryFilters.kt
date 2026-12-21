@@ -25,6 +25,7 @@ import com.fedoratube.org.R
 import com.fedoratube.org.data.model.PlaylistInfo
 import com.fedoratube.org.data.playlist.PlaylistListOrder
 import com.fedoratube.org.ui.components.shared.FlowFilterChip
+import com.fedoratube.org.ui.components.shared.FlowMenuShape
 import com.fedoratube.org.ui.components.shared.FlowSortChip
 import com.fedoratube.org.ui.components.shared.MediaKind
 
@@ -86,6 +87,7 @@ internal fun PlaylistLibraryFilterRow(
                 DropdownMenu(
                     expanded = ownershipExpanded,
                     onDismissRequest = { ownershipExpanded = false },
+                    shape = FlowMenuShape,
                 ) {
                     PlaylistOwnershipFilter.entries.forEach { filter ->
                         DropdownMenuItem(

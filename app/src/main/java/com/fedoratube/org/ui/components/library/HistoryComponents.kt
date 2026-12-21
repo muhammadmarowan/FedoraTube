@@ -45,6 +45,7 @@ import com.fedoratube.org.data.music.model.MusicTrack
 import com.fedoratube.org.ui.components.layout.flowBottomContentPadding
 import com.fedoratube.org.ui.components.shared.FastScrollbar
 import com.fedoratube.org.ui.components.shared.FlowFilterChip
+import com.fedoratube.org.ui.components.shared.FlowMenuShape
 import com.fedoratube.org.ui.components.shared.MediaRowAction
 import com.fedoratube.org.ui.components.shared.MediaThumbnailDefaults
 import com.fedoratube.org.ui.components.shared.animateMediaListItem
@@ -90,6 +91,7 @@ internal fun HistoryFilterRow(
                 DropdownMenu(
                     expanded = sortExpanded,
                     onDismissRequest = { sortExpanded = false },
+                    shape = FlowMenuShape,
                 ) {
                     HistorySort.entries.forEach { sort ->
                         DropdownMenuItem(
@@ -114,6 +116,7 @@ internal fun HistoryFilterRow(
                 DropdownMenu(
                     expanded = yearExpanded,
                     onDismissRequest = { yearExpanded = false },
+                    shape = FlowMenuShape,
                 ) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.history_filter_all_years)) },

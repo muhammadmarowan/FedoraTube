@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fedoratube.org.R
 import com.fedoratube.org.ui.components.icons.IosIcons
+import com.fedoratube.org.ui.components.shared.FlowMenuShape
 
 /**
  * The Notifications and Settings actions root destinations get.
@@ -134,6 +135,7 @@ fun FlowTopBarOverflow(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
+            shape = FlowMenuShape,
         ) {
             items.forEach { item ->
                 DropdownMenuItem(

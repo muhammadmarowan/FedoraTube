@@ -1,7 +1,5 @@
 package com.fedoratube.org.ui.screens.settings.quality
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DataUsage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,7 +14,6 @@ import com.fedoratube.org.data.local.VideoCodec
 import com.fedoratube.org.data.local.VideoQuality
 import com.fedoratube.org.ui.components.settings.SettingsPage
 import com.fedoratube.org.ui.components.settings.nav
-import com.fedoratube.org.ui.components.settings.notice
 import com.fedoratube.org.ui.components.shared.FlowChoice
 import com.fedoratube.org.ui.components.shared.FlowChoiceDialog
 import com.fedoratube.org.ui.screens.settings.index.QualityIndex
@@ -85,7 +82,6 @@ internal fun QualitySettingsScreen(
                 })
             }
         }
-        notice("quality.video.notice", text = { stringResource(R.string.video_quality_warning) }, icon = Icons.Outlined.DataUsage)
         group(key = "quality.thumbnails", header = R.string.settings_section_thumbnails) {
             nav(QualityIndex.thumbnailsWifi, value = thumbnailsWifiLabel, showChevron = false, onClick = {
                 picker = QualityPicker.THUMBNAILS_WIFI

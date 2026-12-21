@@ -1,3 +1,15 @@
+# FedoraTube v1.0.0.4-beta.8 (Prerelease)
+
+**Status:** Prerelease
+
+## Highlights
+
+- **Rounded Menus Everywhere**: Rounded corners (22 dp) on the Subscribe button dropdown, playlist detail overflow/sort menus, playlist library filter and action menus, History sort/year menus, and the shared top-bar overflow menu.
+- **Subscribe & Bell Polish**: The Subscribe button now uses the same accent color as the Collaborate button, and the player's notification bell no longer shows "Subscribed" text beside it.
+- **Comments Preview Fixed**: The "Add a comment..." prompt now always appears in the comments card, including videos with a latest comment or with the latest-comment preview hidden, and comment loading now reacts to re-enabled comments and restored sessions.
+- **Correct Create-Playlist Icon**: Create playlist / Create new playlist actions outside Library now use the playlist-add icon.
+- **Settings Cleanup**: Removed About FedoraTube, Community, and Beta Program rows from Settings home (About now lists Check for updates, GitHub, Report a problem); removed the icon on "Playback in feeds"; removed the notice boxes in Video quality and Interests & blocked topics.
+
 # FedoraTube v1.0.0.4-beta.7 (Prerelease)
 
 **Status:** Prerelease

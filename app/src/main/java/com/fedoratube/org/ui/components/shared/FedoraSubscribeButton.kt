@@ -129,8 +129,8 @@ fun FlowSubscribeButton(
         }
     val subscribeColors =
         ToggleButtonDefaults.toggleButtonColors(
-            containerColor = androidx.compose.ui.graphics.Color(0xFF0A84FF),
-            contentColor = androidx.compose.ui.graphics.Color.White,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
         )
 
     val isCollaboratorControl = onSubscribedClick != null
@@ -254,6 +254,7 @@ fun FlowSubscribeButton(
             expanded = menuExpanded && !arrowOpensCollaboratorsDirectly,
             onDismissRequest = { menuExpanded = false },
             modifier = Modifier.width(MenuWidth),
+            shape = FlowMenuShape,
         ) {
             if (onNotificationChange != null) {
                 Text(

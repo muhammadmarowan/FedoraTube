@@ -9,15 +9,6 @@ import com.fedoratube.org.ui.components.settings.SettingsDestination
 internal object HomeIndex {
     private val home = SettingsDestination.HOME
 
-    val betaProgram =
-        SettingEntry(
-            key = "home.beta_program",
-            title = R.string.settings_beta_program_title,
-            summary = R.string.settings_beta_program_summary,
-            section = R.string.settings_group_general,
-            destination = home,
-        )
-
     val checkForUpdates =
         SettingEntry(
             key = "home.updates",
@@ -48,15 +39,5 @@ internal object HomeIndex {
             destination = home,
         )
 
-    val community =
-        SettingEntry(
-            key = "home.community",
-            title = R.string.about_reddit,
-            summary = R.string.about_reddit_subtitle,
-            keywords = R.string.settings_keywords_about,
-            section = R.string.settings_header_about,
-            destination = home,
-        )
-
-    val all = listOf(betaProgram, checkForUpdates, report, github, community)
+    val all = listOf(checkForUpdates, github, report)
 }

@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -74,10 +72,8 @@ internal class SettingsHomeActions(
     val onShowOnSearchChange: (Boolean) -> Unit,
     val onCheckForUpdates: () -> Unit,
     val onAutoClearCacheClick: () -> Unit = {},
-    val onOpenReleases: () -> Unit = {},
     val onReportProblem: () -> Unit = {},
     val onOpenGithub: () -> Unit = {},
-    val onOpenCommunity: () -> Unit = {},
 )
 
 /** The settings list when no search is running. */
@@ -118,26 +114,8 @@ internal fun SettingsListScope.homeContent(
                 shape = shape,
             )
         }
-        row("home.beta_program") { shape ->
-            val summary =
-                stringResource(
-                    if (BuildConfig.IS_PRE_RELEASE) {
-                        R.string.settings_beta_program_active_summary
-                    } else {
-                        R.string.settings_beta_program_stable_summary
-                    },
-                )
-            FlowNavRow(
-                title = stringResource(R.string.settings_beta_program_title),
-                supportingText = summary,
-                onClick = actions.onOpenReleases,
-                leadingIcon = Icons.Outlined.Science,
-                shape = shape,
-            )
-        }
     }
     group(key = "home.about", header = R.string.settings_header_about) {
-        page(SettingsDestination.ABOUT)
         if (BuildConfig.UPDATER_ENABLED) {
             nav(
                 HomeIndex.checkForUpdates,
@@ -149,19 +127,14 @@ internal fun SettingsListScope.homeContent(
             )
         }
         nav(
-            HomeIndex.report,
-            onClick = actions.onReportProblem,
-            icon = IosIcons.Mail,
-        )
-        nav(
             HomeIndex.github,
             onClick = actions.onOpenGithub,
             icon = IosIcons.Code,
         )
         nav(
-            HomeIndex.community,
-            onClick = actions.onOpenCommunity,
-            icon = IosIcons.ChatBubble,
+            HomeIndex.report,
+            onClick = actions.onReportProblem,
+            icon = IosIcons.Mail,
         )
     }
 }

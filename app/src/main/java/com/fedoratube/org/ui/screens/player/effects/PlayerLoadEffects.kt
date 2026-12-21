@@ -98,7 +98,13 @@ internal fun GlobalVideoSyncEffect(
     }
 
     var commentsLoadedFor by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(currentVideoId, expandedBodyVisible) {
+    // Re-run when comments are turned back on or a restored session becomes active, not only when
+    // the video changes: otherwise the card stays on the placeholder for that video.
+    LaunchedEffect(currentVideoId, expandedBodyVisible, commentsEnabled, uiState.isRestoredSession) {
+        if (currentVideoId == null) {
+            commentsLoadedFor = null
+            return@LaunchedEffect
+        }
         if (!commentsEnabled || !expandedBodyVisible) return@LaunchedEffect
         val current = currentVideo() ?: return@LaunchedEffect
         if (uiState.isRestoredSession || commentsLoadedFor == current.id) return@LaunchedEffect
