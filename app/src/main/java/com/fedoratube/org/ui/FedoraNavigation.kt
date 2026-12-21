@@ -308,6 +308,7 @@ fun NavGraphBuilder.flowAppGraph(
                 navController.navigate("playlist/$playlistId")
             },
             onBackClick = { navController.popBackStack() },
+            onSearchClick = { navController.navigate("search") },
         )
     }
 

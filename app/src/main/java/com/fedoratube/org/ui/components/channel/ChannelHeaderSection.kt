@@ -1,7 +1,6 @@
 package com.fedoratube.org.ui.components.channel
 
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,17 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FilterAlt
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,7 +31,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onLongClick
@@ -51,10 +39,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.fedoratube.org.R
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MenuDefaults
-import androidx.compose.ui.unit.sp
-import com.fedoratube.org.innertube.pages.channel.ChannelFilterGroup
 import com.fedoratube.org.innertube.pages.channel.ChannelHeader
 import com.fedoratube.org.ui.components.shared.ChannelAvatarImage
 import com.fedoratube.org.ui.components.shared.FlowNoteCard
@@ -78,11 +62,6 @@ internal fun ChannelHeaderSection(
     onEditNote: (() -> Unit)?,
     // Focus mode hides the whole subscribe system on channel pages.
     showSubscribe: Boolean = true,
-    // The tab's sort/filter dropdown (e.g. Latest/Popular/Oldest) shown at the banner's top-right.
-    filterGroups: List<ChannelFilterGroup> = emptyList(),
-    filterSelection: List<Int> = emptyList(),
-    onFilterSelected: ((groupIndex: Int, optionIndex: Int) -> Unit)? = null,
-    onOpenSortSheet: (() -> Unit)? = null,
 ) {
     val bannerUrl = remember(header.bannerUrl) { ThumbnailUrlResolver.resolveChannelBanner(header.bannerUrl, targetWidth = 2048) }
     var showFullSizeAvatar by remember(header.id) { mutableStateOf(false) }
@@ -104,17 +83,6 @@ internal fun ChannelHeaderSection(
             modifier = Modifier.fillMaxWidth(),
         ) {
             ChannelBanner(imageUrl = bannerUrl)
-
-            ChannelSortButton(
-                groups = filterGroups,
-                selection = filterSelection,
-                onFilterSelected = onFilterSelected,
-                onOpenSortSheet = onOpenSortSheet,
-                modifier =
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 10.dp, end = 12.dp),
-            )
 
             Row(
                 modifier =
@@ -190,90 +158,6 @@ internal fun ChannelHeaderSection(
                 )
             }
         }
-    }
-}
-
-/**
- * The tab's filter/sort trigger button in the channel header/banner.
- * Redesigned into a modern glassmorphism pill badge showing the active sort mode,
- * opening the sleek [ChannelSortBottomSheet] on tap.
- */
-@Composable
-private fun ChannelSortButton(
-    groups: List<ChannelFilterGroup>,
-    selection: List<Int>,
-    onFilterSelected: ((groupIndex: Int, optionIndex: Int) -> Unit)?,
-    onOpenSortSheet: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
-) {
-    val dropdowns = groups.withIndex().filter { it.value.isDropdown || it.value.options.isNotEmpty() }
-    if (dropdowns.isEmpty() || onFilterSelected == null) return
-
-    var openSheet by remember { mutableStateOf(false) }
-
-    val (primaryGroupIndex, primaryGroup) = dropdowns.first()
-    val selectedIndex = selection.getOrElse(primaryGroupIndex) { -1 }
-    val activeIndex =
-        when {
-            selectedIndex >= 0 -> selectedIndex
-            primaryGroup.marksFirstByDefault -> 0
-            else -> -1
-        }
-    val activeLabel = primaryGroup.options.getOrNull(activeIndex)?.label
-
-    Surface(
-        onClick = {
-            if (onOpenSortSheet != null) {
-                onOpenSortSheet()
-            } else {
-                openSheet = true
-            }
-        },
-        shape = androidx.compose.foundation.shape.CircleShape,
-        color = Color.Black.copy(alpha = 0.65f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-        modifier = modifier,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.FilterAlt,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(16.dp),
-            )
-            if (!activeLabel.isNullOrBlank()) {
-                Text(
-                    text = activeLabel,
-                    style =
-                        MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Medium,
-                            color = Color.White,
-                        ),
-                )
-            }
-            Icon(
-                imageVector = Icons.Rounded.KeyboardArrowDown,
-                contentDescription = stringResource(R.string.channel_sort_open),
-                tint = Color.White.copy(alpha = 0.85f),
-                modifier = Modifier.size(16.dp),
-            )
-        }
-    }
-
-    if (openSheet) {
-        ChannelSortBottomSheet(
-            groups = groups,
-            selection = selection,
-            onFilterSelected = { g, o ->
-                openSheet = false
-                onFilterSelected(g, o)
-            },
-            onDismissRequest = { openSheet = false },
-        )
     }
 }
 

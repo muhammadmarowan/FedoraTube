@@ -54,6 +54,7 @@ import com.fedoratube.org.data.model.Video
 import com.fedoratube.org.innertube.pages.channel.ChannelTabKind
 import com.fedoratube.org.innertube.pages.renderer.FeedShelf
 import com.fedoratube.org.ui.components.channel.ChannelAboutSection
+import com.fedoratube.org.ui.components.channel.ChannelFilterChipBar
 import com.fedoratube.org.ui.components.channel.ChannelHeaderSection
 import com.fedoratube.org.ui.components.channel.ChannelReadingPane
 import com.fedoratube.org.ui.components.channel.ChannelRow
@@ -346,6 +347,11 @@ internal fun ChannelContent(
                         .background(MaterialTheme.colorScheme.background)
                         .onSizeChanged { collapsingHeaderHeightPx = it.height.toFloat() },
             ) {
+                // Reserve the pinned top-bar row. The back/search buttons are drawn above this
+                // spacer in ChannelScreen, so the banner and everything below it start lower while
+                // the buttons stay where they were.
+                Spacer(modifier = Modifier.height(topBarHeightDp))
+
                 ChannelHeaderSection(
                     header = header,
                     isSubscribed = uiState.isSubscribed,
@@ -357,10 +363,6 @@ internal fun ChannelContent(
                     note = channelNote,
                     onEditNote = onEditNote,
                     showSubscribe = true,
-                    filterGroups = activeFilters,
-                    filterSelection = activeSelection,
-                    onFilterSelected = { groupIndex, optionIndex -> onFilterSelected(settledTab.kind, groupIndex, optionIndex) },
-                    onOpenSortSheet = { showSortBottomSheet = true },
                 )
             }
 
@@ -377,6 +379,17 @@ internal fun ChannelContent(
                     onTabSelected = { idx ->
                         coroutineScope.launch { pagerState.animateScrollToPage(idx) }
                     },
+                )
+                // YouTube-style inline filters (Latest / Popular / Oldest) under the tabs. The
+                // old banner dropdown and its bottom sheet are gone for these short lists; the
+                // sheet only survives for longer filter groups.
+                ChannelFilterChipBar(
+                    groups = activeFilters,
+                    selection = activeSelection,
+                    onFilterSelected = { groupIndex, optionIndex ->
+                        onFilterSelected(settledTab.kind, groupIndex, optionIndex)
+                    },
+                    onOpenSortSheet = { showSortBottomSheet = true },
                 )
             }
         }

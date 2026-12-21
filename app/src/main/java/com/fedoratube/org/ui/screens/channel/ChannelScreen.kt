@@ -125,6 +125,7 @@ fun ChannelScreen(
     onChannelClick: (String) -> Unit,
     onPlaylistClick: (String) -> Unit,
     onBackClick: () -> Unit,
+    onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ChannelViewModel = hiltViewModel(),
 ) {
@@ -227,7 +228,14 @@ fun ChannelScreen(
                         )
                     },
                     onBack = onBackClick,
-                    actions = {},
+                    actions = {
+                        IconButton(onClick = onSearchClick) {
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = stringResource(R.string.search),
+                            )
+                        }
+                    },
                     windowInsets = WindowInsets(0.dp),
                 )
             }
@@ -258,6 +266,39 @@ fun ChannelScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.btn_back),
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+
+            // Same row as the back button, pinned at the far right: search inside the app.
+            androidx.compose.animation.AnimatedVisibility(
+                visible = (!showCollapsedChannelTitle || collapsedChannelTitle.isBlank()) && uiState.header != null && !uiState.isLoading && uiState.error == null,
+                enter = androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.fadeOut(),
+                modifier = Modifier.align(Alignment.TopEnd),
+            ) {
+                Surface(
+                    onClick = onSearchClick,
+                    shape = CircleShape,
+                    color = Color.Black.copy(alpha = 0.65f),
+                    contentColor = Color.White,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                    shadowElevation = 2.dp,
+                    modifier =
+                        Modifier
+                            .padding(end = 12.dp, top = 8.dp)
+                            .size(36.dp),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Search,
+                            contentDescription = stringResource(R.string.search),
                             tint = Color.White,
                             modifier = Modifier.size(18.dp),
                         )

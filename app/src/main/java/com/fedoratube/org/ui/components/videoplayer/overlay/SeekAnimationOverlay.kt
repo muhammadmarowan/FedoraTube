@@ -1,33 +1,34 @@
 package com.fedoratube.org.ui.components.videoplayer.overlay
 
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardDoubleArrowLeft
-import androidx.compose.material.icons.rounded.KeyboardDoubleArrowRight
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import com.fedoratube.org.R
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import com.fedoratube.org.data.local.DoubleTapSeekZone
 import com.fedoratube.org.ui.theme.PlayerScrimContent
 
-private const val SEEK_RIPPLE_ALPHA = 0.15f
-private const val SEEK_RIPPLE_PULSE_ALPHA = 0.28f
-private val ChevronTravel = 24.dp
-private val ChevronSize = 26.dp
+private const val SEEK_WASH_PEAK_ALPHA = 0.18f
+private const val SEEK_WASH_SETTLED_ALPHA = 0.10f
 
+/**
+ * Feedback for a double-tap seek.
+ *
+ * The zone wash is the only reaction: a soft circle expands into the tapped zone and settles
+ * while the seek is active. There is no chasing chevron and no "+10s" label under it—the old
+ * version read as jitter; the wash reads as "this side reacted".
+ */
 @Composable
 internal fun SeekAnimationOverlay(
     showSeekBack: Boolean,
@@ -36,10 +37,8 @@ internal fun SeekAnimationOverlay(
     zoneFraction: Float = DoubleTapSeekZone.NORMAL.sideFraction,
     modifier: Modifier = Modifier,
 ) {
-    val fadeSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-
     Box(modifier = modifier.fillMaxSize()) {
-        SeekZoneRipple(
+        SeekZoneWash(
             visible = showSeekBack,
             forward = false,
             pulseKey = seekSeconds,
@@ -50,7 +49,7 @@ internal fun SeekAnimationOverlay(
                     .fillMaxWidth(zoneFraction),
         )
 
-        SeekZoneRipple(
+        SeekZoneWash(
             visible = showSeekForward,
             forward = true,
             pulseKey = seekSeconds,
@@ -60,65 +59,39 @@ internal fun SeekAnimationOverlay(
                     .fillMaxHeight()
                     .fillMaxWidth(zoneFraction),
         )
-
-        AnimatedVisibility(
-            visible = showSeekBack,
-            enter = fadeIn(fadeSpec),
-            // Exit instantly when switching to forward (no overlap), otherwise fade normally.
-            exit = if (showSeekForward) fadeOut(snap()) else fadeOut(fadeSpec),
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 48.dp),
-        ) {
-            SeekChevronLabel(forward = false, seconds = seekSeconds)
-        }
-
-        AnimatedVisibility(
-            visible = showSeekForward,
-            enter = fadeIn(fadeSpec),
-            // Exit instantly when switching to backward (no overlap), otherwise fade normally.
-            exit = if (showSeekBack) fadeOut(snap()) else fadeOut(fadeSpec),
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 48.dp),
-        ) {
-            SeekChevronLabel(forward = true, seconds = seekSeconds)
-        }
     }
 }
 
 /**
  * The tinted zone that flashes behind a double-tap seek.
  *
- * Drawn as an oversized circle clipped to the zone so the outer edge sits flush against the screen
- * while the inner edge bulges — the shape reads as "this side of the player reacted" without any
- * shadow or glow. The animated alpha is read inside `graphicsLayer`, so repeated taps repaint
- * without recomposing anything.
+ * The alpha rises, settles, and holds while the indicator is visible. A repeated tap retriggers
+ * the pulse through [pulseKey], so the wash restarts instead of continuing the old animation.
  */
 @Composable
-private fun SeekZoneRipple(
+private fun SeekZoneWash(
     visible: Boolean,
     forward: Boolean,
     pulseKey: Int,
     modifier: Modifier = Modifier,
 ) {
-    val rippleAlpha = remember { Animatable(0f) }
-    val fadeSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val alpha = remember { Animatable(0f) }
 
     LaunchedEffect(visible, pulseKey) {
         if (visible) {
-            rippleAlpha.snapTo(SEEK_RIPPLE_PULSE_ALPHA)
-            rippleAlpha.animateTo(SEEK_RIPPLE_ALPHA, fadeSpec)
+            alpha.snapTo(0f)
+            alpha.animateTo(SEEK_WASH_PEAK_ALPHA, tween(140, easing = FastOutSlowInEasing))
+            alpha.animateTo(SEEK_WASH_SETTLED_ALPHA, tween(260, easing = FastOutSlowInEasing))
         } else {
-            rippleAlpha.animateTo(0f, fadeSpec)
+            alpha.animateTo(0f, tween(180, easing = FastOutSlowInEasing))
         }
     }
 
-    Canvas(
-        modifier = modifier.graphicsLayer { alpha = rippleAlpha.value },
-    ) {
+    Canvas(modifier = modifier.graphicsLayer { this.alpha = alpha.value }) {
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas
 
-        // Smallest radius whose circle still covers both corners on the flush edge, so the shape
-        // never leaves a sliver of untinted video at the screen border.
         val radius = w / 2f + (h * h) / (8f * w)
         val centerX = if (forward) radius else w - radius
 
@@ -130,84 +103,4 @@ private fun SeekZoneRipple(
             )
         }
     }
-}
-
-/**
- * The chevrons that chase the seek direction.
- *
- * The transition lives inside the `AnimatedVisibility` content, so it is cancelled with the label
- * once the seek indicator leaves; while it runs, its travel and alpha are applied in
- * `graphicsLayer` so the 800ms loop repaints without recomposing or re-laying out the row.
- */
-@Composable
-private fun SeekChevronLabel(
-    forward: Boolean,
-    seconds: Int,
-) {
-    val infiniteTransition = rememberInfiniteTransition(label = "chevron")
-
-    val progress =
-        infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec =
-                infiniteRepeatable(
-                    animation = tween(800, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart,
-                ),
-            label = "chevronProgress",
-        )
-
-    val chevronModifier =
-        Modifier.graphicsLayer {
-            val value = progress.value
-            val travel = ChevronTravel.toPx() * LinearOutSlowInEasing.transform(value)
-            translationX = if (forward) travel else -travel
-            alpha =
-                when {
-                    value < 0.2f -> value * 5f
-                    value > 0.5f -> (1f - value) * 2f
-                    else -> 1f
-                }.coerceIn(0f, 1f)
-        }
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        if (!forward) {
-            SeekChevron(forward = false, modifier = chevronModifier)
-        }
-        Text(
-            text =
-                stringResource(
-                    if (forward) R.string.player_seek_seconds_forward else R.string.player_seek_seconds_back,
-                    seconds,
-                ),
-            color = PlayerScrimContent,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-        )
-        if (forward) {
-            SeekChevron(forward = true, modifier = chevronModifier)
-        }
-    }
-}
-
-@Composable
-private fun SeekChevron(
-    forward: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Icon(
-        imageVector =
-            if (forward) {
-                Icons.Rounded.KeyboardDoubleArrowRight
-            } else {
-                Icons.Rounded.KeyboardDoubleArrowLeft
-            },
-        contentDescription = null,
-        tint = PlayerScrimContent,
-        modifier = modifier.size(ChevronSize),
-    )
 }

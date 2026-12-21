@@ -31,12 +31,6 @@ object NewPipePoTokenProvider : PoTokenProvider {
         )
     }
 
-    override fun getWebEmbedClientPoToken(videoId: String): ExtractorPoTokenResult? = null
-
-    override fun getAndroidClientPoToken(videoId: String): ExtractorPoTokenResult? = null
-
-    override fun getIosClientPoToken(videoId: String): ExtractorPoTokenResult? = null
-
     private fun ensureVisitorData(): String? {
         synchronized(visitorDataLock) {
             webPoTokenVisitorData?.takeIf { it.isNotBlank() }?.let { return it }

@@ -1,3 +1,14 @@
+# FedoraTube v1.0.0.4-beta.11 (Prerelease)
+
+**Status:** Prerelease
+
+## Highlights
+
+- **Clean Seek Feedback**: The double-tap seek no longer shows a chasing second arrow with "+10s"; it shows only a soft tinted circle that expands into the tapped side of the player.
+- **Channel Header Reposition**: The banner and everything below it start lower; a search icon now sits at the far right, level with the back button, and opens the search screen.
+- **Inline Channel Filters**: The channel videos tab (Latest / Popular / Oldest) now shows YouTube-style inline chips; the banner dropdown and the bottom-sheet dropdown are gone for short lists.
+- **NewPipeExtractor v0.27.2**: Updated the extractor dependency; the app-side PoToken provider no longer overrides removed interface methods.
+
 # FedoraTube v1.0.0.4-beta.8 (Prerelease)
 
 **Status:** Prerelease
