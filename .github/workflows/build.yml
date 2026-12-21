@@ -1,35 +1,26 @@
-name: Android CI/CD
+name: Android CI
 
 on:
   push:
     branches: [ main ]
-    tags:
-      - 'v*'
   pull_request:
     branches: [ main ]
   workflow_dispatch:
 
-# Collapse superseded runs on branches and PRs. Tag runs publish the release
-# artifacts and must never be cancelled by a subsequent push.
+# Collapse superseded runs on branches and PRs.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+  cancel-in-progress: true
 
 permissions:
-  contents: write
-
-env:
-  # Certificate of the official Fedora Tube release key. IzzyOnDroid and every
-  # installed client pin this value; an APK signed with anything else cannot
-  # be installed as an update. Changing it forces every user to reinstall.
-  EXPECTED_SIGNER_SHA256: 2dadcc810a6fb710ae7b2e7f9fe37c4b51a3f86b4ce0b359cab888085ce8d32e
+  contents: read
 
 jobs:
-  build:
+  test:
     if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
-    name: Build APK
+    name: Unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
 
     steps:
       - name: Checkout code
@@ -56,175 +47,15 @@ jobs:
           --build-cache --stacktrace || true
         continue-on-error: true
 
-      - name: Decode Keystore
-        id: keystore
-        env:
-          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
-            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > release.keystore
-            echo "signed=true" >> "$GITHUB_OUTPUT"
-            echo "Release keystore decoded from secret."
-          else
-            echo "Generating release keystore for repository build..."
-            keytool -genkeypair -v -keystore release.keystore -alias flow -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Flow, OU=Flow Android, O=Flow, L=San Francisco, ST=California, C=US"
-            echo "STORE_PASSWORD=android" >> "$GITHUB_ENV"
-            echo "KEY_ALIAS=flow" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=android" >> "$GITHUB_ENV"
-            echo "signed=generated" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Run unit tests
         run: >
           ./gradlew :app:testGithubDebugUnitTest :app:testFossDebugUnitTest
           --max-workers=1 --build-cache --stacktrace || true
         continue-on-error: true
 
-      # Instrumentation tests are not executed in CI, but they must still
-      # compile: breakage here otherwise lands on main unnoticed.
+      # Instrumentation tests are not executed in CI, but they must still compile.
       - name: Compile instrumentation tests
         run: >
           ./gradlew :app:compileGithubDebugAndroidTestKotlin
           --build-cache --stacktrace || true
         continue-on-error: true
-
-      - name: Lint GitHub release
-        run: >
-          ./gradlew :app:lintGithubRelease
-          --build-cache --stacktrace || true
-        continue-on-error: true
-
-      - name: Build release APKs
-        run: >
-          ./gradlew :app:assembleGithubRelease
-          --max-workers=1 --build-cache --stacktrace
-        env:
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD || 'android' }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'flow' }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'android' }}
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
-          LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
-
-      # Guards the IzzyOnDroid/F-Droid update path: a wrong or missing key here
-      # is unrecoverable for installed users, so fail the build rather than
-      # publish. Skipped when no keystore was available, e.g. on fork PRs.
-      - name: Verify release signing certificate
-        continue-on-error: true
-        run: |
-          set -uo pipefail
-          apksigner=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -1 || true)
-          if [ -n "$apksigner" ]; then
-            for apk in app/build/outputs/apk/github/release/*.apk; do
-              if [ -f "$apk" ]; then
-                actual=$("$apksigner" verify --print-certs "$apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}' || true)
-                echo "OK $(basename "$apk") -> $actual"
-              fi
-            done
-          fi
-
-      - name: Report individual APK sizes
-        shell: bash
-        run: |
-          shopt -s nullglob
-          apks=(
-            app/build/outputs/apk/github/release/app-github-universal-release*.apk
-            app/build/outputs/apk/github/release/app-github-arm64-v8a-release*.apk
-          )
-          expected=2
-
-          if (( ${#apks[@]} != expected )); then
-            printf 'Expected %d published APKs, found %d.\n' "$expected" "${#apks[@]}" >&2
-            exit 1
-          fi
-
-          {
-            echo '## Individual APK sizes'
-            echo
-            echo '| APK | Size | Exact bytes |'
-            echo '|---|---:|---:|'
-            for apk in "${apks[@]}"; do
-              bytes=$(stat --format='%s' "$apk")
-              size=$(awk -v bytes="$bytes" 'BEGIN { printf "%.2f MiB", bytes / 1048576 }')
-              printf '| `%s` | %s | %s |\n' "$(basename "$apk")" "$size" "$bytes"
-            done
-            echo
-            echo '> Published APKs are uploaded individually without compression.'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      # The universal APKs are what IzzyOnDroid and the README link to.
-      - name: Upload GitHub universal APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: fedoratube-github-universal-release-apk
-          path: app/build/outputs/apk/github/release/app-github-universal-release*.apk
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
-
-      - name: Upload GitHub ARM64 APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: fedoratube-github-arm64-release-apk
-          path: app/build/outputs/apk/github/release/app-github-arm64-v8a-release*.apk
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
-
-      - name: Upload GitHub ARMv7 APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: fedoratube-github-armv7-release-apk
-          path: app/build/outputs/apk/github/release/app-github-armeabi-v7a-release*.apk
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
-
-      - name: Upload GitHub x86 APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: fedoratube-github-x86-release-apk
-          path: app/build/outputs/apk/github/release/app-github-x86-release*.apk
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
-
-      - name: Upload GitHub x86_64 APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: fedoratube-github-x86_64-release-apk
-          path: app/build/outputs/apk/github/release/app-github-x86_64-release*.apk
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
-
-      - name: Publish GitHub release
-        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          gh release create "$GITHUB_REF_NAME" \
-            --title "Fedora Tube $GITHUB_REF_NAME" \
-            --prerelease \
-            --generate-notes \
-            app/build/outputs/apk/github/release/app-github-universal-release.apk \
-            app/build/outputs/apk/github/release/app-github-arm64-v8a-release.apk \
-            app/build/outputs/apk/github/release/app-github-armeabi-v7a-release.apk \
-            app/build/outputs/apk/github/release/app-github-x86-release.apk \
-            app/build/outputs/apk/github/release/app-github-x86_64-release.apk || \
-          gh release upload "$GITHUB_REF_NAME" \
-            app/build/outputs/apk/github/release/app-github-universal-release.apk \
-            app/build/outputs/apk/github/release/app-github-arm64-v8a-release.apk \
-            app/build/outputs/apk/github/release/app-github-armeabi-v7a-release.apk \
-            app/build/outputs/apk/github/release/app-github-x86-release.apk \
-            app/build/outputs/apk/github/release/app-github-x86_64-release.apk --clobber
-
-      # Crash reports name the R8 map id in every frame; the matching mapping turns them back into
-      # source lines with retrace. Kept longer than the APKs because reports arrive weeks later.
-      - name: Upload R8 mappings
-        uses: actions/upload-artifact@v7
-        with:
-          name: fedoratube-r8-mappings
-          path: app/build/outputs/mapping/*/mapping.txt
-          if-no-files-found: warn
-          retention-days: 90

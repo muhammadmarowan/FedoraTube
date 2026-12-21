@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -27,16 +28,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fedoratube.org.R
 import com.fedoratube.org.data.model.Video
 import com.fedoratube.org.ui.components.icons.IosIcons
-import com.fedoratube.org.ui.components.shared.LiquidGlassDefaults
 import com.fedoratube.org.ui.components.shared.SaveVideoSheet
 import com.fedoratube.org.ui.components.shared.rememberVideoShareAction
 
 private val MenuIconSize = 20.dp
 
 /**
- * iOS 26 Liquid Glass context menu opened from a video card's 3-dot button.
- * Uses translucent smoked/frosted glass, Fresnel specular rim, crisp SF-Symbol icons,
- * and subtle section separation for feed feedback & destructive channel blocking.
+ * Context menu opened from a video card's 3-dot button, using a solid Material surface with
+ * crisp SF-Symbol icons and subtle section separation for feed feedback & destructive channel blocking.
  */
 @Composable
 fun VideoQuickActionsMenu(
@@ -53,7 +52,7 @@ fun VideoQuickActionsMenu(
     val share = rememberVideoShareAction()
     val haptics = LocalHapticFeedback.current
     val isWatchLater = video.id in watchLaterIds
-    val isDark = LiquidGlassDefaults.isDarkSurface()
+    val isDarkSurface = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val primaryColor = MaterialTheme.colorScheme.primary
     val onSurface = MaterialTheme.colorScheme.onSurface
     val errorColor = MaterialTheme.colorScheme.error
@@ -62,10 +61,9 @@ fun VideoQuickActionsMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         shape = RoundedCornerShape(22.dp),
-        containerColor = if (isDark) Color(0xFF0F0F0F) else Color(0xFFFFFFFF),
+        containerColor = if (isDarkSurface) Color(0xFF0F0F0F) else Color(0xFFFFFFFF),
         tonalElevation = 0.dp,
         shadowElevation = 8.dp,
-        border = LiquidGlassDefaults.borderStroke(isDark = isDark, width = 0.85.dp),
         modifier = Modifier.widthIn(min = 242.dp),
     ) {
         DropdownMenuItem(

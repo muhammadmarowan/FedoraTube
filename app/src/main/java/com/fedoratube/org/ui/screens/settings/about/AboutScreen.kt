@@ -68,8 +68,9 @@ import com.fedoratube.org.ui.screens.settings.index.AboutIndex
 private enum class AboutDialog { NOTICES }
 
 private const val CREATOR_URL = "https://github.com/muhammadmarowan"
-private const val REPO_URL = "https://github.com/muhammadmarowan/FedoraTube"
-private const val DISCUSSIONS_URL = "$REPO_URL/discussions"
+internal const val REPO_URL = "https://github.com/muhammadmarowan/FedoraTube"
+internal const val DISCUSSIONS_URL = "$REPO_URL/discussions"
+internal const val GITHUB_RELEASES_URL = "$REPO_URL/releases"
 private const val NEWPIPE_URL = "https://github.com/TeamNewPipe/NewPipeExtractor"
 private const val LICENSE_URL = "$REPO_URL/blob/main/License"
 private const val ARROW_PUZZLE_URL = "https://github.com/muhammadmarowan/arrow-puzzle/releases/latest"
@@ -80,16 +81,14 @@ private val AvatarSize = 52.dp
 private val IconTileSize = 38.dp
 private val IconTileShape = RoundedCornerShape(11.dp)
 
-/** Redesigned iOS-inspired About screen with an identity hero, grouped links and developer app card. */
+/** Redesigned About FedoraTube page with an identity hero, legal details and developer app card. */
 @Composable
 internal fun AboutScreen(
     onBack: (() -> Unit)?,
     highlight: String?,
     onOpenUpdate: () -> Unit = {},
 ) {
-    val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    val betaEnabled = isBetaProgramEnabled()
     var dialog by rememberSaveable { mutableStateOf<AboutDialog?>(null) }
     val open: (String) -> Unit = { url -> runCatching { uriHandler.openUri(url) } }
 
@@ -108,76 +107,30 @@ internal fun AboutScreen(
             }
         }
 
-        group(key = "about.links", header = R.string.settings_section_links) {
-            row(AboutIndex.github.key) { shape ->
-                AboutLinkRow(
+        aboutLegalGroup(
+            open = open,
+            onNotices = { dialog = AboutDialog.NOTICES },
+        )
+
+        group(key = "about.more", header = R.string.section_more_from_developer) {
+            row("about.more_from_developer") { shape ->
+                MoreFromDeveloperCard(
                     shape = shape,
-                    title = stringResource(R.string.github_label),
-                    subtitle = stringResource(R.string.github_subtitle),
-                    icon = if (betaEnabled) IosIcons.Code else null,
-                    painter = if (betaEnabled) null else painterResource(R.drawable.ic_github),
-                    onClick = { open(REPO_URL) },
+                    appName = "Arrow Puzzle",
+                    description = "Android logic puzzle game.",
+                    iconRes = R.drawable.ic_arrow_puzzle_logo,
+                    onDownloadClick = { open(ARROW_PUZZLE_URL) },
                 )
             }
-            if (!betaEnabled) {
-                row(AboutIndex.reddit.key) { shape ->
-                    AboutLinkRow(
-                        shape = shape,
-                        title = stringResource(R.string.about_reddit),
-                        subtitle = stringResource(R.string.about_reddit_subtitle),
-                        icon = IosIcons.ChatBubble,
-                        onClick = { open(DISCUSSIONS_URL) },
-                    )
-                }
-            }
         }
-
-        if (betaEnabled) {
-            aboutLegalGroup(
-                open = open,
-                onNotices = { dialog = AboutDialog.NOTICES },
-            )
-            aboutReportGroup(context)
-        } else {
-            aboutReportGroup(context)
-            aboutLegalGroup(
-                open = open,
-                onNotices = { dialog = AboutDialog.NOTICES },
-            )
-            group(key = "about.more", header = R.string.section_more_from_developer) {
-                row("about.more_from_developer") { shape ->
-                    MoreFromDeveloperCard(
-                        shape = shape,
-                        appName = "Arrow Puzzle",
-                        description = "Android logic puzzle game.",
-                        iconRes = R.drawable.ic_arrow_puzzle_logo,
-                        onDownloadClick = { open(ARROW_PUZZLE_URL) },
-                    )
-                }
-            }
-            item(key = "about.footer") {
-                AboutFooter()
-            }
+        item(key = "about.footer") {
+            AboutFooter()
         }
     }
 
     when (dialog) {
         AboutDialog.NOTICES -> NoticesDialog(onDismiss = { dialog = null })
         null -> Unit
-    }
-}
-
-private fun SettingsListScope.aboutReportGroup(context: Context) {
-    group(key = "about.report", header = R.string.section_report) {
-        row(AboutIndex.report.key) { shape ->
-            AboutLinkRow(
-                shape = shape,
-                title = stringResource(R.string.about_report),
-                subtitle = stringResource(R.string.about_report_subtitle),
-                icon = IosIcons.Mail,
-                onClick = { openReport(context) },
-            )
-        }
     }
 }
 

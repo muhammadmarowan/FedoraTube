@@ -1,3 +1,15 @@
+# FedoraTube v1.0.0.4-beta.7 (Prerelease)
+
+**Status:** Prerelease
+
+## Highlights
+
+- **Navigation Pill Fix**: Removed the press-and-hold grow/scale effect from the bottom navigation pill and its tab items; the indicator now only slides between tabs.
+- **Clean Playlist Menus**: Replaced the liquid-glass dropdown styling in playlist sort/overflow menus and video quick-action menus with standard solid Material surfaces.
+- **Playback in Feeds Moved**: Moved the "Playback in feeds" switch from Settings home into Settings › Player & playback.
+- **Strict Update Channels**: Stable builds now always receive stable updates and pre-release builds only receive pre-release updates. Stable users can no longer switch to pre-release updates from Settings; opting in requires installing a pre-release build, and pre-release builds no longer receive stable updates.
+- **Settings About Reorganization**: Moved Report a problem, GitHub and Community links from About FedoraTube into the Settings About section, and simplified the About FedoraTube page accordingly.
+
 # Fedora Tube v1.8.0 (Prerelease)
 
 **Release date:** 2026-11-20

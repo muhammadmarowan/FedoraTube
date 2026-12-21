@@ -31,6 +31,7 @@ class PlaybackSettingsViewModel
         private val overlay = PlayerOverlayPreferences()
 
         val backgroundPlay = preferences.backgroundPlayEnabled.asState(DEFAULT_BACKGROUND_PLAY_ENABLED)
+        val feedPlayback = preferences.feedPlaybackEnabled.asState(true)
         val autoplay = preferences.autoplayEnabled.asState(true)
         val startPaused = preferences.startVideosPaused.asState(false)
         val queueAutoplay = preferences.queueAutoplayEnabled.asState(true)
@@ -120,6 +121,8 @@ class PlaybackSettingsViewModel
         fun setLyricsTextAlign(value: String) = write { preferences.setLyricsTextAlign(value) }
 
         fun setBackgroundPlay(value: Boolean) = write { preferences.setBackgroundPlayEnabled(value) }
+
+        fun setFeedPlayback(value: Boolean) = write { preferences.setFeedPlaybackEnabled(value) }
 
         fun setStartPaused(value: Boolean) = write { preferences.setStartVideosPaused(value) }
 

@@ -43,28 +43,21 @@ internal fun parseGitHubReleases(json: String): List<GitHubRelease> =
     }.getOrDefault(emptyList())
 
 /**
- * [release] as an [AppRelease] when it is newer than [currentVersion], when a pre-release build is
- * promoted to a stable release of the same version, or when [forceChannelSwitch] is true; otherwise null.
+ * [release] as an [AppRelease] when it belongs to the running build's channel and is newer than
+ * [currentVersion]; otherwise null. A stable build only accepts stable releases and a pre-release
+ * build only accepts pre-releases, so crossing channels requires installing a build of that channel.
  */
 internal fun GitHubRelease.toAppReleaseIfNewer(
     currentVersion: String,
     supportedAbis: List<String>,
-    includeBeta: Boolean = false,
-    forceChannelSwitch: Boolean = false,
     currentIsPrerelease: Boolean = false,
 ): AppRelease? {
     if (draft || isNightlyRelease()) return null
-    if (!includeBeta && prerelease) return null
     if (tagName.isBlank()) return null
-    val isNewerVersion = AppVersions.isNewer(tagName, currentVersion)
-    val isSameVersion = AppVersions.isSame(tagName, currentVersion)
-    val isPromotedToStable = currentIsPrerelease && !prerelease && isSameVersion
-    // A channel switch may move between stable and pre-release builds of the same version, but it
-    // must never offer the same channel again or an older version as a downgrade (Android rejects
-    // those installs anyway).
-    val isSameVersionChannelSwitch =
-        forceChannelSwitch && isSameVersion && currentIsPrerelease != prerelease
-    if (!isNewerVersion && !isPromotedToStable && !isSameVersionChannelSwitch) return null
+    // Strict channel separation: pre-release builds never receive stable releases and stable
+    // builds never receive pre-releases.
+    if (prerelease != currentIsPrerelease) return null
+    if (!AppVersions.isNewer(tagName, currentVersion)) return null
     val apk = selectApk(assets, supportedAbis)?.toReleaseApk() ?: return null
     return AppRelease(
         // Keep a -beta.N suffix so pre-release channels get distinct keys and titles.
@@ -87,9 +80,12 @@ internal fun GitHubRelease.isNightlyRelease(): Boolean =
 internal fun GitHubRelease.isStableRelease(): Boolean =
     !prerelease && !draft && !isNightlyRelease()
 
-/** Eligible releases for the updater: allows prereleases when [includePrerelease] is true. */
-internal fun GitHubRelease.isEligibleRelease(includePrerelease: Boolean): Boolean =
-    !draft && !isNightlyRelease() && (includePrerelease || !prerelease)
+/**
+ * Eligible releases for the updater's channel: stable builds see only stable releases and
+ * pre-release builds see only pre-releases.
+ */
+internal fun GitHubRelease.isEligibleRelease(preReleaseChannel: Boolean): Boolean =
+    !draft && !isNightlyRelease() && prerelease == preReleaseChannel
 
 /**
  * The github-flavour APK for this device: the split build for its preferred ABI, else the universal

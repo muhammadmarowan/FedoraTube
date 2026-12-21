@@ -29,12 +29,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import com.fedoratube.org.R
 import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.layout.topbar.FlowTopBar
-import com.fedoratube.org.ui.components.shared.LiquidGlassDefaults
 
 /**
  * Top bar for playlist screens: playlist title beside back button, with Saved, Download, and Sort icons on the right.
@@ -119,8 +117,6 @@ internal fun PlaylistDetailTopBar(
                 }
             }
 
-            val isDarkGlass = LiquidGlassDefaults.isDarkSurface()
-
             // More options for user-created playlists (Edit / Delete)
             if (canEdit && (onEdit != null || onDeletePlaylist != null)) {
                 Box {
@@ -130,11 +126,6 @@ internal fun PlaylistDetailTopBar(
                     DropdownMenu(
                         expanded = overflowOpen,
                         onDismissRequest = { overflowOpen = false },
-                        shape = RoundedCornerShape(20.dp),
-                        containerColor = LiquidGlassDefaults.containerColor(isDark = isDarkGlass, darkAlpha = 0.90f, lightAlpha = 0.94f),
-                        border = LiquidGlassDefaults.borderStroke(isDark = isDarkGlass, width = 0.85.dp),
-                        tonalElevation = 0.dp,
-                        shadowElevation = 18.dp,
                     ) {
                         if (onEdit != null) {
                             DropdownMenuItem(
@@ -180,11 +171,6 @@ internal fun PlaylistDetailTopBar(
                     DropdownMenu(
                         expanded = sortMenuOpen,
                         onDismissRequest = { sortMenuOpen = false },
-                        shape = RoundedCornerShape(20.dp),
-                        containerColor = LiquidGlassDefaults.containerColor(isDark = isDarkGlass, darkAlpha = 0.90f, lightAlpha = 0.94f),
-                        border = LiquidGlassDefaults.borderStroke(isDark = isDarkGlass, width = 0.85.dp),
-                        tonalElevation = 0.dp,
-                        shadowElevation = 18.dp,
                     ) {
                         sortOptions.forEach { option ->
                             DropdownMenuItem(

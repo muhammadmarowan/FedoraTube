@@ -107,7 +107,7 @@ class GitHubReleaseTest {
 
     @Test
     fun `a stable release stays an update`() {
-        val stable = GitHubRelease(tagName = "v1.7.7", prerelease = false, draft = false)
+        val stable = GitHubRelease(tagName = "v1.7.7", prerelease = false, draft = false, assets = listOf(asset("flow.apk")))
 
         assertThat(stable.isStableRelease()).isTrue()
         assertThat(stable.toAppReleaseIfNewer("1.7.6", listOf("arm64-v8a"))?.version).isEqualTo("1.7.7")
@@ -116,5 +116,40 @@ class GitHubReleaseTest {
     @Test
     fun `the stable updater never picks a nightly apk`() {
         assertThat(selectApk(listOf(asset("flow-nightly-1430.apk")), listOf("arm64-v8a"))).isNull()
+    }
+
+    @Test
+    fun `a stable build never receives a prerelease even when newer`() {
+        val pre = GitHubRelease(tagName = "v1.8.0-beta.1", prerelease = true, assets = listOf(asset("flow-universal.apk")))
+
+        assertThat(pre.toAppReleaseIfNewer("1.7.6", listOf("arm64-v8a"), currentIsPrerelease = false)).isNull()
+    }
+
+    @Test
+    fun `a prerelease build never receives a stable release even when newer`() {
+        val stable = GitHubRelease(tagName = "v1.8.0", prerelease = false, assets = listOf(asset("flow-universal.apk")))
+
+        assertThat(stable.toAppReleaseIfNewer("1.0.0.4-beta.7", listOf("arm64-v8a"), currentIsPrerelease = true)).isNull()
+    }
+
+    @Test
+    fun `a prerelease build receives a newer prerelease`() {
+        val pre = GitHubRelease(tagName = "v1.0.0.4-beta.8", prerelease = true, assets = listOf(asset("flow-universal.apk")))
+
+        val release = pre.toAppReleaseIfNewer("1.0.0.4-beta.7", listOf("arm64-v8a"), currentIsPrerelease = true)
+
+        assertThat(release?.version).isEqualTo("1.0.0.4-beta.8")
+        assertThat(release?.isPrerelease).isTrue()
+    }
+
+    @Test
+    fun `release eligibility is strict per channel`() {
+        val stable = GitHubRelease(tagName = "v1.8.0", prerelease = false)
+        val pre = GitHubRelease(tagName = "v1.8.0-beta.1", prerelease = true)
+
+        assertThat(stable.isEligibleRelease(preReleaseChannel = false)).isTrue()
+        assertThat(pre.isEligibleRelease(preReleaseChannel = false)).isFalse()
+        assertThat(pre.isEligibleRelease(preReleaseChannel = true)).isTrue()
+        assertThat(stable.isEligibleRelease(preReleaseChannel = true)).isFalse()
     }
 }

@@ -28,5 +28,35 @@ internal object HomeIndex {
             availability = SettingAvailability.GithubOnly,
         )
 
-    val all = listOf(betaProgram, checkForUpdates)
+    val report =
+        SettingEntry(
+            key = "home.report",
+            title = R.string.about_report,
+            summary = R.string.about_report_subtitle,
+            keywords = R.string.settings_keywords_about,
+            section = R.string.settings_header_about,
+            destination = home,
+        )
+
+    val github =
+        SettingEntry(
+            key = "home.github",
+            title = R.string.github_label,
+            summary = R.string.github_subtitle,
+            keywords = R.string.settings_keywords_about,
+            section = R.string.settings_header_about,
+            destination = home,
+        )
+
+    val community =
+        SettingEntry(
+            key = "home.community",
+            title = R.string.about_reddit,
+            summary = R.string.about_reddit_subtitle,
+            keywords = R.string.settings_keywords_about,
+            section = R.string.settings_header_about,
+            destination = home,
+        )
+
+    val all = listOf(betaProgram, checkForUpdates, report, github, community)
 }

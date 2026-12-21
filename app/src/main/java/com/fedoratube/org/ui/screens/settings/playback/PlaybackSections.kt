@@ -5,6 +5,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fedoratube.org.R
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.settings.SettingsDestination
 import com.fedoratube.org.ui.components.settings.SettingsListScope
 import com.fedoratube.org.ui.components.settings.SettingsTarget
@@ -28,6 +29,12 @@ internal fun SettingsListScope.playbackSections(
     // 1. General Playback (Background play, Autoplay, Loop, Picture-in-Picture)
     group(key = "playback.general", header = R.string.playback_header) {
         switch(PlaybackIndex.backgroundPlay, viewModel.backgroundPlay, viewModel::setBackgroundPlay)
+        switch(
+            PlaybackIndex.feedPlayback,
+            viewModel.feedPlayback,
+            viewModel::setFeedPlayback,
+            icon = IosIcons.PlayRectangle,
+        )
         switch(PlaybackIndex.autoplay, viewModel.autoplay, viewModel::setAutoplay, enabled = !state.loopAll)
         switch(PlaybackIndex.loopAll, viewModel.loopAll, viewModel::setLoopAll)
         switch(PlaybackIndex.autoPip, viewModel.autoPip, viewModel::setAutoPip)

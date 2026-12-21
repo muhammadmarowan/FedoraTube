@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -27,6 +28,10 @@ import com.fedoratube.org.ui.components.settings.SettingsPage
 import com.fedoratube.org.ui.components.settings.SettingsTarget
 import com.fedoratube.org.ui.components.shared.FlowChoice
 import com.fedoratube.org.ui.components.shared.FlowChoiceDialog
+import com.fedoratube.org.ui.screens.settings.about.DISCUSSIONS_URL
+import com.fedoratube.org.ui.screens.settings.about.GITHUB_RELEASES_URL
+import com.fedoratube.org.ui.screens.settings.about.REPO_URL
+import com.fedoratube.org.ui.screens.settings.about.openReport
 import kotlinx.coroutines.launch
 
 @Composable
@@ -38,12 +43,9 @@ internal fun SettingsHomeScreen(
     viewModel: SettingsHomeViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val preferences = remember(context) { PlayerPreferences(context) }
-    val isFeedPlaybackEnabled by preferences.feedPlaybackEnabled.collectAsStateWithLifecycle(initialValue = true)
     val autoClearCacheHours by preferences.autoClearCacheHours.collectAsStateWithLifecycle(initialValue = 12)
-    val betaProgramEnabled by preferences.betaProgramEnabled.collectAsStateWithLifecycle(
-        initialValue = BuildConfig.IS_PRE_RELEASE,
-    )
     val coroutineScope = rememberCoroutineScope()
 
     val deepFlow by viewModel.deepFlow.collectAsStateWithLifecycle()
@@ -78,9 +80,7 @@ internal fun SettingsHomeScreen(
                     persona = persona,
                     deepFlow = deepFlow,
                     updateCheckingLabel = checkingLabel.takeIf { updateCheck == UpdateCheckState.Checking },
-                    isFeedPlaybackEnabled = isFeedPlaybackEnabled,
                     autoClearCacheHours = autoClearCacheHours,
-                    betaProgramEnabled = betaProgramEnabled,
                 ),
             actions =
                 SettingsHomeActions(
@@ -93,11 +93,11 @@ internal fun SettingsHomeScreen(
                     onCheckForUpdates = {
                         viewModel.checkForUpdates()
                     },
-                    onFeedPlaybackChange = { enabled ->
-                        coroutineScope.launch { preferences.setFeedPlaybackEnabled(enabled) }
-                    },
                     onAutoClearCacheClick = { showAutoClearDialog = true },
-                    onToggleBetaProgram = viewModel::onToggleBetaProgram,
+                    onOpenReleases = { runCatching { uriHandler.openUri(GITHUB_RELEASES_URL) } },
+                    onReportProblem = { openReport(context) },
+                    onOpenGithub = { runCatching { uriHandler.openUri(REPO_URL) } },
+                    onOpenCommunity = { runCatching { uriHandler.openUri(DISCUSSIONS_URL) } },
                 ),
         )
     }

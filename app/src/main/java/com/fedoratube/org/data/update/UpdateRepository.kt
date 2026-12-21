@@ -3,7 +3,6 @@ package com.fedoratube.org.data.update
 import android.os.Build
 import com.fedoratube.org.BuildConfig
 import com.fedoratube.org.data.local.LocalDataManager
-import com.fedoratube.org.data.local.PlayerPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,7 +56,6 @@ class UpdateRepository
     constructor(
         private val client: OkHttpClient,
         private val dataManager: LocalDataManager,
-        private val playerPreferences: PlayerPreferences,
     ) {
         private val mutex = Mutex()
         private val _latest = MutableStateFlow<AppRelease?>(null)
@@ -69,9 +67,8 @@ class UpdateRepository
         /** All releases fetched from GitHub. */
         val allReleases: StateFlow<List<GitHubRelease>> = _allReleases.asStateFlow()
 
-        /** Asks GitHub now. Throws when the request fails, so a check the user started can say so. */
-        suspend fun fetch(forceBeta: Boolean? = null, forceChannelSwitch: Boolean = false): AppRelease? =
-            mutex.withLock { fetchLocked(forceBeta = forceBeta, forceChannelSwitch = forceChannelSwitch) }
+        /** Asks GitHub now on the installed build's channel. Throws when the request fails. */
+        suspend fun fetch(): AppRelease? = mutex.withLock { fetchLocked() }
 
         /**
          * For the automatic checks: fetches only once the cooldown has passed, and returns a release
@@ -105,33 +102,27 @@ class UpdateRepository
 
         suspend fun skip(versionKey: String) = dataManager.setSkippedUpdateVersion(versionKey)
 
-        private suspend fun fetchLocked(
-            forceBeta: Boolean? = null,
-            forceChannelSwitch: Boolean = false,
-        ): AppRelease? {
-            // Beta Program ON: every release including pre-releases. OFF: the stable channel only.
-            // Read the persisted switch here (not only the UI mirror) so background workers that
-            // start without the app UI still follow the user's latest channel choice.
-            val includePrerelease = forceBeta ?: playerPreferences.betaProgramEnabled.first()
+        private suspend fun fetchLocked(): AppRelease? {
+            // The installed build alone decides the channel: stable builds only receive stable
+            // releases, and pre-release builds only receive pre-releases. There is no in-app
+            // switch that can cross channels; installing a build of that channel is the opt-in.
+            val preReleaseChannel = BuildConfig.IS_PRE_RELEASE
             val userAgent = "FedoraTube/${BuildConfig.VERSION_NAME}"
             val parsed =
                 withContext(Dispatchers.IO) {
-                    if (includePrerelease) {
-                        fetchNewestRelease(userAgent, includePrerelease = true)
-                            ?: fetchFromReleasesAtomFallback(userAgent, includePrerelease = true)
-                            ?: fetchStableLatest(userAgent)
+                    if (preReleaseChannel) {
+                        fetchNewestRelease(userAgent, preReleaseChannel = true)
+                            ?: fetchFromReleasesAtomFallback(userAgent, preReleaseChannel = true)
                             ?: throw IOException("Update check failed")
                     } else {
                         fetchStableLatest(userAgent)
-                            ?: fetchFromReleasesAtomFallback(userAgent, includePrerelease = false)
+                            ?: fetchFromReleasesAtomFallback(userAgent, preReleaseChannel = false)
                             ?: throw IOException("Update check failed")
                     }
                 }
             val release = parsed.toAppReleaseIfNewer(
                 BuildConfig.VERSION_NAME,
                 Build.SUPPORTED_ABIS.toList(),
-                includeBeta = includePrerelease,
-                forceChannelSwitch = forceChannelSwitch,
                 currentIsPrerelease = BuildConfig.IS_PRE_RELEASE,
             )
             dataManager.setLastUpdateCheck(System.currentTimeMillis())
@@ -139,10 +130,10 @@ class UpdateRepository
             return release
         }
 
-        /** Reads `/releases` and chooses the newest eligible release, pre-releases included. */
+        /** Reads `/releases` and chooses the newest release on the requested channel. */
         private fun fetchNewestRelease(
             userAgent: String,
-            includePrerelease: Boolean,
+            preReleaseChannel: Boolean,
         ): GitHubRelease? {
             val request =
                 Request
@@ -159,7 +150,7 @@ class UpdateRepository
             }
             val body = response.body.string()
             response.close()
-            val releases = parseGitHubReleases(body).filter { it.isEligibleRelease(includePrerelease) }
+            val releases = parseGitHubReleases(body).filter { it.isEligibleRelease(preReleaseChannel) }
             if (releases.isEmpty()) return null
             _allReleases.value = releases
             return releases.reduce { best, candidate ->
@@ -205,7 +196,7 @@ class UpdateRepository
          */
         private fun fetchFromReleasesAtomFallback(
             userAgent: String,
-            includePrerelease: Boolean,
+            preReleaseChannel: Boolean,
         ): GitHubRelease? {
             val atomRequest =
                 Request
@@ -237,7 +228,7 @@ class UpdateRepository
                         title.contains("pre-release", ignoreCase = true) ||
                             title.contains("beta", ignoreCase = true) ||
                             tag.contains("beta", ignoreCase = true)
-                    if (!includePrerelease && isPre) return@mapNotNull null
+                    if (isPre != preReleaseChannel) return@mapNotNull null
                     val updated = updatedRegex.find(entryXml)?.groupValues?.get(1)?.trim()
 
                     val abis = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86", "universal")

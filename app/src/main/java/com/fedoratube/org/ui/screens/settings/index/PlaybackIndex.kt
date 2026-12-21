@@ -15,6 +15,14 @@ internal object PlaybackIndex {
             section = R.string.playback_header,
             destination = page,
         )
+    val feedPlayback =
+        SettingEntry(
+            key = "playback.feed_playback",
+            title = R.string.feed_playback_title,
+            summary = R.string.feed_playback_summary,
+            section = R.string.playback_header,
+            destination = page,
+        )
     val startPaused =
         SettingEntry(
             key = "playback.start_paused",
@@ -536,6 +544,7 @@ internal object PlaybackIndex {
     val all =
         listOf(
             backgroundPlay,
+            feedPlayback,
             startPaused,
             autoplay,
             queueAutoplay,

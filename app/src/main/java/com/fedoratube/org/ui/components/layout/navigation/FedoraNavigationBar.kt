@@ -2,8 +2,6 @@ package com.fedoratube.org.ui.components.layout.navigation
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -122,7 +120,6 @@ internal fun FedoraNavigationBar(
             }
         }
 
-    var isPressed by remember { mutableStateOf(false) }
     var isDragging by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val indicatorOffset = remember { Animatable(selectedIndex.toFloat()) }
@@ -140,12 +137,6 @@ internal fun FedoraNavigationBar(
         }
     }
 
-    val isLensActive by remember(selectedIndex) {
-        derivedStateOf {
-            isPressed || isDragging || abs(indicatorOffset.value - selectedIndex.toFloat()) > 0.04f
-        }
-    }
-
     val activeVisualIndex by remember(selectedIndex, totalTabsCount) {
         derivedStateOf {
             if (isDragging) {
@@ -155,22 +146,6 @@ internal fun FedoraNavigationBar(
             }
         }
     }
-
-    val lensMorph by animateFloatAsState(
-        targetValue = if (isLensActive) 1f else 0f,
-        animationSpec =
-            spring(
-                dampingRatio = 0.72f,
-                stiffness = 420f,
-            ),
-        label = "liquidGlassLensMorph",
-    )
-
-    val capsuleScale by animateFloatAsState(
-        targetValue = if (isDragging) 1.022f else 1f,
-        animationSpec = spring(dampingRatio = 0.74f, stiffness = Spring.StiffnessMedium),
-        label = "navCapsuleScale",
-    )
 
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
@@ -200,10 +175,6 @@ internal fun FedoraNavigationBar(
         Surface(
             modifier =
                 Modifier
-                    .graphicsLayer {
-                        scaleX = capsuleScale
-                        scaleY = capsuleScale
-                    }
                     .wrapContentWidth()
                     .height(FlowNavigationDefaults.BarHeight),
             shape = CircleShape,
@@ -295,7 +266,6 @@ internal fun FedoraNavigationBar(
                                 var hasDragged = false
                                 val touchSlop = viewConfiguration.touchSlop
                                 var currentSlot = (startX / tabWidthPx).toInt().coerceIn(0, totalTabsCount - 1)
-                                isPressed = true
 
                                 try {
                                     while (true) {
@@ -375,7 +345,6 @@ internal fun FedoraNavigationBar(
                                         }
                                     }
                                 } finally {
-                                    isPressed = false
                                     isDragging = false
                                 }
                             }
@@ -388,9 +357,6 @@ internal fun FedoraNavigationBar(
                         Modifier
                             .graphicsLayer {
                                 translationX = indicatorOffset.value * tabWidthPx
-                                val velocityStretch = (abs(indicatorOffset.velocity) * 0.012f).coerceIn(0f, 0.06f)
-                                scaleX = 1f + 0.045f * lensMorph + velocityStretch
-                                scaleY = 1f + 0.035f * lensMorph
                             }
                             .width(tabWidth)
                             .fillMaxHeight()
@@ -542,11 +508,6 @@ private fun AnimatedNavTabItem(
     accentColor: Color,
     inactiveColor: Color,
 ) {
-    val itemScale by animateFloatAsState(
-        targetValue = if (highlighted) 1.05f else 0.97f,
-        animationSpec = spring(dampingRatio = 0.68f, stiffness = 400f),
-        label = "iosNavItemScale",
-    )
     val contentColor by animateColorAsState(
         targetValue = if (highlighted) accentColor else inactiveColor,
         animationSpec = tween(durationMillis = 140),
@@ -554,13 +515,7 @@ private fun AnimatedNavTabItem(
     )
     val label = stringResource(tab.labelRes)
     Column(
-        modifier =
-            Modifier
-                .graphicsLayer {
-                    scaleX = itemScale
-                    scaleY = itemScale
-                }
-                .semantics { this.selected = selected },
+        modifier = Modifier.semantics { this.selected = selected },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

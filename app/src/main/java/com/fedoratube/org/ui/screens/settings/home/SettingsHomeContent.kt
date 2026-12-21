@@ -15,11 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CleaningServices
-import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Science
-import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -50,10 +46,8 @@ import com.fedoratube.org.ui.components.settings.SettingsGroupScope
 import com.fedoratube.org.ui.components.settings.SettingsListScope
 import com.fedoratube.org.ui.components.settings.SettingsTarget
 import com.fedoratube.org.ui.components.settings.nav
-import com.fedoratube.org.ui.components.settings.switch
 import com.fedoratube.org.ui.components.shared.DeepFlowState
 import com.fedoratube.org.ui.components.shared.FlowNavRow
-import com.fedoratube.org.ui.components.shared.FlowSwitchRow
 import com.fedoratube.org.ui.components.shared.deepFlowStatus
 import com.fedoratube.org.ui.screens.settings.index.DestinationIndex
 import com.fedoratube.org.ui.screens.settings.index.HomeIndex
@@ -68,9 +62,7 @@ internal data class SettingsHomeState(
     val deepFlow: DeepFlowState,
     /** Shown on the update row while a check the user started is running; null when idle. */
     val updateCheckingLabel: String?,
-    val isFeedPlaybackEnabled: Boolean = true,
     val autoClearCacheHours: Int = 12,
-    val betaProgramEnabled: Boolean = BuildConfig.IS_PRE_RELEASE,
 )
 
 internal class SettingsHomeActions(
@@ -81,9 +73,11 @@ internal class SettingsHomeActions(
     val onScrobbleChange: (Boolean) -> Unit,
     val onShowOnSearchChange: (Boolean) -> Unit,
     val onCheckForUpdates: () -> Unit,
-    val onFeedPlaybackChange: (Boolean) -> Unit = {},
     val onAutoClearCacheClick: () -> Unit = {},
-    val onToggleBetaProgram: (Boolean) -> Unit = {},
+    val onOpenReleases: () -> Unit = {},
+    val onReportProblem: () -> Unit = {},
+    val onOpenGithub: () -> Unit = {},
+    val onOpenCommunity: () -> Unit = {},
 )
 
 /** The settings list when no search is running. */
@@ -101,16 +95,6 @@ internal fun SettingsListScope.homeContent(
         )
 
     group(key = "home.playback", header = R.string.settings_playback_title) {
-        row("home.general.feed_playback") { shape ->
-            FlowSwitchRow(
-                title = stringResource(R.string.feed_playback_title),
-                supportingText = stringResource(R.string.feed_playback_summary),
-                checked = state.isFeedPlaybackEnabled,
-                onCheckedChange = actions.onFeedPlaybackChange,
-                leadingIcon = IosIcons.PlayRectangle,
-                shape = shape,
-            )
-        }
         page(SettingsDestination.PLAYBACK)
         page(SettingsDestination.QUALITY)
     }
@@ -135,11 +119,18 @@ internal fun SettingsListScope.homeContent(
             )
         }
         row("home.beta_program") { shape ->
-            FlowSwitchRow(
+            val summary =
+                stringResource(
+                    if (BuildConfig.IS_PRE_RELEASE) {
+                        R.string.settings_beta_program_active_summary
+                    } else {
+                        R.string.settings_beta_program_stable_summary
+                    },
+                )
+            FlowNavRow(
                 title = stringResource(R.string.settings_beta_program_title),
-                supportingText = stringResource(R.string.settings_beta_program_summary),
-                checked = state.betaProgramEnabled,
-                onCheckedChange = actions.onToggleBetaProgram,
+                supportingText = summary,
+                onClick = actions.onOpenReleases,
                 leadingIcon = Icons.Outlined.Science,
                 shape = shape,
             )
@@ -157,6 +148,21 @@ internal fun SettingsListScope.homeContent(
                 icon = HomeRowIcons.Updates,
             )
         }
+        nav(
+            HomeIndex.report,
+            onClick = actions.onReportProblem,
+            icon = IosIcons.Mail,
+        )
+        nav(
+            HomeIndex.github,
+            onClick = actions.onOpenGithub,
+            icon = IosIcons.Code,
+        )
+        nav(
+            HomeIndex.community,
+            onClick = actions.onOpenCommunity,
+            icon = IosIcons.ChatBubble,
+        )
     }
 }
 

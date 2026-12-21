@@ -95,7 +95,6 @@ import com.fedoratube.org.ui.components.shared.FlowErrorState
 import com.fedoratube.org.ui.components.shared.FlowLoadingIndicator
 import com.fedoratube.org.ui.components.shared.FlowMaxContentWidth
 import com.fedoratube.org.ui.components.shared.FlowSectionHeader
-import com.fedoratube.org.ui.isBetaProgramEnabled
 import kotlinx.coroutines.flow.collectLatest
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -225,7 +224,7 @@ private fun UpToDateHeroCard(
     onCheckAgain: () -> Unit,
     isChecking: Boolean = false,
 ) {
-    val betaEnabled = isBetaProgramEnabled()
+    val preReleaseChannel = BuildConfig.IS_PRE_RELEASE
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -268,7 +267,7 @@ private fun UpToDateHeroCard(
 
             Text(
                 text =
-                    if (betaEnabled) {
+                    if (preReleaseChannel) {
                         "You are running the latest pre-release build"
                     } else {
                         "You are currently running the latest official version"
@@ -321,7 +320,7 @@ private fun UpToDateHeroCard(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = if (betaEnabled) "Pre-Release" else "Official Release",
+                            text = if (preReleaseChannel) "Pre-Release" else "Official Release",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -401,13 +400,9 @@ private fun UpdateAvailableHeroCard(
                             modifier = Modifier.size(24.dp),
                         )
                     }
-                    val isPromotionToStable =
-                        BuildConfig.IS_PRE_RELEASE &&
-                            !release.isPrerelease &&
-                            AppVersions.isSame(release.version, currentVersion)
                     Column {
                         Text(
-                            text = if (isPromotionToStable) "Stable Release Ready" else "New Update Available",
+                            text = "New Update Available",
                             style =
                                 MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
@@ -439,11 +434,6 @@ private fun UpdateAvailableHeroCard(
                 }
             }
 
-            val isSameVersionPromotion =
-                BuildConfig.IS_PRE_RELEASE &&
-                    !release.isPrerelease &&
-                    AppVersions.isSame(release.version, currentVersion)
-
             // Version transition card
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -462,12 +452,7 @@ private fun UpdateAvailableHeroCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text =
-                                if (isSameVersionPromotion) {
-                                    "v${AppVersions.normalize(currentVersion)} (Pre)"
-                                } else {
-                                    "v${AppVersions.normalize(currentVersion)}"
-                                },
+                            text = "v${AppVersions.normalize(currentVersion)}",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface,
                         )
@@ -487,12 +472,7 @@ private fun UpdateAvailableHeroCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text =
-                                if (isSameVersionPromotion) {
-                                    "v${release.version} (Stable)"
-                                } else {
-                                    "v${release.version}"
-                                },
+                            text = "v${release.version}",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
