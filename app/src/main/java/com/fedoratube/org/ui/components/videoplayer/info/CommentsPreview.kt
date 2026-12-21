@@ -102,16 +102,7 @@ internal fun CommentsPreview(
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-            } else {
-                Spacer(modifier = Modifier.height(8.dp))
             }
-            // The prompt is always part of the card, including videos that already show a
-            // latest comment or have the latest-comment preview turned off.
-            Text(
-                text = stringResource(R.string.add_comment_placeholder),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

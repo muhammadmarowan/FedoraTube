@@ -223,94 +223,90 @@ private fun ShareVideoSheet(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.share_sheet_title).uppercase(),
-                    style =
-                        MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 0.8.sp,
-                        ),
-                    color = onSurfaceVariant,
-                )
-            }
-
-            Spacer(Modifier.height(10.dp))
-
+            Spacer(Modifier.height(6.dp))
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = cardColor,
                 tonalElevation = 0.dp,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    ShareOptionRow(
-                        icon = IosIcons.Link,
-                        title = stringResource(R.string.share_copy_link),
-                        supporting = linkUrl,
-                        onClick = onCopyLink,
-                    )
-                    if (timestampSeconds != null) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 66.dp, end = 16.dp),
-                            thickness = 0.55.dp,
-                            color = onSurface.copy(alpha = 0.10f),
-                        )
-                        ShareOptionRow(
-                            icon = IosIcons.Clock,
-                            title = stringResource(R.string.share_with_timestamp),
-                            supporting = stringResource(R.string.share_with_timestamp_summary, formatTimestamp(timestampSeconds)),
-                            onClick = { onShareWithTimestamp(timestampSeconds) },
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    items(targets, key = { it.packageName }) { target ->
+                        ShareTargetItem(target = target, onClick = { onShareViaApp(target.packageName) })
+                    }
+                    item(key = "copy_link") {
+                        ShareActionCircleItem(
+                            icon = IosIcons.Link,
+                            label = stringResource(R.string.share_copy_link),
+                            onClick = onCopyLink,
                         )
                     }
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 66.dp, end = 16.dp),
-                        thickness = 0.55.dp,
-                        color = onSurface.copy(alpha = 0.10f),
-                    )
-                    ShareOptionRow(
-                        icon = IosIcons.Ellipsis,
-                        title = stringResource(R.string.more_options),
-                        onClick = onMoreOptions,
-                    )
-                }
-            }
-
-            if (targets.isNotEmpty()) {
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    text = stringResource(R.string.share_via_apps),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-                Spacer(Modifier.height(8.dp))
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = cardColor,
-                    tonalElevation = 0.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        items(targets, key = { it.packageName }) { target ->
-                            ShareTargetItem(target = target, onClick = { onShareViaApp(target.packageName) })
+                    if (timestampSeconds != null) {
+                        item(key = "share_timestamp") {
+                            ShareActionCircleItem(
+                                icon = IosIcons.Clock,
+                                label = formatTimestamp(timestampSeconds),
+                                onClick = { onShareWithTimestamp(timestampSeconds) },
+                            )
                         }
+                    }
+                    item(key = "more_options") {
+                        ShareActionCircleItem(
+                            icon = IosIcons.Ellipsis,
+                            label = stringResource(R.string.more_options),
+                            onClick = onMoreOptions,
+                        )
                     }
                 }
             }
 
             Spacer(Modifier.height(12.dp))
         }
+    }
+}
+
+@Composable
+private fun ShareActionCircleItem(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier =
+            Modifier
+                .width(72.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(onClick = onClick)
+                .padding(vertical = 6.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = colors.surfaceContainerHighest,
+            contentColor = colors.onSurface,
+            modifier = Modifier.size(48.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

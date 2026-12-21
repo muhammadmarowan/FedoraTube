@@ -281,6 +281,8 @@ fun SubscriptionsScreen(
                                     DropdownMenu(
                                         expanded = showSortMenu,
                                         onDismissRequest = { showSortMenu = false },
+                                        shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                     ) {
                                         Text(
                                             text = stringResource(R.string.subscriptions_sort_label),

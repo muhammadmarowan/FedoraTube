@@ -218,7 +218,7 @@ fun SettingsMenuDialog(
     if (enableVerticalDismiss) {
         FlowCenteredPopupDialog(
             onDismissRequest = onDismiss,
-            containerColor = Color.Black,
+            containerColor = Color(0xFF212121),
             modifier = modifier,
         ) {
             if (currentPage != PlayerSettingsPage.Main && currentPage != PlayerSettingsPage.Speed) {
@@ -238,7 +238,7 @@ fun SettingsMenuDialog(
     } else {
         Surface(
             modifier = modifier.fillMaxSize(),
-            color = Color.Black,
+            color = Color(0xFF212121),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 FlowSheetHeader(

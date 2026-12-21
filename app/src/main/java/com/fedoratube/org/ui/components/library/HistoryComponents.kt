@@ -217,27 +217,6 @@ internal fun HistoryList(
                 }
             }
         }
-
-        FastScrollbar(
-            state = listState,
-            modifier =
-                Modifier
-                    .align(Alignment.CenterEnd)
-                    .fillMaxHeight()
-                    .padding(vertical = ScrollbarInset),
-            tickKey = { listState.firstVisibleSectionTimestamp() },
-            bubble = {
-                val sectionTimestamp by remember(listState) {
-                    derivedStateOf { listState.firstVisibleSectionTimestamp() }
-                }
-                sectionTimestamp?.let { timestamp ->
-                    Text(
-                        text = sectionTitle(timestamp, today),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                }
-            },
-        )
     }
 }
 

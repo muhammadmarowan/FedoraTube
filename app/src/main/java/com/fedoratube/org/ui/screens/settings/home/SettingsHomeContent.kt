@@ -90,18 +90,6 @@ internal fun SettingsListScope.homeContent(
             showChevron = state.selected == null,
         )
 
-    group(key = "home.playback", header = R.string.settings_playback_title) {
-        page(SettingsDestination.PLAYBACK)
-        page(SettingsDestination.QUALITY)
-    }
-
-    group(key = "home.content", header = R.string.settings_history_title) {
-        page(SettingsDestination.TOPICS)
-        page(SettingsDestination.HISTORY)
-        page(SettingsDestination.HIDDEN_CONTENT)
-        page(SettingsDestination.WELLBEING)
-    }
-
     group(key = "home.general", header = R.string.settings_group_general) {
         page(SettingsDestination.LANGUAGE_REGION)
         page(SettingsDestination.NOTIFICATIONS)
@@ -115,6 +103,19 @@ internal fun SettingsListScope.homeContent(
             )
         }
     }
+
+    group(key = "home.playback", header = R.string.settings_playback_title) {
+        page(SettingsDestination.PLAYBACK)
+        page(SettingsDestination.QUALITY)
+    }
+
+    group(key = "home.content", header = R.string.settings_history_title) {
+        page(SettingsDestination.TOPICS)
+        page(SettingsDestination.HISTORY)
+        page(SettingsDestination.HIDDEN_CONTENT)
+        page(SettingsDestination.WELLBEING)
+    }
+
     group(key = "home.about", header = R.string.settings_header_about) {
         if (BuildConfig.UPDATER_ENABLED) {
             nav(
