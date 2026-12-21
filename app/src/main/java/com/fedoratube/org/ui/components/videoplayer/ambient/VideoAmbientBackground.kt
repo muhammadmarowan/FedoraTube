@@ -101,10 +101,7 @@ fun VideoAmbientBackground(
                 modifier = Modifier.matchParentSize(),
             )
         }
-        AmbientEdgeMask(
-            videoAspect = videoAspect,
-            modifier = Modifier.matchParentSize(),
-        )
+        // Uniform ambient glow without outer edge fade
     }
 }
 

@@ -59,8 +59,7 @@ private fun PlayerLabelPill(
             haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
             onClick()
         },
-        color = LiquidGlassDefaults.mediaOverlayColor(alpha = 0.56f),
-        border = LiquidGlassDefaults.mediaOverlayBorder(width = 0.75.dp),
+        color = Color.Black.copy(alpha = 0.55f),
         shape = CircleShape,
         modifier =
             Modifier
@@ -175,15 +174,14 @@ internal fun PlayerBottomBar(
                     onClick = { if (isLive) actions.onLiveClick() else actions.onToggleRemainingTime() },
                     modifier = Modifier.height(metrics.pillHeight),
                     containerColor =
-                        if (isPortraitFullscreen) Color.Transparent else LiquidGlassDefaults.mediaOverlayColor(alpha = 0.56f),
+                        if (isPortraitFullscreen) Color.Transparent else Color.Black.copy(alpha = 0.55f),
                     isLayerVisible = isLayerVisible,
                 )
 
                 if (currentChapter != null) {
                     Surface(
                         onClick = actions.onChapterClick,
-                        color = LiquidGlassDefaults.mediaOverlayColor(alpha = 0.56f),
-                        border = LiquidGlassDefaults.mediaOverlayBorder(width = 0.75.dp),
+                        color = Color.Black.copy(alpha = 0.55f),
                         shape = CircleShape,
                         modifier = Modifier.height(metrics.pillHeight),
                     ) {

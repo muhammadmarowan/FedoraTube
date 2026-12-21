@@ -162,8 +162,43 @@ internal fun InlineFeedPlayerView(
             val doubleTapSeekSeconds by remember(context) {
                 com.fedoratube.org.data.local.PlayerPreferences(context).doubleTapSeekSeconds
             }.collectAsStateWithLifecycle(initialValue = 10)
+            var seekOverlaySeq by remember { mutableStateOf(0) }
+            var showSeekOverlay by remember { mutableStateOf(false) }
 
-            // Top right frosted iOS glass controls: Mute + Fast-forward (single crisp circle, no 48dp IconButton halo)
+            androidx.compose.runtime.LaunchedEffect(seekOverlaySeq) {
+                if (seekOverlaySeq > 0) {
+                    showSeekOverlay = true
+                    kotlinx.coroutines.delay(550)
+                    showSeekOverlay = false
+                }
+            }
+
+            // Seek-forward feedback overlay animation (like inside player)
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showSeekOverlay,
+                enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.85f),
+                exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(targetScale = 1.08f),
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 36.dp),
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        imageVector = IosIcons.ForwardFill,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(28.dp),
+                    )
+                    Text(
+                        text = "+${doubleTapSeekSeconds}s",
+                        color = Color.White,
+                        style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+
+            // Top right Android-style controls: Mute + Fast-forward
             Column(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -184,6 +219,7 @@ internal fun InlineFeedPlayerView(
                         onClick = {
                             val target = (currentPositionMs + doubleTapSeekSeconds * 1000L).coerceAtMost(durationMs)
                             FeedPlaybackManager.seekTo(target)
+                            seekOverlaySeq += 1
                         },
                     )
                 }
@@ -303,17 +339,7 @@ private fun FeedOverlayGlassButton(
         modifier = Modifier
             .size(36.dp)
             .clip(CircleShape)
-            .background(Color(0xB8141418))
-            .border(
-                width = 0.75.dp,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = 0.30f),
-                        Color.White.copy(alpha = 0.10f),
-                    ),
-                ),
-                shape = CircleShape,
-            )
+            .background(Color.Black.copy(alpha = 0.60f))
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(bounded = true, color = Color.White),

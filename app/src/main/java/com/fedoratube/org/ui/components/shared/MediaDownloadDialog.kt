@@ -124,71 +124,6 @@ fun MediaDownloadDialog(
                     .fillMaxWidth()
                     .padding(horizontal = if (betaEnabled) 0.dp else 16.dp, vertical = 4.dp),
         ) {
-            // Header Card with Video Thumbnail + Title + Close button
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = cardColor,
-                border = cardBorder,
-                tonalElevation = 0.dp,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .then(if (betaEnabled) Modifier.padding(horizontal = 16.dp) else Modifier),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AsyncImage(
-                        model = thumbnailUrlOrNull(video.thumbnailUrl),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier =
-                            Modifier
-                                .width(72.dp)
-                                .aspectRatio(16f / 9f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .border(0.75.dp, onSurface.copy(alpha = 0.12f), RoundedCornerShape(10.dp)),
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.download_video),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp),
-                            color = onSurface,
-                            maxLines = 1,
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = video.title,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                .clickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = IosIcons.Xmark,
-                            contentDescription = stringResource(R.string.close),
-                            tint = onSurfaceVariant,
-                            modifier = Modifier.size(14.dp),
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(14.dp))
-
             Text(
                 text = stringResource(R.string.select_quality).uppercase(),
                 style =
@@ -254,16 +189,9 @@ fun MediaDownloadDialog(
                     itemsIndexed(distinctFormats) { streamIndex, format ->
                         val codecKey = DownloadStreamPolicy.videoCodecKey(format)
                         val qualityHeight = DownloadStreamPolicy.videoHeight(format)
-                        val qualityLabel = DownloadStreamPolicy.videoQualityLabel(format, hdrLabel)
+                        val qualityLabel = if (qualityHeight > 0) "${qualityHeight}p" else DownloadStreamPolicy.videoQualityLabel(format, hdrLabel)
                         val sizeText =
                             approxDownloadSizeLabel(streamSizes[VideoCodecUtils.streamSizeKey(qualityHeight, codecKey)])
-                        val resBadge =
-                            when {
-                                qualityHeight >= 2160 -> R.string.filter_4k
-                                qualityHeight >= 1440 -> R.string.quality_badge_2k
-                                qualityHeight >= 1080 -> R.string.filter_hd
-                                else -> null
-                            }
 
                         FlowNavRow(
                             title = qualityLabel,
@@ -272,42 +200,12 @@ fun MediaDownloadDialog(
                             shape = flowRowGroupShape(streamIndex, distinctFormats.size),
                             onClick = { startDownload(format) },
                             trailingContent = {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    if (resBadge != null) {
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = accent.copy(alpha = 0.16f),
-                                            contentColor = accent,
-                                        ) {
-                                            Text(
-                                                text = stringResource(resBadge),
-                                                style =
-                                                    MaterialTheme.typography.labelSmall.copy(
-                                                        fontWeight = FontWeight.Bold,
-                                                    ),
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                            )
-                                        }
-                                    }
-                                    Box(
-                                        modifier =
-                                            Modifier
-                                                .size(34.dp)
-                                                .clip(CircleShape)
-                                                .background(accent.copy(alpha = 0.14f)),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            imageVector = IosIcons.ArrowDownCircle,
-                                            contentDescription = stringResource(R.string.download),
-                                            tint = accent,
-                                            modifier = Modifier.size(19.dp),
-                                        )
-                                    }
-                                }
+                                Icon(
+                                    imageVector = IosIcons.ArrowDownCircle,
+                                    contentDescription = stringResource(R.string.download),
+                                    tint = Color.White,
+                                    modifier = Modifier.size(24.dp),
+                                )
                             },
                         )
                     }

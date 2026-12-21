@@ -51,19 +51,7 @@ internal fun PlayerPillIconButton(
                 .clip(CircleShape)
                 .then(
                     if (hasGlass) {
-                        Modifier
-                            .background(LiquidGlassDefaults.mediaOverlayColor(alpha = 0.56f))
-                            .background(
-                                Brush.verticalGradient(
-                                    colors =
-                                        listOf(
-                                            Color.White.copy(alpha = 0.14f),
-                                            Color.Transparent,
-                                            Color.Black.copy(alpha = 0.14f),
-                                        ),
-                                ),
-                            )
-                            .border(LiquidGlassDefaults.mediaOverlayBorder(width = 0.75.dp), CircleShape)
+                        Modifier.background(Color.Black.copy(alpha = 0.55f))
                     } else {
                         Modifier
                     },

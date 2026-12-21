@@ -132,18 +132,7 @@ internal fun PlayerTransportControls(
                         .size(PlayPauseButtonSize)
                         .pressScale(playPauseInteractionSource, pressedScale = 0.88f)
                         .clip(CircleShape)
-                        .background(LiquidGlassDefaults.mediaOverlayColor(alpha = 0.60f))
-                        .background(
-                            Brush.verticalGradient(
-                                colors =
-                                    listOf(
-                                        Color.White.copy(alpha = 0.16f),
-                                        Color.Transparent,
-                                        Color.Black.copy(alpha = 0.16f),
-                                    ),
-                            ),
-                        )
-                        .border(LiquidGlassDefaults.mediaOverlayBorder(width = 0.9.dp), CircleShape)
+                        .background(Color.Black.copy(alpha = 0.55f))
                         .clickable(
                             interactionSource = playPauseInteractionSource,
                             indication = ripple(bounded = true, color = Color.White),
