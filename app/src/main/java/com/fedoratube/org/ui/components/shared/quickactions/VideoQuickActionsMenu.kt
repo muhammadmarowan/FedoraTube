@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -59,7 +60,7 @@ fun VideoQuickActionsMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         shape = RoundedCornerShape(22.dp),
-        containerColor = LiquidGlassDefaults.containerColor(isDark = isDark, darkAlpha = 0.90f, lightAlpha = 0.94f),
+        containerColor = if (isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA),
         tonalElevation = 0.dp,
         shadowElevation = 20.dp,
         border = LiquidGlassDefaults.borderStroke(isDark = isDark, width = 0.85.dp),

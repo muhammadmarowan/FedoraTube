@@ -186,8 +186,8 @@ internal fun FedoraNavigationBar(
         } else {
             Color(0xFF1C1C1E).copy(alpha = 0.78f)
         }
-    // More translucent smoked/frosted glass so underlying feed colors subtly shine through
-    val capsuleBaseColor = if (isDarkTheme) Color(0xBA11131A) else Color(0xD8F5F7FC)
+    // Solid gray background (no transparency)
+    val capsuleBaseColor = if (isDarkTheme) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
 
     Box(
         modifier =
