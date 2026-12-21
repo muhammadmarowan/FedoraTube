@@ -1,4 +1,4 @@
-# FedoraTube v1.0.0.4-beta.11 (Prerelease)
+# FedoraTube v1.0.0.4-beta.12 (Prerelease)
 
 **Status:** Prerelease
 
@@ -8,6 +8,8 @@
 - **Channel Header Reposition**: The banner and everything below it start lower; a search icon now sits at the far right, level with the back button, and opens the search screen.
 - **Inline Channel Filters**: The channel videos tab (Latest / Popular / Oldest) now shows YouTube-style inline chips; the banner dropdown and the bottom-sheet dropdown are gone for short lists.
 - **NewPipeExtractor v0.27.2**: Updated the extractor dependency; the app-side PoToken provider no longer overrides removed interface methods.
+- **Channel Tab Row Sticky**: The channel tab row now stays pinned (sticky) even when the channel header collapses; only the inline filter chips scroll away.
+- **Share Moved to Last**: The Share action moved to the last position in the video's quick-action menu.
 
 # FedoraTube v1.0.0.4-beta.8 (Prerelease)
 

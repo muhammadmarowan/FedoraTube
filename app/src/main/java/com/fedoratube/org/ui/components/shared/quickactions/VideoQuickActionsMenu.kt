@@ -131,27 +131,6 @@ fun VideoQuickActionsMenu(
                 onDismissRequest()
             },
         )
-        DropdownMenuItem(
-            text = {
-                Text(
-                    text = stringResource(R.string.share),
-                    fontWeight = FontWeight.Medium,
-                    color = onSurface,
-                )
-            },
-            leadingIcon = {
-                Icon(
-                    imageVector = IosIcons.ShareIos,
-                    contentDescription = null,
-                    tint = onSurface,
-                    modifier = Modifier.size(MenuIconSize),
-                )
-            },
-            onClick = {
-                share(video.id, title, video.isShort)
-                onDismissRequest()
-            },
-        )
 
         HorizontalDivider(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
@@ -227,6 +206,27 @@ fun VideoQuickActionsMenu(
             onClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.Reject)
                 viewModel.blockChannel(video)
+                onDismissRequest()
+            },
+        )
+        DropdownMenuItem(
+            text = {
+                Text(
+                    text = stringResource(R.string.share),
+                    fontWeight = FontWeight.Medium,
+                    color = onSurface,
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = IosIcons.ShareIos,
+                    contentDescription = null,
+                    tint = onSurface,
+                    modifier = Modifier.size(MenuIconSize),
+                )
+            },
+            onClick = {
+                share(video.id, title, video.isShort)
                 onDismissRequest()
             },
         )

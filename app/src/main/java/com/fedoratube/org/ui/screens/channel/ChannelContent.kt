@@ -373,6 +373,8 @@ internal fun ChannelContent(
                         .background(MaterialTheme.colorScheme.background)
                         .onSizeChanged { stickySectionHeightPx = it.height.toFloat() },
             ) {
+                // The tab row stays pinned (sticky) even when the header collapses;
+                // the filter chips scroll away once the header has collapsed.
                 ChannelTabRow(
                     selectedIndex = pagerState.currentPage,
                     tabs = visibleTabs.map { it.title },
@@ -380,17 +382,19 @@ internal fun ChannelContent(
                         coroutineScope.launch { pagerState.animateScrollToPage(idx) }
                     },
                 )
-                // YouTube-style inline filters (Latest / Popular / Oldest) under the tabs. The
-                // old banner dropdown and its bottom sheet are gone for these short lists; the
-                // sheet only survives for longer filter groups.
-                ChannelFilterChipBar(
-                    groups = activeFilters,
-                    selection = activeSelection,
-                    onFilterSelected = { groupIndex, optionIndex ->
-                        onFilterSelected(settledTab.kind, groupIndex, optionIndex)
-                    },
-                    onOpenSortSheet = { showSortBottomSheet = true },
-                )
+                if (!showCollapsedTopBarTitle) {
+                    // YouTube-style inline filters (Latest / Popular / Oldest) under the tabs.
+                    // The old banner dropdown and its bottom sheet are gone for these short
+                    // lists; the sheet only survives for longer filter groups.
+                    ChannelFilterChipBar(
+                        groups = activeFilters,
+                        selection = activeSelection,
+                        onFilterSelected = { groupIndex, optionIndex ->
+                            onFilterSelected(settledTab.kind, groupIndex, optionIndex)
+                        },
+                        onOpenSortSheet = { showSortBottomSheet = true },
+                    )
+                }
             }
         }
 
