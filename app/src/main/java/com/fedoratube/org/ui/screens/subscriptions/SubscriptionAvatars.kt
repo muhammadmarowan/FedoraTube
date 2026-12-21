@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -101,11 +102,6 @@ internal fun ChannelAvatarItem(
         animationSpec = tween(durationMillis = 180),
         label = "avatarDimAlpha",
     )
-    val containerColor by animateColorAsState(
-        targetValue = if (selected) Color.White.copy(alpha = 0.14f) else Color.Transparent,
-        animationSpec = tween(durationMillis = 180),
-        label = "avatarContainerBg",
-    )
     val labelColor by animateColorAsState(
         targetValue = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
         animationSpec = tween(durationMillis = 180),
@@ -123,7 +119,6 @@ internal fun ChannelAvatarItem(
                     alpha = itemAlpha
                 }
                 .clip(cardShape)
-                .background(containerColor)
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = ripple(bounded = true, color = Color.White),
@@ -151,7 +146,14 @@ internal fun ChannelAvatarItem(
                     Modifier
                         .size(AvatarSize)
                         .clip(shape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .then(
+                            if (selected) {
+                                Modifier.border(2.5.dp, Color.White, shape)
+                            } else {
+                                Modifier
+                            },
+                        ),
             )
             ChannelGroupBadge(channelId = channel.id)
             if (channel.isMusic) {
