@@ -47,6 +47,8 @@ fun VideoQuickActionsMenu(
     viewModel: QuickActionsViewModel = sharedQuickActionsViewModel(),
 ) {
     var showSave by remember { mutableStateOf(false) }
+    if (!expanded && !showSave) return
+
     val watchLaterIds by viewModel.watchLaterIds.collectAsStateWithLifecycle()
     val share = rememberVideoShareAction()
     val haptics = LocalHapticFeedback.current
@@ -62,7 +64,7 @@ fun VideoQuickActionsMenu(
         shape = RoundedCornerShape(22.dp),
         containerColor = if (isDark) Color(0xFF0F0F0F) else Color(0xFFFFFFFF),
         tonalElevation = 0.dp,
-        shadowElevation = 20.dp,
+        shadowElevation = 8.dp,
         border = LiquidGlassDefaults.borderStroke(isDark = isDark, width = 0.85.dp),
         modifier = Modifier.widthIn(min = 242.dp),
     ) {

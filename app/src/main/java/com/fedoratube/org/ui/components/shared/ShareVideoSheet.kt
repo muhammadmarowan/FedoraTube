@@ -227,30 +227,18 @@ private fun ShareVideoSheet(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(R.string.share_sheet_title),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 19.sp),
-                    color = onSurface,
-                    modifier = Modifier.weight(1f),
+                    text = stringResource(R.string.share_sheet_title).uppercase(),
+                    style =
+                        MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.8.sp,
+                        ),
+                    color = onSurfaceVariant,
                 )
-                Spacer(Modifier.width(8.dp))
-                LiquidGlassCircleButton(
-                    onClick = onDismiss,
-                    size = 32.dp,
-                    containerColor = cardColor,
-                    border = androidx.compose.foundation.BorderStroke(0.5.dp, onSurface.copy(alpha = 0.12f)),
-                    rippleColor = onSurface,
-                ) {
-                    Icon(
-                        imageVector = IosIcons.Xmark,
-                        contentDescription = stringResource(R.string.close),
-                        tint = onSurface,
-                        modifier = Modifier.size(15.dp),
-                    )
-                }
             }
 
             Spacer(Modifier.height(10.dp))
