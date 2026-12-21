@@ -186,8 +186,8 @@ internal fun FedoraNavigationBar(
         } else {
             Color(0xFF1C1C1E).copy(alpha = 0.78f)
         }
-    // Solid gray background (no transparency)
-    val capsuleBaseColor = if (isDarkTheme) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
+    // Solid YouTube-style dark background (no transparency)
+    val capsuleBaseColor = if (isDarkTheme) Color(0xFF0F0F0F) else Color(0xFFFFFFFF)
 
     Box(
         modifier =
@@ -270,22 +270,15 @@ internal fun FedoraNavigationBar(
                                 }
 
                             onDrawBehind {
-                                // 1. Smooth full-capsule refraction sheen (zero inner box seams)
-                                drawRoundRect(brush = bodyRefraction, cornerRadius = cornerRadius)
-
-                                // 2. Subtle inner bevel depth hairline
-                                val bevelOffset = outerStroke + innerStroke * 0.5f
+                                // Subtle flat Android-style hairline border
+                                val borderColor =
+                                    if (isDarkTheme) {
+                                        Color.White.copy(alpha = 0.08f)
+                                    } else {
+                                        Color.Black.copy(alpha = 0.08f)
+                                    }
                                 drawRoundRect(
-                                    color = innerDepthColor,
-                                    topLeft = Offset(bevelOffset, bevelOffset),
-                                    size = Size(size.width - bevelOffset * 2f, size.height - bevelOffset * 2f),
-                                    cornerRadius = cornerRadius,
-                                    style = Stroke(width = innerStroke),
-                                )
-
-                                // 3. Crisp angled Fresnel specular outer glass rim
-                                drawRoundRect(
-                                    brush = outerRim,
+                                    color = borderColor,
                                     topLeft = Offset(outerStroke / 2f, outerStroke / 2f),
                                     size = Size(size.width - outerStroke, size.height - outerStroke),
                                     cornerRadius = cornerRadius,
@@ -406,65 +399,16 @@ internal fun FedoraNavigationBar(
                                 val cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
                                 val baseStroke = 0.85.dp.toPx()
                                 onDrawBehind {
-                                    val m = lensMorph.coerceIn(0f, 1f)
-                                    val baseTint = if (isDarkTheme) Color.White else Color.Black
-
-                                    // 1. Unified curved liquid-glass fill (smooth specular top, crystal body, subtle bottom reflection)
-                                    val topSpec = if (isDarkTheme) 0.20f + 0.16f * m else 0.12f + 0.12f * m
-                                    val upperMid = if (isDarkTheme) 0.10f + 0.08f * m else 0.06f + 0.06f * m
-                                    val lowerMid = if (isDarkTheme) 0.06f + 0.06f * m else 0.03f + 0.04f * m
-                                    val bottomBounce = if (isDarkTheme) 0.12f + 0.10f * m else 0.06f + 0.07f * m
+                                    // Clean flat Android Material 3 pill indicator (no iOS glass bubble/rim)
+                                    val indicatorColor =
+                                        if (isDarkTheme) {
+                                            Color(0xFF272727)
+                                        } else {
+                                            Color(0xFFE5E5EA)
+                                        }
                                     drawRoundRect(
-                                        brush =
-                                            Brush.verticalGradient(
-                                                colorStops =
-                                                    arrayOf(
-                                                        0.00f to baseTint.copy(alpha = topSpec),
-                                                        0.26f to baseTint.copy(alpha = upperMid),
-                                                        0.64f to baseTint.copy(alpha = lowerMid),
-                                                        1.00f to baseTint.copy(alpha = bottomBounce),
-                                                    ),
-                                            ),
+                                        color = indicatorColor,
                                         cornerRadius = cornerRadius,
-                                    )
-
-                                    // 2. Soft internal accent refraction glow
-                                    drawRoundRect(
-                                        brush =
-                                            Brush.radialGradient(
-                                                colors =
-                                                    listOf(
-                                                        accentColor.copy(alpha = 0.08f + 0.14f * m),
-                                                        Color.Transparent,
-                                                    ),
-                                                center = Offset(size.width * 0.5f, size.height * 0.45f),
-                                                radius = size.width * 0.65f,
-                                            ),
-                                        cornerRadius = cornerRadius,
-                                    )
-
-                                    // 3. Crystalline Fresnel specular glass rim around the exact pill contour
-                                    val rimTopLeft = if (isDarkTheme) 0.24f + 0.46f * m else 0.45f + 0.40f * m
-                                    val rimMid = if (isDarkTheme) 0.05f + 0.14f * m else 0.08f + 0.16f * m
-                                    val rimBottomRight = if (isDarkTheme) 0.12f + 0.28f * m else 0.14f + 0.24f * m
-                                    val strokeWidth = baseStroke * (0.85f + 0.35f * m)
-
-                                    drawRoundRect(
-                                        brush =
-                                            Brush.linearGradient(
-                                                colors =
-                                                    listOf(
-                                                        Color(0xFFF4FAFF).copy(alpha = rimTopLeft),
-                                                        Color.White.copy(alpha = rimMid),
-                                                        Color(0xFFD8EEFF).copy(alpha = rimBottomRight),
-                                                    ),
-                                                start = Offset(0f, 0f),
-                                                end = Offset(size.width, size.height),
-                                            ),
-                                        topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f),
-                                        size = Size(size.width - strokeWidth, size.height - strokeWidth),
-                                        cornerRadius = cornerRadius,
-                                        style = Stroke(width = strokeWidth),
                                     )
                                 }
                             },

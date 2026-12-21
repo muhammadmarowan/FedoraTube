@@ -60,7 +60,7 @@ fun VideoQuickActionsMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         shape = RoundedCornerShape(22.dp),
-        containerColor = if (isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA),
+        containerColor = if (isDark) Color(0xFF0F0F0F) else Color(0xFFFFFFFF),
         tonalElevation = 0.dp,
         shadowElevation = 20.dp,
         border = LiquidGlassDefaults.borderStroke(isDark = isDark, width = 0.85.dp),
