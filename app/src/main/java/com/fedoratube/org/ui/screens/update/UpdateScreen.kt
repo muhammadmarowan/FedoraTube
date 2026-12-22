@@ -52,6 +52,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -88,6 +89,7 @@ import com.fedoratube.org.R
 import com.fedoratube.org.data.update.AppRelease
 import com.fedoratube.org.data.update.AppVersions
 import com.fedoratube.org.data.update.GitHubRelease
+import com.fedoratube.org.data.update.ReleaseNotes
 import com.fedoratube.org.data.update.UpdateFailure
 import com.fedoratube.org.ui.components.layout.topbar.FlowTopBar
 import com.fedoratube.org.ui.components.shared.FlowEmptyState
@@ -198,10 +200,10 @@ fun UpdateScreen(
                                 UpdateAvailableHeroCard(
                                     release = release,
                                     currentVersion = state.currentVersion,
+                                    notes = state.notes,
                                 )
                             }
                             item(key = "notice") { StageNotice(state.stage) }
-                            state.notes?.let { releaseNotes(it) }
                         } else {
                             item(key = "uptodate_hero") {
                                 UpToDateHeroCard(
@@ -362,75 +364,47 @@ private fun UpToDateHeroCard(
 private fun UpdateAvailableHeroCard(
     release: AppRelease,
     currentVersion: String,
+    notes: ReleaseNotes?,
 ) {
-    val context = LocalContext.current
     val dateFormatter = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
 
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "New Update Available",
+                    style =
+                        MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                        ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.SystemUpdate,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = "New Update Available",
-                            style =
-                                MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp,
-                                ),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = if (release.isPrerelease) "Pre-Release" else "Official Release",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = if (release.isPrerelease) "PRE" else "STABLE",
-                        style =
-                            MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                            ),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        text = if (release.isPrerelease) "Pre-Release" else "Official Release",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
                     )
+                    release.publishedAt?.let {
+                        Text(
+                            text = "•  ${it.atZone(ZoneId.systemDefault()).toLocalDate().format(dateFormatter)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
@@ -482,23 +456,11 @@ private fun UpdateAvailableHeroCard(
                 }
             }
 
-            // Meta chips row
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(FactSpacing),
-                verticalArrangement = Arrangement.spacedBy(FactSpacing),
-            ) {
-                release.apk?.sizeBytes?.takeIf { it > 0 }?.let {
-                    ReleaseFact(
-                        Icons.Outlined.Download,
-                        Formatter.formatShortFileSize(context, it),
-                    )
-                }
-                release.publishedAt?.let {
-                    ReleaseFact(
-                        Icons.Outlined.CalendarToday,
-                        it.atZone(ZoneId.systemDefault()).toLocalDate().format(dateFormatter),
-                    )
-                }
+            if (notes != null && (notes.intro.isNotEmpty() || notes.sections.isNotEmpty())) {
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
+                )
+                ReleaseNotesContent(notes = notes)
             }
         }
     }
