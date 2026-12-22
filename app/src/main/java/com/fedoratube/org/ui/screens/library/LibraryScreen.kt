@@ -585,7 +585,8 @@ private fun DownloadsFeed(
             title = stringResource(R.string.downloads_title),
             subtitle = stringResource(R.string.library_empty_body),
             icon = IosIcons.ArrowDownCircle,
-            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter,
+            modifier = Modifier.fillMaxSize().padding(top = 96.dp),
         )
     } else {
         LazyColumn(
@@ -690,7 +691,8 @@ private fun WatchLaterFeed(
             title = stringResource(R.string.watch_later),
             subtitle = stringResource(R.string.no_videos_saved_body),
             icon = IosIcons.Clock,
-            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter,
+            modifier = Modifier.fillMaxSize().padding(top = 96.dp),
         )
     } else {
         LazyColumn(
