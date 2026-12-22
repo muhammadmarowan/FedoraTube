@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -202,8 +203,14 @@ private fun ShareVideoSheet(
 ) {
     val context = LocalContext.current
     var targets by remember { mutableStateOf<List<ShareTarget>>(emptyList()) }
+    val listState = rememberLazyListState()
     LaunchedEffect(Unit) {
         targets = withContext(Dispatchers.IO) { loadShareTargets(context) }
+    }
+    LaunchedEffect(targets.size) {
+        if (targets.isNotEmpty()) {
+            listState.scrollToItem(0)
+        }
     }
 
     val accent = MaterialTheme.colorScheme.primary
@@ -231,6 +238,7 @@ private fun ShareVideoSheet(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 LazyRow(
+                    state = listState,
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
