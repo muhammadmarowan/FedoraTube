@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material3.HorizontalDivider
@@ -264,16 +265,6 @@ private fun FlowSleepTimerBottomSheet(
             containerColor = if (betaEnabled) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = modifier,
         ) {
-            FlowSheetHeader(
-                inSidePane = true,
-                title = stringResource(R.string.sleep_timer),
-                onClose = onDismiss,
-                leadingIcon = Icons.Outlined.Bedtime,
-                contentPadding = PaddingValues(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
-                closeButtonSize = null,
-                dividerAlpha = 0.18f,
-                showDragHandle = false,
-            )
             SleepTimerColumn(fillHeight = false, body = body, actions = actions)
         }
     } else {
@@ -310,12 +301,14 @@ private fun SleepTimerPanelHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Bedtime,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp),
-            )
+            IconButton(onClick = onDismiss) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.btn_back),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
             Text(
                 text = stringResource(R.string.sleep_timer),
                 style = MaterialTheme.typography.titleLarge,
