@@ -94,6 +94,8 @@ internal fun PlaylistDetailList(
                                 title = stringResource(R.string.no_videos_saved),
                                 subtitle = stringResource(R.string.no_videos_saved_body),
                                 icon = Icons.Default.WatchLater,
+                                contentAlignment = Alignment.TopCenter,
+                                modifier = Modifier.padding(top = 48.dp),
                             )
                         }
 
