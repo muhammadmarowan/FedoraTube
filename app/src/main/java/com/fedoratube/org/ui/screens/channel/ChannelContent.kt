@@ -91,6 +91,8 @@ internal fun ChannelContent(
     initialScrollOffset: Int = 0,
     onScrollChanged: (index: Int, offset: Int) -> Unit = { _, _ -> },
     onCollapsedTitleVisibilityChange: (Boolean) -> Unit = {},
+    showSortSheet: Boolean = false,
+    onDismissSortSheet: () -> Unit = {},
 ) {
     val header = uiState.header ?: return
 
@@ -131,7 +133,6 @@ internal fun ChannelContent(
     val activeState = tabStates[settledTab.kind]
     val activeFilters = activeState?.filters.orEmpty()
     val activeSelection = activeState?.selected.orEmpty()
-    var showSortBottomSheet by remember { mutableStateOf(false) }
 
     var collapsingHeaderHeightPx by remember { mutableFloatStateOf(0f) }
     var stickySectionHeightPx by remember { mutableFloatStateOf(0f) }
@@ -382,30 +383,17 @@ internal fun ChannelContent(
                         coroutineScope.launch { pagerState.animateScrollToPage(idx) }
                     },
                 )
-                if (!showCollapsedTopBarTitle) {
-                    // YouTube-style inline filters (Latest / Popular / Oldest) under the tabs.
-                    // The old banner dropdown and its bottom sheet are gone for these short
-                    // lists; the sheet only survives for longer filter groups.
-                    ChannelFilterChipBar(
-                        groups = activeFilters,
-                        selection = activeSelection,
-                        onFilterSelected = { groupIndex, optionIndex ->
-                            onFilterSelected(settledTab.kind, groupIndex, optionIndex)
-                        },
-                        onOpenSortSheet = { showSortBottomSheet = true },
-                    )
-                }
             }
         }
 
-        if (showSortBottomSheet && activeFilters.isNotEmpty()) {
+        if (showSortSheet && activeFilters.isNotEmpty()) {
             ChannelSortBottomSheet(
                 groups = activeFilters,
                 selection = activeSelection,
                 onFilterSelected = { groupIndex, optionIndex ->
                     onFilterSelected(settledTab.kind, groupIndex, optionIndex)
                 },
-                onDismissRequest = { showSortBottomSheet = false },
+                onDismissRequest = onDismissSortSheet,
             )
         }
     }
