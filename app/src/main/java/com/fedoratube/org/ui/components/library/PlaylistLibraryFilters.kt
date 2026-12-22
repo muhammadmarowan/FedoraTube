@@ -12,6 +12,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -88,10 +90,17 @@ internal fun PlaylistLibraryFilterRow(
                     expanded = ownershipExpanded,
                     onDismissRequest = { ownershipExpanded = false },
                     shape = FlowMenuShape,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    tonalElevation = 0.dp,
                 ) {
                     PlaylistOwnershipFilter.entries.forEach { filter ->
                         DropdownMenuItem(
                             text = { Text(filter.label()) },
+                            colors =
+                                MenuDefaults.itemColors(
+                                    textColor = MaterialTheme.colorScheme.onSurface,
+                                    leadingIconColor = MaterialTheme.colorScheme.onSurface,
+                                ),
                             leadingIcon =
                                 if (filter == selectedOwnership) {
                                     {
