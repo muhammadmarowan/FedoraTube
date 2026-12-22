@@ -15,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,7 +62,7 @@ fun SubtitleCustomizer(
         Text(
             text = stringResource(R.string.subtitle_customization_title),
             style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.onSurface,
         )
 
         // The preview is drawn by the same view as playback, so every style shows exactly as it plays.
@@ -194,6 +195,7 @@ fun SubtitleCustomizer(
         OutlinedButton(
             onClick = { onStyleChange(SubtitleStyle()) },
             shapes = ButtonDefaults.shapes(),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(R.string.subtitle_reset_default))
@@ -254,8 +256,21 @@ private fun LabeledSlider(
     steps: Int = 0,
 ) {
     Column {
-        Text(label, style = MaterialTheme.typography.labelLarge)
-        Slider(value = value, onValueChange = onValueChange, valueRange = valueRange, steps = steps)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            steps = steps,
+            colors =
+                SliderDefaults.colors(
+                    thumbColor = Color.White,
+                    activeTrackColor = Color.White,
+                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    activeTickColor = Color.Transparent,
+                    inactiveTickColor = Color.Transparent,
+                ),
+        )
     }
 }
 
