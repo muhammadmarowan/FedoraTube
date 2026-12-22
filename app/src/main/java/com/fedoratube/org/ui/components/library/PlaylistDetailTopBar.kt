@@ -174,13 +174,15 @@ internal fun PlaylistDetailTopBar(
                         expanded = sortMenuOpen,
                         onDismissRequest = { sortMenuOpen = false },
                         shape = FlowMenuShape,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        tonalElevation = 0.dp,
                     ) {
                         sortOptions.forEach { option ->
                             DropdownMenuItem(
                                 text = {
                                     Text(
                                         text = stringResource(option.labelRes),
-                                        color = if (option == selectedSort) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                     )
                                 },
                                 trailingIcon =
@@ -189,7 +191,7 @@ internal fun PlaylistDetailTopBar(
                                             Icon(
                                                 imageVector = IosIcons.Checkmark,
                                                 contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
+                                                tint = MaterialTheme.colorScheme.onSurface,
                                                 modifier = Modifier.size(18.dp),
                                             )
                                         }
