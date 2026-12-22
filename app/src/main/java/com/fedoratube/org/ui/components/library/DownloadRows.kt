@@ -365,6 +365,8 @@ internal fun DownloadsEmptyState(
             title = stringResource(R.string.empty_offline_title, label),
             subtitle = stringResource(R.string.empty_offline_body, label),
             icon = kind.icon,
+            contentAlignment = Alignment.TopCenter,
+            modifier = Modifier.padding(top = 48.dp),
             action = {
                 FilledTonalButton(
                     onClick = onHomeClick,
