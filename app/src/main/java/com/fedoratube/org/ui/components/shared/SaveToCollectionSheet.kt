@@ -32,9 +32,9 @@ import androidx.compose.ui.unit.dp
 import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.shared.FlowCenteredPopupDialog
 
-private val SheetTitlePadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp)
+private val SheetTitlePadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
 private val SheetListPadding = PaddingValues(vertical = 8.dp)
-private val CreateButtonPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+private val CreateButtonPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
 private val SaveIndicatorSize = 28.dp
 private const val SHEET_MAX_HEIGHT_FRACTION = 0.65f
 
@@ -73,7 +73,7 @@ fun SaveToCollectionSheet(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(SheetTitlePadding),
             )
 
@@ -134,11 +134,11 @@ fun SaveToCollectionSheet(
                 }
 
                 item(key = "create", contentType = "create") {
-                    val buttonHeight = ButtonDefaults.MediumContainerHeight
+                    val buttonHeight = ButtonDefaults.MinHeight
                     FilledTonalButton(
                         onClick = onCreateNew,
                         shapes = ButtonDefaults.shapesFor(buttonHeight),
-                        contentPadding = ButtonDefaults.contentPaddingFor(buttonHeight, hasStartIcon = true),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         modifier =
                             Modifier
                                 .fillMaxWidth()
@@ -148,12 +148,12 @@ fun SaveToCollectionSheet(
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.PlaylistAdd,
                             contentDescription = null,
-                            modifier = Modifier.size(ButtonDefaults.iconSizeFor(buttonHeight)),
+                            modifier = Modifier.size(18.dp),
                         )
-                        Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(buttonHeight)))
+                        Spacer(Modifier.width(8.dp))
                         Text(
                             text = createLabel,
-                            style = ButtonDefaults.textStyleFor(buttonHeight),
+                            style = MaterialTheme.typography.labelLarge,
                         )
                     }
                 }
