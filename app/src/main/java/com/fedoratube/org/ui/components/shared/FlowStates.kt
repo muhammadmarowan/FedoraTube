@@ -80,11 +80,12 @@ fun FlowEmptyState(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     icon: ImageVector? = null,
+    contentAlignment: Alignment = Alignment.Center,
     action: (@Composable () -> Unit)? = null,
 ) {
     Box(
         modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
+        contentAlignment = contentAlignment,
     ) {
         Column(
             modifier = Modifier.padding(32.dp),
