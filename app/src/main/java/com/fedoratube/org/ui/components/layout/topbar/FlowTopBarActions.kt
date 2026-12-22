@@ -2,6 +2,7 @@ package com.fedoratube.org.ui.components.layout.topbar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -139,7 +141,13 @@ fun FlowTopBarOverflow(
         ) {
             items.forEach { item ->
                 DropdownMenuItem(
-                    text = { Text(item.label) },
+                    text = {
+                        Text(
+                            text = item.label,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = if (item.icon == null) TextAlign.Center else TextAlign.Start,
+                        )
+                    },
                     enabled = item.enabled,
                     leadingIcon =
                         item.icon?.let { icon ->
