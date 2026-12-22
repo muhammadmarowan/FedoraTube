@@ -35,22 +35,6 @@ fun <T> MediaQualitySelectorContent(
     groupedByResolution: Boolean,
     onOptionSelected: (T) -> Unit,
 ) {
-    if (!groupedByResolution) {
-        val sorted = options.sortedByDescending { it.height }
-        FlowRowGroup {
-            sorted.forEachIndexed { index, option ->
-                FlowSelectionRow(
-                    title = option.label,
-                    supportingText = option.supportingText,
-                    selected = option.selected,
-                    shape = flowRowGroupShape(index, sorted.size),
-                    onClick = { onOptionSelected(option.item) },
-                )
-            }
-        }
-        return
-    }
-
     val auto = options.firstOrNull { it.height == 0 }
     val resolutions =
         options
@@ -58,37 +42,17 @@ fun <T> MediaQualitySelectorContent(
             .groupBy { it.height }
             .entries
             .sortedByDescending { it.key }
-            .map { it.value }
-    val rowCount = resolutions.size + if (auto == null) 0 else 1
+            .map { (_, group) -> group.firstOrNull { it.selected } ?: group.first() }
+    val deduped = if (auto != null) listOf(auto) + resolutions else resolutions
     FlowRowGroup {
-        if (auto != null) {
+        deduped.forEachIndexed { index, option ->
             FlowSelectionRow(
-                title = auto.label,
-                selected = auto.selected,
-                shape = flowRowGroupShape(0, rowCount),
-                onClick = { onOptionSelected(auto.item) },
+                title = option.resolutionLabel(),
+                supportingText = null,
+                selected = option.selected,
+                shape = flowRowGroupShape(index, deduped.size),
+                onClick = { onOptionSelected(option.item) },
             )
-        }
-        resolutions.forEachIndexed { index, group ->
-            val rowIndex = index + if (auto == null) 0 else 1
-            val codecOptions = group.filter { it.codecKey.isNotBlank() || it.codecLabel.isNotBlank() }
-            if (codecOptions.isEmpty()) {
-                val option = group.first()
-                FlowSelectionRow(
-                    title = option.label,
-                    supportingText = option.supportingText,
-                    selected = option.selected,
-                    shape = flowRowGroupShape(rowIndex, rowCount),
-                    onClick = { onOptionSelected(option.item) },
-                )
-            } else {
-                MediaQualitySelectorCodecRow(
-                    qualityLabel = group.first().resolutionLabel(),
-                    codecOptions = codecOptions,
-                    shape = flowRowGroupShape(rowIndex, rowCount),
-                    onOptionSelected = onOptionSelected,
-                )
-            }
         }
     }
 }
@@ -137,8 +101,7 @@ private fun <T> MediaQualitySelectorCodecRow(
 }
 
 private fun MediaQualitySelectorOption<*>.resolutionLabel(): String =
-    if (codecLabel.isNotBlank() && label.endsWith(" $codecLabel")) {
-        label.removeSuffix(" $codecLabel")
-    } else {
-        label
+    when {
+        codecLabel.isNotBlank() && label.endsWith(" $codecLabel") -> label.removeSuffix(" $codecLabel").trim()
+        else -> label.replace(Regex("""\s+(H\.?264|AVC1?|VP9|AV1|MPEG-?4)$""", RegexOption.IGNORE_CASE), "").trim()
     }
