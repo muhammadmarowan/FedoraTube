@@ -47,6 +47,43 @@ private val OrderedPrefixPattern = Regex("""^(\d+\.)\s+(.*)$""")
  * Renders release notes inside one faithful GitHub-styled release card: bold emoji/markdown
  * section headings, clean numbered lists with hanging indent, bullets, bold, italic, and links.
  */
+@Composable
+internal fun ReleaseNotesContent(notes: ReleaseNotes) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        notes.intro.forEach { line ->
+            ReleaseNoteLine(note = line)
+        }
+
+        notes.sections.forEachIndexed { sectionIndex, section ->
+            if (sectionIndex > 0 || notes.intro.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+
+            Text(
+                text = section.title,
+                style =
+                    MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 24.sp,
+                    ),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                section.items.forEach { item ->
+                    ReleaseNoteLine(note = item)
+                }
+            }
+        }
+    }
+}
+
 internal fun LazyListScope.releaseNotes(notes: ReleaseNotes) {
     if (notes.intro.isEmpty() && notes.sections.isEmpty()) return
 
@@ -57,38 +94,8 @@ internal fun LazyListScope.releaseNotes(notes: ReleaseNotes) {
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f)),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                notes.intro.forEach { line ->
-                    ReleaseNoteLine(note = line)
-                }
-
-                notes.sections.forEachIndexed { sectionIndex, section ->
-                    if (sectionIndex > 0 || notes.intro.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                    }
-
-                    Text(
-                        text = section.title,
-                        style =
-                            MaterialTheme.typography.titleMedium.copy(
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold,
-                                lineHeight = 24.sp,
-                            ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        section.items.forEach { item ->
-                            ReleaseNoteLine(note = item)
-                        }
-                    }
-                }
+            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp)) {
+                ReleaseNotesContent(notes = notes)
             }
         }
     }
