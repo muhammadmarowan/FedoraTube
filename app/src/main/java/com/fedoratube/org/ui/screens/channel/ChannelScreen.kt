@@ -100,6 +100,7 @@ import com.fedoratube.org.data.model.Video
 import com.fedoratube.org.innertube.pages.channel.ChannelHeader
 import com.fedoratube.org.innertube.pages.channel.ChannelTabKind
 import com.fedoratube.org.ui.components.channel.ChannelBanner
+import com.fedoratube.org.ui.components.icons.IosIcons
 import com.fedoratube.org.ui.components.layout.topbar.FlowTopBar
 import com.fedoratube.org.ui.components.shared.ChannelAvatarImage
 import com.fedoratube.org.ui.components.shared.CollectionEditDialog
@@ -146,6 +147,8 @@ fun ChannelScreen(
     val subscriptionGroups by viewModel.subscriptionGroups.collectAsStateWithLifecycle()
     var showGroupSheet by rememberSaveable { mutableStateOf(false) }
     var showCreateGroupDialog by rememberSaveable { mutableStateOf(false) }
+    var showSortSheet by remember { mutableStateOf(false) }
+    val hasSortFilters = tabStates[uiState.selectedTab]?.filters.orEmpty().isNotEmpty()
 
     val showLayoutToggle =
         uiState.selectedTab != null && uiState.selectedTab != ChannelTabKind.Home
@@ -206,6 +209,8 @@ fun ChannelScreen(
                         initialScrollOffset = viewModel.listScrollOffset,
                         onScrollChanged = { idx, off -> viewModel.saveScrollPosition(idx, off) },
                         onCollapsedTitleVisibilityChange = { showCollapsedChannelTitle = it },
+                        showSortSheet = showSortSheet,
+                        onDismissSortSheet = { showSortSheet = false },
                     )
                 }
             }
@@ -229,6 +234,15 @@ fun ChannelScreen(
                     },
                     onBack = onBackClick,
                     actions = {
+                        if (hasSortFilters) {
+                            IconButton(onClick = { showSortSheet = true }) {
+                                Icon(
+                                    imageVector = IosIcons.SortLines,
+                                    contentDescription = stringResource(R.string.filter_sort_by),
+                                    modifier = Modifier.size(21.dp),
+                                )
+                            }
+                        }
                         IconButton(onClick = onSearchClick) {
                             Icon(
                                 imageVector = Icons.Filled.Search,
@@ -273,35 +287,61 @@ fun ChannelScreen(
                 }
             }
 
-            // Same row as the back button, pinned at the far right: search inside the app.
+            // Same row as the back button, pinned at the far right: filter (left of search) + search.
             androidx.compose.animation.AnimatedVisibility(
                 visible = (!showCollapsedChannelTitle || collapsedChannelTitle.isBlank()) && uiState.header != null && !uiState.isLoading && uiState.error == null,
                 enter = androidx.compose.animation.fadeIn(),
                 exit = androidx.compose.animation.fadeOut(),
                 modifier = Modifier.align(Alignment.TopEnd),
             ) {
-                Surface(
-                    onClick = onSearchClick,
-                    shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.65f),
-                    contentColor = Color.White,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-                    shadowElevation = 2.dp,
-                    modifier =
-                        Modifier
-                            .padding(end = 12.dp, top = 8.dp)
-                            .size(36.dp),
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(end = 12.dp, top = 8.dp),
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.fillMaxSize(),
+                    if (hasSortFilters) {
+                        Surface(
+                            onClick = { showSortSheet = true },
+                            shape = CircleShape,
+                            color = Color.Black.copy(alpha = 0.65f),
+                            contentColor = Color.White,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                            shadowElevation = 2.dp,
+                            modifier = Modifier.size(36.dp),
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                Icon(
+                                    imageVector = IosIcons.SortLines,
+                                    contentDescription = stringResource(R.string.filter_sort_by),
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
+                    Surface(
+                        onClick = onSearchClick,
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = 0.65f),
+                        contentColor = Color.White,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                        shadowElevation = 2.dp,
+                        modifier = Modifier.size(36.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Search,
-                            contentDescription = stringResource(R.string.search),
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp),
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = stringResource(R.string.search),
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 }
             }
