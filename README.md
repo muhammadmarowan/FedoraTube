@@ -3,6 +3,7 @@
 <img src="Assets/banner.png" width="380" alt="FedoraTube" />
 
 <h3>Fast, Private &amp; Distraction-Free YouTube Client for Android</h3>
+<p><a href="https://fedoratube.pages.dev"><strong>Website</strong></a> &nbsp;·&nbsp; <a href="https://github.com/muhammadmarowan/FedoraTube/releases/latest"><strong>Download APK</strong></a></p>
 <p>
   <a href="https://github.com/muhammadmarowan/FedoraTube/releases/latest">
     <img src="https://img.shields.io/github/v/release/muhammadmarowan/FedoraTube?style=for-the-badge&color=0072EF&logo=github&label=Release" alt="Latest Release" />
