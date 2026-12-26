@@ -88,34 +88,34 @@
     });
   });
 
-  /* ---------- "More" APK dropdown ---------- */
-  var moreToggle = document.getElementById("moreToggle");
-  var moreMenu = document.getElementById("moreMenu");
-  var moreWrap = moreToggle ? moreToggle.closest(".more-wrap") : null;
+  /* ---------- Hero APK builds dropdown ---------- */
+  var dlToggle = document.getElementById("dlToggle");
+  var dlMenu = document.getElementById("dlMenu");
+  var dlSplit = document.getElementById("dlSplit");
 
-  function setMore(open) {
-    if (!moreToggle || !moreMenu) return;
-    moreMenu.hidden = !open;
-    moreToggle.setAttribute("aria-expanded", open ? "true" : "false");
-    if (moreWrap) moreWrap.classList.toggle("open", open);
+  function setDlMenu(open) {
+    if (!dlToggle || !dlMenu) return;
+    dlMenu.hidden = !open;
+    dlToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    if (dlSplit) dlSplit.classList.toggle("open", open);
   }
 
-  if (moreToggle && moreMenu) {
-    moreToggle.addEventListener("click", function (e) {
+  if (dlToggle && dlMenu) {
+    dlToggle.addEventListener("click", function (e) {
       e.stopPropagation();
-      setMore(moreMenu.hidden);
+      setDlMenu(dlMenu.hidden);
     });
-    moreMenu.addEventListener("click", function (e) {
-      if (e.target.closest("a")) setMore(false);
+    dlMenu.addEventListener("click", function (e) {
+      if (e.target.closest("a")) setDlMenu(false);
     });
     document.addEventListener("click", function (e) {
-      if (moreMenu.hidden) return;
-      if (!e.target.closest(".more-wrap")) setMore(false);
+      if (dlMenu.hidden) return;
+      if (!e.target.closest("#dlSplit")) setDlMenu(false);
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && !moreMenu.hidden) {
-        setMore(false);
-        moreToggle.focus();
+      if (e.key === "Escape" && !dlMenu.hidden) {
+        setDlMenu(false);
+        dlToggle.focus();
       }
     });
   }
@@ -150,26 +150,9 @@
     return (bytes / 1048576).toFixed(1) + " MB";
   }
 
-  function formatDate(iso) {
-    if (!iso) return "";
-    var d = new Date(iso);
-    if (isNaN(d.getTime())) return "";
-    return d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
-  }
-
   function applyRelease(rel) {
     if (!rel || !rel.tag_name) return;
     var assets = Array.isArray(rel.assets) ? rel.assets : [];
-
-    // Version + date text
-    var versionEl = document.getElementById("dlVersion");
-    if (versionEl) versionEl.textContent = rel.tag_name;
-
-    var specVersion = document.getElementById("specVersion");
-    if (specVersion) specVersion.textContent = rel.tag_name;
-
-    var dateEl = document.getElementById("dlDate");
-    if (dateEl) dateEl.textContent = formatDate(rel.published_at) || "Android 8.0+";
 
     // Update every download link that carries a data-asset attribute
     var nodes = document.querySelectorAll("[data-asset]");
@@ -189,8 +172,23 @@
     });
   }
 
+  var CACHE_KEY = "ft_release_v1";
+  var CACHE_TTL = 6 * 60 * 60 * 1000; // 6 hours
+
   function loadLatestRelease() {
     if (!("fetch" in window)) return;
+
+    // Reuse the last successful response for this tab session to avoid extra API calls.
+    try {
+      var cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
+      if (cached && cached.rel && Date.now() - cached.t < CACHE_TTL) {
+        applyRelease(cached.rel);
+        return;
+      }
+    } catch (e) {
+      /* Storage unavailable — fall through to the network request. */
+    }
+
     fetch("https://api.github.com/repos/" + REPO + "/releases/latest", {
       headers: { Accept: "application/vnd.github+json" },
     })
@@ -198,7 +196,14 @@
         if (!res.ok) throw new Error("GitHub API " + res.status);
         return res.json();
       })
-      .then(applyRelease)
+      .then(function (rel) {
+        applyRelease(rel);
+        try {
+          sessionStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), rel: rel }));
+        } catch (e) {
+          /* Ignore quota / privacy mode errors. */
+        }
+      })
       .catch(function () {
         /* Static fallback links in the HTML stay in place. */
       });
