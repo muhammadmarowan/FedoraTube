@@ -50,7 +50,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Flow"
-        android:usesCleartextTraffic="true"
+        android:usesCleartextTraffic="false"
         android:resizeableActivity="true"
         android:enableOnBackInvokedCallback="false">
 
