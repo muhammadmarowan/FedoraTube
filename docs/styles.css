@@ -337,6 +337,7 @@ strong { font-weight: 700; }
   color: var(--ink);
 }
 .hero h1 .hl { color: var(--accent-bright); }
+.h1-line { white-space: nowrap; }
 
 .lead {
   max-width: 35rem;
@@ -533,13 +534,14 @@ strong { font-weight: 700; }
   transform: translateY(-2px);
 }
 .feature-icon {
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  margin-bottom: 18px;
-  border-radius: 13px;
-  background: var(--blue-soft);
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background: none;
+  border: 0;
+  border-radius: 0;
   color: var(--accent);
 }
 .feature-icon svg {
@@ -552,10 +554,14 @@ strong { font-weight: 700; }
   stroke-linejoin: round;
 }
 .feature-card h3 {
-  margin-bottom: 8px;
-  font-size: 1.12rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -0.015em;
+  line-height: 1.35;
   color: var(--ink);
 }
 .feature-card p {
@@ -781,6 +787,7 @@ strong { font-weight: 700; }
   .nav-links { left: 16px; right: 16px; }
 
   .hero { padding: 64px 0 72px; }
+  .hero h1 { font-size: clamp(2.05rem, 10.2vw, 3rem); }
   .lead { margin-top: 18px; font-size: 1rem; }
   .hero-actions { margin-top: 28px; }
 
@@ -821,7 +828,6 @@ strong { font-weight: 700; }
 @media (max-width: 380px) {
   .container { padding-inline: 16px; }
   .brand { font-size: 25px; }
-  .hero h1 { font-size: 2.4rem; }
   .shots { margin-inline: -16px; padding-inline: 16px; grid-auto-columns: 76%; }
   .feature-card { padding: 22px 20px; }
   .dl-item { gap: 10px; padding: 10px; }
