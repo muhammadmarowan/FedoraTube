@@ -3,6 +3,64 @@
   "use strict";
 
   var REPO = "muhammadmarowan/FedoraTube";
+  var root = document.documentElement;
+
+  /* ---------- No copy / no long-press selection ---------- */
+  ["copy", "cut", "contextmenu", "selectstart", "dragstart"].forEach(function (evt) {
+    document.addEventListener(
+      evt,
+      function (e) {
+        e.preventDefault();
+      },
+      { passive: false }
+    );
+  });
+
+  /* ---------- Theme (light / dark) ---------- */
+  var themeToggle = document.getElementById("themeToggle");
+  var themeColor = document.getElementById("themeColor");
+
+  function isDark() {
+    return root.getAttribute("data-theme") === "dark";
+  }
+
+  function syncThemeUI() {
+    var dark = isDark();
+    if (themeToggle) themeToggle.setAttribute("aria-checked", dark ? "true" : "false");
+    if (themeColor) themeColor.setAttribute("content", dark ? "#0b0e15" : "#f4efe5");
+  }
+
+  function applyTheme(theme, persist) {
+    if (theme === "dark") root.setAttribute("data-theme", "dark");
+    else root.removeAttribute("data-theme");
+    if (persist) {
+      try {
+        localStorage.setItem("fedoratube-theme", theme);
+      } catch (e) {}
+    }
+    syncThemeUI();
+  }
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", function () {
+      applyTheme(isDark() ? "light" : "dark", true);
+    });
+  }
+
+  try {
+    if (!localStorage.getItem("fedoratube-theme") && window.matchMedia) {
+      var mq = window.matchMedia("(prefers-color-scheme: dark)");
+      var onScheme = function (e) {
+        try {
+          if (!localStorage.getItem("fedoratube-theme")) applyTheme(e.matches ? "dark" : "light", false);
+        } catch (err) {}
+      };
+      if (mq.addEventListener) mq.addEventListener("change", onScheme);
+      else if (mq.addListener) mq.addListener(onScheme);
+    }
+  } catch (e) {}
+
+  syncThemeUI();
 
   /* ---------- Sticky nav shadow ---------- */
   var nav = document.getElementById("nav");
@@ -77,6 +135,38 @@
     });
   });
 
+  /* ---------- "More" APK dropdown ---------- */
+  var moreToggle = document.getElementById("moreToggle");
+  var moreMenu = document.getElementById("moreMenu");
+  var moreWrap = moreToggle ? moreToggle.closest(".more-wrap") : null;
+
+  function setMore(open) {
+    if (!moreToggle || !moreMenu) return;
+    moreMenu.hidden = !open;
+    moreToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    if (moreWrap) moreWrap.classList.toggle("open", open);
+  }
+
+  if (moreToggle && moreMenu) {
+    moreToggle.addEventListener("click", function (e) {
+      e.stopPropagation();
+      setMore(moreMenu.hidden);
+    });
+    moreMenu.addEventListener("click", function (e) {
+      if (e.target.closest("a")) setMore(false);
+    });
+    document.addEventListener("click", function (e) {
+      if (moreMenu.hidden) return;
+      if (!e.target.closest(".more-wrap")) setMore(false);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !moreMenu.hidden) {
+        setMore(false);
+        moreToggle.focus();
+      }
+    });
+  }
+
   /* ---------- Latest release from GitHub API ---------- */
   var ABI_KEYS = ["universal", "arm64-v8a", "armeabi-v7a", "x86_64", "x86"];
 
@@ -122,23 +212,11 @@
     var versionEl = document.getElementById("dlVersion");
     if (versionEl) versionEl.textContent = rel.tag_name;
 
+    var specVersion = document.getElementById("specVersion");
+    if (specVersion) specVersion.textContent = rel.tag_name;
+
     var dateEl = document.getElementById("dlDate");
     if (dateEl) dateEl.textContent = formatDate(rel.published_at) || "Android 8.0+";
-
-    var featureVersion = document.querySelector(".update-demo strong");
-    if (featureVersion) featureVersion.textContent = rel.tag_name;
-
-    var heroVersion = document.getElementById("heroVersion");
-    if (heroVersion) {
-      heroVersion.classList.add("is-ready");
-      var label = heroVersion.querySelector(".chip-text");
-      if (!label) {
-        label = document.createElement("span");
-        label.className = "chip-text";
-        heroVersion.appendChild(label);
-      }
-      label.textContent = "Latest release " + rel.tag_name;
-    }
 
     // Update every download link that carries a data-asset attribute
     var nodes = document.querySelectorAll("[data-asset]");
