@@ -3,7 +3,6 @@
   "use strict";
 
   var REPO = "muhammadmarowan/FedoraTube";
-  var root = document.documentElement;
 
   /* ---------- No copy / no long-press selection ---------- */
   ["copy", "cut", "contextmenu", "selectstart", "dragstart"].forEach(function (evt) {
@@ -15,52 +14,6 @@
       { passive: false }
     );
   });
-
-  /* ---------- Theme (light / dark) ---------- */
-  var themeToggle = document.getElementById("themeToggle");
-  var themeColor = document.getElementById("themeColor");
-
-  function isDark() {
-    return root.getAttribute("data-theme") === "dark";
-  }
-
-  function syncThemeUI() {
-    var dark = isDark();
-    if (themeToggle) themeToggle.setAttribute("aria-checked", dark ? "true" : "false");
-    if (themeColor) themeColor.setAttribute("content", dark ? "#0b0e15" : "#f4efe5");
-  }
-
-  function applyTheme(theme, persist) {
-    if (theme === "dark") root.setAttribute("data-theme", "dark");
-    else root.removeAttribute("data-theme");
-    if (persist) {
-      try {
-        localStorage.setItem("fedoratube-theme", theme);
-      } catch (e) {}
-    }
-    syncThemeUI();
-  }
-
-  if (themeToggle) {
-    themeToggle.addEventListener("click", function () {
-      applyTheme(isDark() ? "light" : "dark", true);
-    });
-  }
-
-  try {
-    if (!localStorage.getItem("fedoratube-theme") && window.matchMedia) {
-      var mq = window.matchMedia("(prefers-color-scheme: dark)");
-      var onScheme = function (e) {
-        try {
-          if (!localStorage.getItem("fedoratube-theme")) applyTheme(e.matches ? "dark" : "light", false);
-        } catch (err) {}
-      };
-      if (mq.addEventListener) mq.addEventListener("change", onScheme);
-      else if (mq.addListener) mq.addListener(onScheme);
-    }
-  } catch (e) {}
-
-  syncThemeUI();
 
   /* ---------- Sticky nav shadow ---------- */
   var nav = document.getElementById("nav");
@@ -97,7 +50,7 @@
       if (e.key === "Escape") closeMenu();
     });
     window.addEventListener("resize", function () {
-      if (window.innerWidth > 960) closeMenu();
+      if (window.innerWidth > 900) closeMenu();
     });
   }
 
