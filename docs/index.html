@@ -216,14 +216,13 @@
       <nav class="nav-links" id="navLinks" aria-label="Primary">
         <a href="#features">Features</a>
         <a href="#screenshots">Screenshots</a>
-        <a href="#download">Download</a>
         <a href="#faq">FAQ</a>
         <a href="https://github.com/muhammadmarowan/FedoraTube" target="_blank" rel="noopener">GitHub</a>
       </nav>
 
       <div class="nav-actions">
         <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navLinks">
-          <span></span><span></span>
+          <span></span><span></span><span></span>
         </button>
       </div>
     </div>
@@ -232,7 +231,8 @@
   <main id="main">
     <!-- ============ HERO ============ -->
     <section class="hero" id="top">
-      <div class="container hero-grid">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="container">
         <div class="hero-copy">
           <h1><span class="sr-only">FedoraTube &mdash; </span>YouTube,<br />without the <span class="hl">noise.</span></h1>
 
@@ -242,10 +242,49 @@
           </p>
 
           <div class="hero-actions">
-            <a class="btn btn-primary btn-lg" href="#download">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Download APK
-            </a>
+            <div class="dl-split" id="dlSplit">
+              <a class="btn btn-primary btn-lg dl-main"
+                 id="universalBtn"
+                 data-asset="FedoraTube-universal-release.apk"
+                 href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-universal-release.apk">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download APK
+              </a>
+              <button class="btn btn-primary btn-lg dl-caret"
+                      id="dlToggle"
+                      type="button"
+                      title="Other APK builds"
+                      aria-label="Show other APK builds"
+                      aria-expanded="false"
+                      aria-controls="dlMenu">
+                <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+
+              <div class="dl-menu" id="dlMenu" hidden>
+                <p class="dl-menu-title">Other APK builds</p>
+
+                <a class="dl-item" data-asset="FedoraTube-arm64-v8a-release.apk" href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-arm64-v8a-release.apk">
+                  <span class="dl-item-info"><strong>arm64-v8a</strong><small>Most phones &middot; modern 64-bit</small></span>
+                  <span class="dl-size" data-size>14.3 MB</span>
+                </a>
+
+                <a class="dl-item" data-asset="FedoraTube-armeabi-v7a-release.apk" href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-armeabi-v7a-release.apk">
+                  <span class="dl-item-info"><strong>armeabi-v7a</strong><small>Older 32-bit phones</small></span>
+                  <span class="dl-size" data-size>14.3 MB</span>
+                </a>
+
+                <a class="dl-item" data-asset="FedoraTube-x86_64-release.apk" href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-x86_64-release.apk">
+                  <span class="dl-item-info"><strong>x86_64</strong><small>64-bit emulators &amp; Intel/AMD devices</small></span>
+                  <span class="dl-size" data-size>14.3 MB</span>
+                </a>
+
+                <a class="dl-item" data-asset="FedoraTube-x86-release.apk" href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-x86-release.apk">
+                  <span class="dl-item-info"><strong>x86</strong><small>Older 32-bit emulators</small></span>
+                  <span class="dl-size" data-size>14.3 MB</span>
+                </a>
+              </div>
+            </div>
+
             <a class="btn btn-outline btn-lg" href="https://github.com/muhammadmarowan/FedoraTube" target="_blank" rel="noopener">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
               View on GitHub
@@ -310,85 +349,28 @@
         <div class="shots">
           <figure class="shot reveal">
             <div class="shot-frame">
-              <img src="assets/screenshots/home.jpg" alt="FedoraTube Home feed with inline auto-playing video" loading="lazy" width="460" height="1012" />
+              <img src="assets/screenshots/home.jpg" alt="FedoraTube Home feed with inline auto-playing video" loading="lazy" decoding="async" width="460" height="972" />
             </div>
             <figcaption><span class="shot-num">01</span><strong>Home</strong></figcaption>
           </figure>
           <figure class="shot reveal">
             <div class="shot-frame">
-              <img src="assets/screenshots/player.jpg" alt="FedoraTube player with subscriptions, comments and recommendations" loading="lazy" width="460" height="1012" />
+              <img src="assets/screenshots/player.jpg" alt="FedoraTube player with subscriptions, comments and recommendations" loading="lazy" decoding="async" width="460" height="972" />
             </div>
             <figcaption><span class="shot-num">02</span><strong>Player</strong></figcaption>
           </figure>
           <figure class="shot reveal">
             <div class="shot-frame">
-              <img src="assets/screenshots/subscriptions.jpg" alt="FedoraTube Subscriptions tab showing followed channels" loading="lazy" width="460" height="1012" />
+              <img src="assets/screenshots/subscriptions.jpg" alt="FedoraTube Subscriptions tab showing followed channels" loading="lazy" decoding="async" width="460" height="972" />
             </div>
             <figcaption><span class="shot-num">03</span><strong>Subscriptions</strong></figcaption>
           </figure>
           <figure class="shot reveal">
             <div class="shot-frame">
-              <img src="assets/screenshots/library.jpg" alt="FedoraTube Library with history, downloads, watch later and playlists" loading="lazy" width="460" height="1012" />
+              <img src="assets/screenshots/library.jpg" alt="FedoraTube Library with history, downloads, watch later and playlists" loading="lazy" decoding="async" width="460" height="972" />
             </div>
             <figcaption><span class="shot-num">04</span><strong>Library</strong></figcaption>
           </figure>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ DOWNLOAD ============ -->
-    <section class="section section-soft" id="download">
-      <div class="container">
-        <div class="sec-head center reveal">
-          <h2>Get FedoraTube.</h2>
-        </div>
-
-        <div class="dl-card reveal">
-          <div class="dl-copy">
-            <h3>Universal APK</h3>
-            <p>One file for every Android phone and tablet. Not sure which build to pick? Start here.</p>
-
-            <div class="dl-actions">
-              <a class="btn btn-primary btn-lg"
-                 id="universalBtn"
-                 data-asset="FedoraTube-universal-release.apk"
-                 href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-universal-release.apk">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                Download Universal APK
-              </a>
-
-              <div class="more-wrap">
-                <button class="btn btn-outline btn-lg more-toggle" id="moreToggle" type="button" aria-expanded="false" aria-controls="moreMenu">
-                  More
-                  <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-
-                <div class="more-menu" id="moreMenu" hidden>
-                  <p class="more-title">Other APK builds</p>
-
-                  <a class="more-item" data-asset="FedoraTube-arm64-v8a-release.apk" href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-arm64-v8a-release.apk">
-                    <span class="more-item-info"><strong>arm64-v8a</strong><small>Most phones &middot; modern 64-bit</small></span>
-                    <span class="more-size" data-size>14.3 MB</span>
-                  </a>
-
-                  <a class="more-item" data-asset="FedoraTube-armeabi-v7a-release.apk" href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-armeabi-v7a-release.apk">
-                    <span class="more-item-info"><strong>armeabi-v7a</strong><small>Older 32-bit phones</small></span>
-                    <span class="more-size" data-size>14.3 MB</span>
-                  </a>
-
-                  <a class="more-item" data-asset="FedoraTube-x86_64-release.apk" href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-x86_64-release.apk">
-                    <span class="more-item-info"><strong>x86_64</strong><small>64-bit emulators &amp; Intel/AMD devices</small></span>
-                    <span class="more-size" data-size>14.3 MB</span>
-                  </a>
-
-                  <a class="more-item" data-asset="FedoraTube-x86-release.apk" href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-x86-release.apk">
-                    <span class="more-item-info"><strong>x86</strong><small>Older 32-bit emulators</small></span>
-                    <span class="more-size" data-size>14.3 MB</span>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </section>
