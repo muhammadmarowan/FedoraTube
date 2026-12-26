@@ -1,3 +1,14 @@
+# FedoraTube v2.0.0.5 (Prerelease)
+
+**Release date:** 2026-12-26
+
+**Status:** Prerelease
+
+## Highlights
+
+- **Security hardening**: Plain HTTP is now disabled across the app (`usesCleartextTraffic="false"`). API calls, video streams, images and updates all go over HTTPS. The removed legacy TV-cast / device-sync code paths no longer keep cleartext traffic enabled.
+- **Prerelease channel**: Version 2.0.0.5 (versionCode 80) ships on the beta update channel; stable builds keep receiving stable updates only.
+
 # FedoraTube v1.0.0.4-beta.12 (Prerelease)
 
 **Status:** Prerelease
