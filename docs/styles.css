@@ -403,6 +403,7 @@ strong { font-weight: 700; }
 .hero {
   position: relative;
   overflow: hidden;
+  overflow: clip;
   padding: calc(var(--nav-h) + 76px) 0 72px;
 }
 .hero::before {
@@ -842,6 +843,7 @@ strong { font-weight: 700; }
 .dl-hero {
   position: relative;
   overflow: hidden;
+  overflow: clip;
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
   gap: 36px;
