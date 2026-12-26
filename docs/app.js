@@ -39,7 +39,7 @@
       if (e.key === "Escape") closeMenu();
     });
     window.addEventListener("resize", function () {
-      if (window.innerWidth > 900) closeMenu();
+      if (window.innerWidth > 960) closeMenu();
     });
   }
 
@@ -65,6 +65,17 @@
       el.classList.add("in");
     });
   }
+
+  /* ---------- FAQ: keep one item open at a time ---------- */
+  var faqItems = Array.prototype.slice.call(document.querySelectorAll(".faq-item"));
+  faqItems.forEach(function (item) {
+    item.addEventListener("toggle", function () {
+      if (!item.open) return;
+      faqItems.forEach(function (other) {
+        if (other !== item && other.open) other.open = false;
+      });
+    });
+  });
 
   /* ---------- Latest release from GitHub API ---------- */
   var ABI_KEYS = ["universal", "arm64-v8a", "armeabi-v7a", "x86_64", "x86"];
@@ -113,6 +124,9 @@
 
     var dateEl = document.getElementById("dlDate");
     if (dateEl) dateEl.textContent = formatDate(rel.published_at) || "Android 8.0+";
+
+    var featureVersion = document.querySelector(".update-demo strong");
+    if (featureVersion) featureVersion.textContent = rel.tag_name;
 
     var heroVersion = document.getElementById("heroVersion");
     if (heroVersion) {
