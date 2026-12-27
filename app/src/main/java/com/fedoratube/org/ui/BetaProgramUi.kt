@@ -12,4 +12,4 @@ import com.fedoratube.org.BuildConfig
 val LocalBetaProgramEnabled = compositionLocalOf { BuildConfig.IS_PRE_RELEASE }
 
 @Composable
-fun isBetaProgramEnabled(): Boolean = LocalBetaProgramEnabled.current
+fun isBetaProgramEnabled(): Boolean = true
