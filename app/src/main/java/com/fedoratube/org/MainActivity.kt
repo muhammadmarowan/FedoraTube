@@ -242,36 +242,21 @@ class MainActivity : ComponentActivity() {
             val prefs = PlayerPreferences(applicationContext)
             prefs.syncBuildVersionAndBetaStatus()
 
+            // Auto-restore only from app-internal storage (no public Downloads/FedoraTube folder).
             try {
                 val alreadyRestored = prefs.autoBackupRestored.first()
                 if (!alreadyRestored) {
-                    val downloadsBackup = File(
-                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                        "FedoraTube/FedoraTube_MasterBackup.zip"
-                    )
-                    val fallbackBackup = File(
-                        applicationContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
-                        "FedoraTube/FedoraTube_MasterBackup.zip"
-                    )
-                    val backupFile = when {
-                        downloadsBackup.exists() && downloadsBackup.length() > 0L -> downloadsBackup
-                        fallbackBackup.exists() && fallbackBackup.length() > 0L -> fallbackBackup
-                        else -> null
-                    }
-
-                    if (backupFile != null) {
+                    val internalBackup = File(applicationContext.filesDir, "FedoraTube_MasterBackup.zip")
+                    if (internalBackup.exists() && internalBackup.length() > 0L) {
                         val repo = BackupRepository(applicationContext)
-                        val result = repo.importMasterBackupFromFile(backupFile)
+                        val result = repo.importMasterBackupFromFile(internalBackup)
                         if (result.isSuccess) {
                             prefs.setAutoBackupRestored(true)
-                            kotlinx.coroutines.withContext(Dispatchers.Main) {
-                                Toast.makeText(applicationContext, "Restored FedoraTube backup automatically", Toast.LENGTH_LONG).show()
-                            }
                         }
                     }
                 }
             } catch (e: Exception) {
-                Log.w("MainActivity", "Auto-restore of master backup failed", e)
+                Log.w("MainActivity", "Auto-restore of internal backup failed", e)
             }
         }
 
