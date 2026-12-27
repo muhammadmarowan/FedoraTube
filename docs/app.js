@@ -1,9 +1,27 @@
-/* FedoraTube landing page — interactions + live release info */
+/* FedoraTube landing page — interactions, motion + live release info */
 (function () {
   "use strict";
 
   var REPO = "muhammadmarowan/FedoraTube";
-  var reduceMotion = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false, addEventListener: null };
+  var TAU = Math.PI * 2;
+  var reduceMotion = window.matchMedia
+    ? window.matchMedia("(prefers-reduced-motion: reduce)")
+    : { matches: false, addEventListener: null };
+
+  function mulberry(seed) {
+    return function () {
+      seed |= 0;
+      seed = (seed + 0x6d2b79f5) | 0;
+      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function onReduceChange(fn) {
+    if (reduceMotion.addEventListener) reduceMotion.addEventListener("change", fn);
+    else if (reduceMotion.addListener) reduceMotion.addListener(fn);
+  }
 
   /* ---------- No copy / no long-press selection ---------- */
   ["copy", "cut", "contextmenu", "selectstart", "dragstart"].forEach(function (evt) {
@@ -22,7 +40,7 @@
   var docEl = document.documentElement;
 
   function onScroll() {
-    if (nav) nav.classList.toggle("scrolled", window.scrollY > 8);
+    if (nav) nav.classList.toggle("scrolled", window.scrollY > 12);
     if (navProgress) {
       var max = docEl.scrollHeight - window.innerHeight;
       var progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
@@ -45,8 +63,8 @@
 
   /* Highlight the nav link for the section crossing the middle of the viewport. */
   var sectionAnchors = [];
-  Array.prototype.forEach.call(document.querySelectorAll('#navLinks a[href^="#"]'), function (a) {
-    var id = a.getAttribute("href").slice(1);
+  Array.prototype.forEach.call(document.querySelectorAll("#navLinks a[data-nav]"), function (a) {
+    var id = a.getAttribute("data-nav");
     if (document.getElementById(id)) sectionAnchors.push({ id: id, link: a });
   });
   if (sectionAnchors.length && "IntersectionObserver" in window) {
@@ -60,6 +78,7 @@
         sectionAnchors.forEach(function (item) {
           if (!currentId && inBand[item.id]) currentId = item.id;
         });
+        if (!currentId) return;
         sectionAnchors.forEach(function (item) {
           if (item.id === currentId) item.link.setAttribute("aria-current", "true");
           else item.link.removeAttribute("aria-current");
@@ -98,7 +117,7 @@
       if (e.key === "Escape") closeMenu();
     });
     window.addEventListener("resize", function () {
-      if (window.innerWidth > 900) closeMenu();
+      if (window.innerWidth > 980) closeMenu();
     });
   }
 
@@ -135,207 +154,455 @@
     });
   });
 
-  /* ---------- Hero noise filter (canvas) ---------- */
-  var noiseDemo = document.getElementById("noiseDemo");
-  var noiseCanvas = document.getElementById("noiseCanvas");
-  var noiseToggle = document.getElementById("noiseToggle");
+  /* ---------- Hero canvas: particle planet + stars + drifting sparks ---------- */
+  function initHeroCanvas() {
+    var canvas = document.getElementById("heroCanvas");
+    var hero = document.getElementById("top");
+    if (!canvas || !hero || !canvas.getContext) return;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
-  if (noiseDemo && noiseCanvas && noiseToggle && noiseCanvas.getContext) {
-    (function () {
-      var ctx = noiseCanvas.getContext("2d");
-      var quiet = false; // starts noisy, then settles once on first paint
-      var calm = 0; // 0 = noise, 1 = calm
-      var width = 0;
-      var height = 0;
-      var dpr = 1;
-      var phases = [];
-      var visible = true;
-      var running = false;
-      var lastNow = 0;
-      var introTimer = 0;
+    var W = 0, H = 0, DPR = 1, cx = 0, topY = 0, R = 0, cy = 0;
+    var stars = [], dots = [], sparks = [];
+    var running = false, visible = true, raf = 0, last = 0;
+    var rot = 0.35, rise = 0;
+    var px = 0, py = 0, tx = 0, ty = 0;
 
-      for (var p = 0; p < 96; p++) {
-        phases.push({
-          a: Math.random() * Math.PI * 2,
-          s: 0.55 + Math.random() * 1.3,
-          p: Math.random()
+    function build() {
+      var rect = hero.getBoundingClientRect();
+      W = Math.max(1, Math.round(rect.width));
+      H = Math.max(1, Math.round(rect.height));
+      DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.round(W * DPR);
+      canvas.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+      cx = W / 2;
+      topY = H * (W < 760 ? 0.69 : 0.665);
+      R = Math.max(W * 1.16, 820);
+      cy = topY + R;
+
+      var rnd = mulberry(20261227);
+
+      // Dots on the visible cap of a large sphere (a slow-turning planet horizon)
+      var sinMin = Math.max(0, (cy - H * 1.03) / R);
+      var latMin = Math.asin(Math.min(0.995, sinMin));
+      var n = Math.round(Math.min(3000, Math.max(1100, W * 1.65)));
+      dots = [];
+      for (var i = 0; i < n; i++) {
+        var u = rnd();
+        dots.push({
+          lat: latMin + (Math.PI / 2 - latMin) * Math.pow(u, 1.2),
+          lon: rnd() * TAU,
+          s: 0.55 + Math.pow(rnd(), 2.4) * 1.75,
+          a: 0.22 + rnd() * 0.72,
+          tw: rnd() * TAU,
+          sp: 0.3 + rnd() * 1.3,
+          c: rnd()
         });
       }
 
-      function sizeCanvas() {
-        var rect = noiseCanvas.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        width = rect.width;
-        height = rect.height;
-        noiseCanvas.width = Math.round(width * dpr);
-        noiseCanvas.height = Math.round(height * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Stars in the sky above the horizon
+      var nst = Math.round(Math.min(150, Math.max(60, W / 11)));
+      stars = [];
+      for (var k = 0; k < nst; k++) {
+        stars.push({
+          x: rnd() * W,
+          y: rnd() * topY * 1.02,
+          s: 0.5 + Math.pow(rnd(), 3.2) * 1.4,
+          a: 0.14 + rnd() * 0.55,
+          ph: rnd() * TAU,
+          sp: 0.35 + rnd() * 1.25,
+          c: rnd()
+        });
       }
 
-      function draw(now) {
-        if (!width || !height) sizeCanvas();
-        if (!width || !height) return;
-
-        var dt = lastNow ? Math.min(42, now - lastNow) : 16.67;
-        lastNow = now;
-        var target = quiet ? 1 : 0;
-        if (reduceMotion.matches) {
-          calm = target;
-        } else {
-          calm += (target - calm) * (1 - Math.exp(-dt / 175));
-        }
-        var e = calm * calm * (3 - 2 * calm); // smoothstep
-
-        ctx.clearRect(0, 0, width, height);
-
-        var count = Math.max(20, Math.round(width / 9.5));
-        var step = width / count;
-        var barW = Math.max(3, Math.min(6, step * 0.44));
-        var baseY = height - 5;
-        var usableH = height - 14;
-        var t = now;
-
-        for (var i = 0; i < count; i++) {
-          var ph = phases[i % phases.length];
-
-          // Calm: a slow, low, breathing wave.
-          var q = 0.18 + 0.115 * Math.sin(i * 0.36 + t * 0.00055) + 0.05 * Math.sin(i * 0.15 - t * 0.0004);
-          if (q < 0.045) q = 0.045;
-
-          // Noise: layered fast oscillation, different for every bar.
-          var fast = t * 0.0032;
-          var n1 = 0.5 + 0.5 * Math.sin(fast * ph.s + ph.a + Math.sin(fast * 0.31 + i * 0.7) * 1.6);
-          var n2 = 0.5 + 0.5 * Math.sin(fast * 0.83 * ph.s + i * 2.13 + ph.p * 6.28);
-          var loud = 0.14 + 0.8 * Math.pow(n1 * 0.62 + n2 * 0.38, 1.35);
-
-          var hNorm = loud + (q - loud) * e;
-          var h = Math.max(3, hNorm * usableH);
-
-          // Grey noise settles into brand blue.
-          var grayT = 0.35 + 0.45 * ph.p;
-          var gr = 168 - 36 * grayT;
-          var gg = 184 - 34 * grayT;
-          var gb = 204 - 28 * grayT;
-          var r = Math.round(gr + (42 - gr) * e);
-          var g = Math.round(gg + (167 - gg) * e);
-          var b = Math.round(gb + (223 - gb) * e);
-          var alpha = 0.55 + 0.35 * e;
-
-          ctx.fillStyle = "rgba(" + r + "," + g + "," + b + "," + alpha.toFixed(3) + ")";
-          var x = i * step + (step - barW) / 2;
-          var y = baseY - h;
-          if (ctx.roundRect) {
-            ctx.beginPath();
-            ctx.roundRect(x, y, barW, h, barW / 2);
-            ctx.fill();
-          } else {
-            ctx.fillRect(x, y, barW, h);
-          }
-        }
+      // Sparks of "noise" drifting up from the horizon and dissolving
+      var ns = Math.round(Math.min(120, Math.max(46, W / 12)));
+      sparks = [];
+      for (var j = 0; j < ns; j++) {
+        var sy = topY - 30 + rnd() * (H - topY) * 0.85;
+        sparks.push({
+          x: rnd() * W,
+          y: Math.min(H - 4, sy),
+          vx: (rnd() - 0.5) * 0.14,
+          vy: -(0.05 + rnd() * 0.16),
+          s: 0.6 + rnd() * 1.5,
+          a: 0.1 + rnd() * 0.42,
+          ph: rnd() * TAU,
+          c: rnd()
+        });
       }
-
-      function frame(now) {
-        running = false;
-        draw(now);
-        if (visible && !document.hidden && !reduceMotion.matches) schedule();
-      }
-
-      function schedule() {
-        if (running || reduceMotion.matches || document.hidden || !visible) return;
-        running = true;
-        window.requestAnimationFrame(frame);
-      }
-
-      function softRedraw() {
-        if (reduceMotion.matches) {
-          lastNow = 0;
-          draw(window.performance ? window.performance.now() : Date.now());
-        } else {
-          schedule();
-        }
-      }
-
-      function applyMode() {
-        noiseDemo.setAttribute("data-mode", quiet ? "quiet" : "loud");
-        noiseToggle.setAttribute("aria-checked", quiet ? "true" : "false");
-      }
-
-      sizeCanvas();
-      applyMode();
 
       if (reduceMotion.matches) {
-        quiet = true;
-        calm = 1;
-        applyMode();
-        softRedraw();
-      } else {
-        schedule();
-        // One authored moment: noise flickers, then quiet mode settles in.
-        introTimer = window.setTimeout(function () {
-          introTimer = 0;
-          quiet = true;
-          applyMode();
-          schedule();
-        }, 520);
+        rise = 0;
+      }
+    }
+
+    function draw(now) {
+      if (!W || !H) return;
+      var t = now * 0.001;
+      ctx.clearRect(0, 0, W, H);
+
+      px += (tx - px) * 0.045;
+      py += (ty - py) * 0.045;
+
+      // Soft horizon glow
+      var gx = cx + px * 14, gy = topY + 86 + py * 8;
+      var rad = Math.max(W * 0.6, 520);
+      var g = ctx.createRadialGradient(gx, gy, 0, gx, gy, rad);
+      g.addColorStop(0, "rgba(42,167,223,0.22)");
+      g.addColorStop(0.45, "rgba(24,110,170,0.1)");
+      g.addColorStop(1, "rgba(5,8,12,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.globalCompositeOperation = "lighter";
+
+      // Stars
+      for (var i = 0; i < stars.length; i++) {
+        var st = stars[i];
+        var tw = 0.62 + 0.38 * Math.sin(t * st.sp + st.ph);
+        ctx.fillStyle = "rgba(214,232,246," + (st.a * tw).toFixed(3) + ")";
+        ctx.beginPath();
+        ctx.arc(st.x + px * (2 + st.c * 5), st.y + py * 2, st.s, 0, TAU);
+        ctx.fill();
       }
 
-      noiseToggle.addEventListener("click", function () {
-        if (introTimer) {
-          window.clearTimeout(introTimer);
-          introTimer = 0;
-        }
-        quiet = !quiet;
-        applyMode();
-        if (reduceMotion.matches) calm = quiet ? 1 : 0;
-        softRedraw();
-      });
-
-      if ("IntersectionObserver" in window) {
-        new IntersectionObserver(
-          function (entries) {
-            visible = entries[0].isIntersecting;
-            if (visible) schedule();
-          },
-          { threshold: 0.04 }
-        ).observe(noiseDemo);
-      } else {
-        visible = true;
-        schedule();
-      }
-
-      window.addEventListener("resize", function () {
-        sizeCanvas();
-        softRedraw();
-      });
-      document.addEventListener("visibilitychange", function () {
-        if (!document.hidden) schedule();
-      });
-
-      if (reduceMotion.addEventListener) {
-        reduceMotion.addEventListener("change", function () {
-          if (reduceMotion.matches) {
-            calm = quiet ? 1 : 0;
-            softRedraw();
-          } else {
-            schedule();
+      // Drifting sparks
+      for (var j = 0; j < sparks.length; j++) {
+        var s = sparks[j];
+        if (!reduceMotion.matches) {
+          s.y += s.vy;
+          s.x += s.vx + Math.sin(t * 0.6 + s.ph) * 0.08;
+          if (s.y < topY - 70) {
+            s.y = H * (0.86 + Math.random() * 0.16);
+            s.x = Math.random() * W;
           }
-        });
+        }
+        var fade = Math.min(1, Math.max(0, (s.y - (topY - 70)) / 110));
+        var sa = s.a * fade * (0.6 + 0.4 * Math.sin(t * 1.4 + s.ph));
+        if (sa <= 0.002) continue;
+        ctx.fillStyle =
+          s.c > 0.42
+            ? "rgba(120,205,245," + sa.toFixed(3) + ")"
+            : "rgba(190,186,176," + sa.toFixed(3) + ")";
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.s, 0, TAU);
+        ctx.fill();
       }
-    })();
+
+      // Planet shell
+      var rotNow = rot + px * 0.00045;
+      var yShift = cy + rise + py * 4;
+      var xShift = cx + px * 8;
+      for (var d = 0; d < dots.length; d++) {
+        var p = dots[d];
+        var cosL = Math.cos(p.lat), sinL = Math.sin(p.lat);
+        var ang = p.lon + rotNow;
+        var zn = Math.cos(ang);
+        var x = xShift + R * cosL * Math.sin(ang);
+        var y = yShift - R * sinL;
+        if (y > H + 8 || x < -8 || x > W + 8) continue;
+        var depth = 0.55 + 0.45 * (zn * 0.5 + 0.5);
+        var twk = 0.58 + 0.42 * Math.sin(t * p.sp + p.tw);
+        var a = p.a * depth * twk;
+        var sz = p.s * (0.8 + depth * 0.35);
+        if (p.c < 0.58) ctx.fillStyle = "rgba(226,241,252," + (a * 0.85).toFixed(3) + ")";
+        else if (p.c < 0.9) ctx.fillStyle = "rgba(104,196,242," + a.toFixed(3) + ")";
+        else ctx.fillStyle = "rgba(150,224,255," + (a * 0.95).toFixed(3) + ")";
+        ctx.beginPath();
+        ctx.arc(x, y, sz, 0, TAU);
+        ctx.fill();
+      }
+
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    function frame(now) {
+      if (!running) return;
+      var dt = last ? Math.min(50, now - last) : 16.7;
+      last = now;
+      if (rise > 0.1) rise *= Math.exp(-dt / 420);
+      else rise = 0;
+      rot += dt * 0.000026;
+      draw(now);
+      if (visible && !document.hidden && !reduceMotion.matches) {
+        raf = window.requestAnimationFrame(frame);
+      } else {
+        running = false;
+      }
+    }
+
+    function start() {
+      if (running || reduceMotion.matches || document.hidden || !visible) return;
+      running = true;
+      last = 0;
+      raf = window.requestAnimationFrame(frame);
+    }
+
+    function stop() {
+      running = false;
+      if (raf) window.cancelAnimationFrame(raf);
+    }
+
+    build();
+    if (reduceMotion.matches) {
+      draw(window.performance ? window.performance.now() : Date.now());
+    } else {
+      rise = 150;
+      start();
+    }
+
+    hero.addEventListener(
+      "pointermove",
+      function (e) {
+        if (e.pointerType === "touch") return;
+        var r = hero.getBoundingClientRect();
+        tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+        ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      },
+      { passive: true }
+    );
+    hero.addEventListener("pointerleave", function () {
+      tx = 0;
+      ty = 0;
+    });
+
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(
+        function (entries) {
+          visible = entries[0].isIntersecting;
+          if (visible) start();
+          else stop();
+        },
+        { threshold: 0.01 }
+      ).observe(hero);
+    }
+
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) start();
+      else stop();
+    });
+
+    var resizeTimer = 0;
+    window.addEventListener("resize", function () {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(function () {
+        build();
+        if (!running) draw(window.performance ? window.performance.now() : Date.now());
+        start();
+      }, 140);
+    });
+
+    onReduceChange(function () {
+      stop();
+      build();
+      draw(window.performance ? window.performance.now() : Date.now());
+      start();
+    });
   }
+  initHeroCanvas();
+
+  /* ---------- Screenshot stage: quiet starfield ---------- */
+  function initShotsStars() {
+    var canvas = document.getElementById("shotsStars");
+    var sec = document.getElementById("screenshots");
+    if (!canvas || !sec || !canvas.getContext) return;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    function paint() {
+      var rect = sec.getBoundingClientRect();
+      var W = Math.round(rect.width), H = Math.round(rect.height);
+      if (!W || !H) return;
+      var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      var rnd = mulberry(77);
+      var n = Math.round(Math.min(150, Math.max(50, W / 11)));
+      for (var i = 0; i < n; i++) {
+        var x = rnd() * W, y = rnd() * H;
+        var s = 0.4 + Math.pow(rnd(), 3) * 1.5;
+        var a = 0.1 + rnd() * 0.5;
+        ctx.fillStyle = rnd() > 0.78 ? "rgba(140,215,250," + a.toFixed(3) + ")" : "rgba(225,236,248," + a.toFixed(3) + ")";
+        ctx.beginPath();
+        ctx.arc(x, y, s, 0, TAU);
+        ctx.fill();
+      }
+      for (var j = 0; j < 5; j++) {
+        var gx = rnd() * W, gy = rnd() * H * 0.9;
+        var gr = ctx.createRadialGradient(gx, gy, 0, gx, gy, 7);
+        gr.addColorStop(0, "rgba(180,230,255,0.85)");
+        gr.addColorStop(1, "rgba(120,200,245,0)");
+        ctx.fillStyle = gr;
+        ctx.beginPath();
+        ctx.arc(gx, gy, 7, 0, TAU);
+        ctx.fill();
+      }
+    }
+
+    paint();
+    var tmr = 0;
+    window.addEventListener("resize", function () {
+      window.clearTimeout(tmr);
+      tmr = window.setTimeout(paint, 180);
+    });
+  }
+  initShotsStars();
+
+  /* ---------- Statement: scroll-driven word reveal ---------- */
+  function initStatement() {
+    var root = document.getElementById("statementText");
+    var pin = document.getElementById("statementPin");
+    if (!root || !pin) return;
+
+    var words = [];
+    var targets = [];
+    var FROM = [203, 202, 196];
+    var INK = [11, 11, 12];
+    var BLUE = [10, 110, 158];
+    var FADE = 4.2;
+    var SPREAD = 0.8;
+
+    function wrap(node, accent) {
+      var kids = Array.prototype.slice.call(node.childNodes);
+      kids.forEach(function (child) {
+        if (child.nodeType === 3) {
+          if (!/\S/.test(child.nodeValue)) return;
+          var parts = child.nodeValue.split(/(\s+)/);
+          var frag = document.createDocumentFragment();
+          parts.forEach(function (part) {
+            if (!part) return;
+            if (/^\s+$/.test(part)) {
+              frag.appendChild(document.createTextNode(part));
+              return;
+            }
+            var isAccent = accent || (node.nodeType === 1 && node.classList && node.classList.contains("accent"));
+            var span = document.createElement("span");
+            span.className = "w" + (isAccent ? " accent" : "");
+            span.textContent = part;
+            frag.appendChild(span);
+            words.push(span);
+            targets.push(isAccent ? BLUE : INK);
+          });
+          node.replaceChild(frag, child);
+        } else if (child.nodeType === 1) {
+          var acc = accent || (child.classList && child.classList.contains("accent"));
+          wrap(child, acc);
+        }
+      });
+    }
+    wrap(root, false);
+    if (!words.length) return;
+
+    function mix(a, b, t) {
+      return Math.round(a + (b - a) * t);
+    }
+
+    function tint() {
+      var n = words.length;
+      if (reduceMotion.matches) {
+        for (var c = 0; c < n; c++) words[c].style.color = "";
+        return;
+      }
+      var rect = pin.getBoundingClientRect();
+      var vh = window.innerHeight || docEl.clientHeight || 800;
+      var total = rect.height - vh;
+      var p = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 1;
+      var head = (p / SPREAD) * (n + FADE);
+      for (var i = 0; i < n; i++) {
+        var t = Math.min(1, Math.max(0, (head - i) / FADE));
+        t = t * t * (3 - 2 * t);
+        var c2 = targets[i];
+        words[i].style.color =
+          "rgb(" + mix(FROM[0], c2[0], t) + "," + mix(FROM[1], c2[1], t) + "," + mix(FROM[2], c2[2], t) + ")";
+      }
+    }
+
+    var ticking = false;
+    function requestTint() {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(function () {
+        ticking = false;
+        tint();
+      });
+    }
+    window.addEventListener("scroll", requestTint, { passive: true });
+    window.addEventListener("resize", requestTint);
+    onReduceChange(requestTint);
+    tint();
+  }
+  initStatement();
 
   /* ---------- Hero APK builds dropdown ---------- */
   var dlToggle = document.getElementById("dlToggle");
   var dlMenu = document.getElementById("dlMenu");
   var dlSplit = document.getElementById("dlSplit");
 
+  var heroTop = document.getElementById("top");
+  var heroInner = heroTop ? heroTop.querySelector(".hero-inner") : null;
+
+  function liftHero(px) {
+    if (!heroTop || !heroInner) return;
+    if (px > 0.5) {
+      heroTop.style.setProperty("--lift", Math.round(px) + "px");
+      heroTop.classList.add("lift");
+    } else {
+      heroTop.classList.remove("lift");
+      heroTop.style.removeProperty("--lift");
+    }
+  }
+
   function setDlMenu(open) {
     if (!dlToggle || !dlMenu) return;
     dlMenu.hidden = !open;
     dlToggle.setAttribute("aria-expanded", open ? "true" : "false");
-    if (dlSplit) dlSplit.classList.toggle("open", open);
+    if (!dlSplit) return;
+    // If re-measuring while a previous lift is still transitioning, measure from the natural spot.
+    var liftedBy = 0;
+    if (heroTop && heroTop.classList.contains("lift")) {
+      liftedBy = parseFloat(heroTop.style.getPropertyValue("--lift")) || 0;
+    }
+    dlSplit.classList.toggle("open", open);
+    dlSplit.classList.remove("drop-up");
+    dlMenu.style.maxHeight = "";
+    dlMenu.style.overflowY = "";
+    liftHero(0);
+    if (!open) return;
+
+    var GAP = 14;
+    var EDGE = 12;
+    var rect = dlSplit.getBoundingClientRect();
+    var menuH = dlMenu.offsetHeight;
+    var overhang = rect.bottom + liftedBy + GAP + menuH - (window.innerHeight - EDGE);
+    if (overhang <= 0) return;
+
+    // Not enough room below: try lifting the hero copy a little so the menu still drops down,
+    // otherwise flip it above the button (and cap + scroll it on very short screens).
+    var navH = nav ? nav.offsetHeight : 72;
+    var naturalTop = heroTop && heroInner
+      ? heroTop.getBoundingClientRect().top + heroInner.offsetTop
+      : 0;
+    var liftLimit = Math.max(0, naturalTop - Math.round(navH * 0.6) - EDGE);
+    if (overhang <= liftLimit) {
+      liftHero(overhang);
+    } else {
+      dlSplit.classList.add("drop-up");
+      var cap = rect.top + liftedBy - GAP - (navH + 10);
+      if (menuH > cap) {
+        dlMenu.style.maxHeight = Math.max(120, cap) + "px";
+        dlMenu.style.overflowY = "auto";
+      }
+    }
   }
+  window.addEventListener("resize", function () {
+    if (dlMenu && !dlMenu.hidden) setDlMenu(true);
+  });
 
   if (dlToggle && dlMenu) {
     var dlItems = Array.prototype.slice.call(dlMenu.querySelectorAll(".dl-item"));
