@@ -6,6 +6,7 @@
   <title>FedoraTube — Private, Ad-Free YouTube Client for Android</title>
   <meta name="description" content="FedoraTube is a fast, private, distraction-free YouTube client for Android. Zero Shorts, zero ads, zero tracking, 4K HDR playback and SponsorBlock. Free &amp; open source." />
   <meta name="theme-color" content="#ffffff" />
+  <meta name="color-scheme" content="light" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="application-name" content="FedoraTube" />
   <meta name="apple-mobile-web-app-title" content="FedoraTube" />
@@ -40,7 +41,7 @@
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="styles.css" />
   <script>
@@ -221,15 +222,19 @@
         <a href="#features">Features</a>
         <a href="#screenshots">Screenshots</a>
         <a href="#faq">FAQ</a>
-        <a href="https://github.com/muhammadmarowan/FedoraTube" target="_blank" rel="noopener">GitHub</a>
+        <a class="nav-ext" href="https://github.com/muhammadmarowan/FedoraTube" target="_blank" rel="noopener">
+          GitHub
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+        </a>
       </nav>
 
       <div class="nav-actions">
-        <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navLinks">
+        <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navLinks">
           <span></span><span></span><span></span>
         </button>
       </div>
     </div>
+    <div class="nav-progress" id="navProgress" aria-hidden="true"></div>
   </header>
 
   <main id="main">
@@ -237,71 +242,98 @@
     <section class="hero" id="top">
       <div class="hero-bg" aria-hidden="true"></div>
       <div class="container">
-        <div class="hero-copy">
-          <h1><span class="sr-only">FedoraTube &mdash; </span><span class="h1-line">YouTube,</span><br /><span class="h1-line">without the <span class="hl">noise.</span></span></h1>
+        <h1 class="hero-title"><span class="sr-only">FedoraTube &mdash; </span><span class="h1-line">YouTube,</span><br /><span class="h1-line">without the <span class="hl">noise.</span></span></h1>
 
-          <p class="lead">
-            FedoraTube is a fast, private and distraction-free YouTube client for Android.
-            No Shorts, no ads, no tracking &mdash; just the videos you actually want to watch.
-          </p>
+        <div class="hero-lower">
+          <div class="hero-copy">
+            <p class="lead">
+              FedoraTube is a fast, private and distraction-free YouTube client for Android.
+              No Shorts, no ads, no tracking &mdash; just the videos you actually want to watch.
+            </p>
 
-          <div class="hero-actions">
-            <div class="dl-split" id="dlSplit">
-              <a class="btn btn-primary btn-lg dl-main"
-                 id="universalBtn"
-                 data-asset="FedoraTube-universal-release.apk"
-                 href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-universal-release.apk">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                Download APK
+            <div class="hero-actions">
+              <div class="dl-split" id="dlSplit">
+                <a class="btn btn-primary btn-lg dl-main"
+                   id="universalBtn"
+                   data-asset="FedoraTube-universal-release.apk"
+                   href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-universal-release.apk">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Download APK
+                </a>
+                <button class="btn btn-primary btn-lg dl-caret"
+                        id="dlToggle"
+                        type="button"
+                        title="Other APK builds"
+                        aria-label="Show other APK builds"
+                        aria-expanded="false"
+                        aria-controls="dlMenu">
+                  <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+
+                <div class="dl-menu" id="dlMenu" hidden>
+                  <p class="dl-menu-title">Other APK builds</p>
+
+                  <a class="dl-item" data-asset="FedoraTube-arm64-v8a-release.apk" href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-arm64-v8a-release.apk">
+                    <span class="dl-item-info"><strong>arm64-v8a</strong><small>Most phones &middot; modern 64-bit</small></span>
+                    <span class="dl-size" data-size>14.3 MB</span>
+                  </a>
+
+                  <a class="dl-item" data-asset="FedoraTube-armeabi-v7a-release.apk" href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-armeabi-v7a-release.apk">
+                    <span class="dl-item-info"><strong>armeabi-v7a</strong><small>Older 32-bit phones</small></span>
+                    <span class="dl-size" data-size>14.3 MB</span>
+                  </a>
+
+                  <a class="dl-item" data-asset="FedoraTube-x86_64-release.apk" href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-x86_64-release.apk">
+                    <span class="dl-item-info"><strong>x86_64</strong><small>64-bit emulators &amp; Intel/AMD devices</small></span>
+                    <span class="dl-size" data-size>14.3 MB</span>
+                  </a>
+
+                  <a class="dl-item" data-asset="FedoraTube-x86-release.apk" href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-x86-release.apk">
+                    <span class="dl-item-info"><strong>x86</strong><small>Older 32-bit emulators</small></span>
+                    <span class="dl-size" data-size>14.3 MB</span>
+                  </a>
+                </div>
+              </div>
+
+              <a class="btn btn-outline btn-lg" href="https://github.com/muhammadmarowan/FedoraTube" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+                View on GitHub
               </a>
-              <button class="btn btn-primary btn-lg dl-caret"
-                      id="dlToggle"
-                      type="button"
-                      title="Other APK builds"
-                      aria-label="Show other APK builds"
-                      aria-expanded="false"
-                      aria-controls="dlMenu">
-                <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+          </div>
+
+          <div class="noise-demo" id="noiseDemo" data-mode="loud">
+            <div class="noise-head">
+              <p class="noise-title"><span class="noise-dot" aria-hidden="true"></span>The noise filter</p>
+              <button class="noise-switch" id="noiseToggle" type="button" role="switch" aria-checked="true" aria-label="Quiet mode">
+                <span class="noise-switch-label">Quiet</span>
+                <span class="noise-switch-track" aria-hidden="true"><span class="noise-switch-thumb"></span></span>
               </button>
-
-              <div class="dl-menu" id="dlMenu" hidden>
-                <p class="dl-menu-title">Other APK builds</p>
-
-                <a class="dl-item" data-asset="FedoraTube-arm64-v8a-release.apk" href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-arm64-v8a-release.apk">
-                  <span class="dl-item-info"><strong>arm64-v8a</strong><small>Most phones &middot; modern 64-bit</small></span>
-                  <span class="dl-size" data-size>14.3 MB</span>
-                </a>
-
-                <a class="dl-item" data-asset="FedoraTube-armeabi-v7a-release.apk" href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-armeabi-v7a-release.apk">
-                  <span class="dl-item-info"><strong>armeabi-v7a</strong><small>Older 32-bit phones</small></span>
-                  <span class="dl-size" data-size>14.3 MB</span>
-                </a>
-
-                <a class="dl-item" data-asset="FedoraTube-x86_64-release.apk" href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-x86_64-release.apk">
-                  <span class="dl-item-info"><strong>x86_64</strong><small>64-bit emulators &amp; Intel/AMD devices</small></span>
-                  <span class="dl-size" data-size>14.3 MB</span>
-                </a>
-
-                <a class="dl-item" data-asset="FedoraTube-x86-release.apk" href="https://github.com/muhammadmarowan/FedoraTube/releases/download/v2.0.0.0/FedoraTube-x86-release.apk">
-                  <span class="dl-item-info"><strong>x86</strong><small>Older 32-bit emulators</small></span>
-                  <span class="dl-size" data-size>14.3 MB</span>
-                </a>
+            </div>
+            <div class="noise-stage">
+              <canvas id="noiseCanvas" aria-hidden="true"></canvas>
+              <div class="noise-tags" aria-hidden="true">
+                <span>Shorts</span>
+                <span>Ads</span>
+                <span>Tracking</span>
+                <span>Autoplay</span>
+                <span>Doomscroll</span>
               </div>
             </div>
-
-            <a class="btn btn-outline btn-lg" href="https://github.com/muhammadmarowan/FedoraTube" target="_blank" rel="noopener">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-              View on GitHub
-            </a>
+            <div class="noise-caption" aria-live="polite">
+              <span class="noise-caption-quiet">Just your videos, tuned on-device.</span>
+              <span class="noise-caption-loud">Feeds built to keep you scrolling.</span>
+            </div>
+            <p class="sr-only">Preview: with quiet mode on, noisy bar heights settle into a calm wave.</p>
           </div>
         </div>
       </div>
     </section>
 
     <!-- ============ FEATURES ============ -->
-    <section class="section" id="features">
+    <section class="section section-features" id="features">
       <div class="container">
-        <div class="sec-head reveal">
+        <div class="sec-head split-head reveal">
           <h2>Less noise. More watching.</h2>
           <p>Everything you need for a calmer YouTube experience &mdash; and nothing you don&rsquo;t.</p>
         </div>
@@ -345,9 +377,12 @@
     <!-- ============ SCREENSHOTS ============ -->
     <section class="section section-dark" id="screenshots">
       <div class="container">
-        <div class="sec-head light center reveal">
-          <h2>A closer look.</h2>
-          <p>Four screens from the app.</p>
+        <div class="sec-head shots-head light reveal">
+          <div>
+            <h2>A closer look.</h2>
+            <p>Four screens from the app.</p>
+          </div>
+          <span class="shots-hint">Select a screen to enlarge</span>
         </div>
 
         <div class="shots">
@@ -355,24 +390,36 @@
             <div class="shot-frame">
               <img src="assets/screenshots/home.jpg" alt="FedoraTube Home feed with inline auto-playing video" loading="lazy" decoding="async" width="460" height="972" />
               <figcaption><span class="shot-num">01</span><strong>Home</strong></figcaption>
+              <button class="shot-open" type="button" aria-label="Enlarge Home screenshot">
+                <span class="shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
+              </button>
             </div>
           </figure>
           <figure class="shot reveal">
             <div class="shot-frame">
               <img src="assets/screenshots/player.jpg" alt="FedoraTube player with subscriptions, comments and recommendations" loading="lazy" decoding="async" width="460" height="972" />
               <figcaption><span class="shot-num">02</span><strong>Player</strong></figcaption>
+              <button class="shot-open" type="button" aria-label="Enlarge Player screenshot">
+                <span class="shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
+              </button>
             </div>
           </figure>
           <figure class="shot reveal">
             <div class="shot-frame">
               <img src="assets/screenshots/subscriptions.jpg" alt="FedoraTube Subscriptions tab showing followed channels" loading="lazy" decoding="async" width="460" height="972" />
               <figcaption><span class="shot-num">03</span><strong>Subscriptions</strong></figcaption>
+              <button class="shot-open" type="button" aria-label="Enlarge Subscriptions screenshot">
+                <span class="shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
+              </button>
             </div>
           </figure>
           <figure class="shot reveal">
             <div class="shot-frame">
               <img src="assets/screenshots/library.jpg" alt="FedoraTube Library with history, downloads, watch later and playlists" loading="lazy" decoding="async" width="460" height="972" />
               <figcaption><span class="shot-num">04</span><strong>Library</strong></figcaption>
+              <button class="shot-open" type="button" aria-label="Enlarge Library screenshot">
+                <span class="shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
+              </button>
             </div>
           </figure>
         </div>
@@ -380,7 +427,7 @@
     </section>
 
     <!-- ============ FAQ ============ -->
-    <section class="section" id="faq">
+    <section class="section section-faq" id="faq">
       <div class="container faq-layout">
         <div class="faq-head reveal">
           <h2>Questions,<br />answered.</h2>
@@ -389,61 +436,84 @@
 
         <div class="faq-list reveal">
           <details class="faq-item" open>
-            <summary>Is FedoraTube free?</summary>
+            <summary>Is FedoraTube free?<span class="faq-icon" aria-hidden="true"></span></summary>
             <div class="faq-a">Yes. FedoraTube is completely free and open source under the GNU GPLv3 license. There are no ads, subscriptions or hidden fees.</div>
           </details>
           <details class="faq-item">
-            <summary>Do I need a Google account to use FedoraTube?</summary>
+            <summary>Do I need a Google account to use FedoraTube?<span class="faq-icon" aria-hidden="true"></span></summary>
             <div class="faq-a">No. FedoraTube never asks for a Google or YouTube login. You can follow channels, keep watch history, downloads and playlists without an account.</div>
           </details>
           <details class="faq-item">
-            <summary>Which Android versions are supported?</summary>
+            <summary>Which Android versions are supported?<span class="faq-icon" aria-hidden="true"></span></summary>
             <div class="faq-a">FedoraTube supports Android 8.0 or newer. Pick the universal APK if you&rsquo;re unsure which build your phone needs.</div>
           </details>
           <details class="faq-item">
-            <summary>Is it safe to install the APK?</summary>
+            <summary>Is it safe to install the APK?<span class="faq-icon" aria-hidden="true"></span></summary>
             <div class="faq-a">FedoraTube is open source and every line of code is public on <a href="https://github.com/muhammadmarowan/FedoraTube" target="_blank" rel="noopener">GitHub</a>. Download APKs only from this site, the official GitHub Releases page, or the in-app updater.</div>
           </details>
           <details class="faq-item">
-            <summary>Does FedoraTube show Shorts?</summary>
+            <summary>Does FedoraTube show Shorts?<span class="faq-icon" aria-hidden="true"></span></summary>
             <div class="faq-a">No. Shorts shelves and vertical doomscroll feeds are completely removed, so you can focus on the videos you actually want to watch.</div>
           </details>
           <details class="faq-item">
-            <summary>How do updates work?</summary>
+            <summary>How do updates work?<span class="faq-icon" aria-hidden="true"></span></summary>
             <div class="faq-a">FedoraTube checks GitHub Releases from inside the app, so you can download official stable or pre-release updates without an app store. Go to Settings, then About, then Check for updates.</div>
           </details>
           <details class="faq-item">
-            <summary>Is FedoraTube a fork of FlowTube?</summary>
+            <summary>Is FedoraTube a fork of FlowTube?<span class="faq-icon" aria-hidden="true"></span></summary>
             <div class="faq-a">Yes. FedoraTube was forked from FlowTube to build a separate, independent app with its own features and direction. It is not affiliated with or endorsed by FlowTube.</div>
           </details>
           <details class="faq-item">
-            <summary>How does FedoraTube fetch YouTube content?</summary>
+            <summary>How does FedoraTube fetch YouTube content?<span class="faq-icon" aria-hidden="true"></span></summary>
             <div class="faq-a">FedoraTube uses the open-source <strong>NewPipe Extractor</strong> as its backend to fetch video streams, channel data and metadata. It is not affiliated with YouTube or Google.</div>
           </details>
           <details class="faq-item">
-            <summary>Is FedoraTube affiliated with YouTube or Google?</summary>
+            <summary>Is FedoraTube affiliated with YouTube or Google?<span class="faq-icon" aria-hidden="true"></span></summary>
             <div class="faq-a">No. FedoraTube is an independent open-source project and is not affiliated with, endorsed by, or sponsored by YouTube, Google or FlowTube.</div>
           </details>
           <details class="faq-item">
-            <summary>Why isn&rsquo;t FedoraTube on Google Play?</summary>
+            <summary>Why isn&rsquo;t FedoraTube on Google Play?<span class="faq-icon" aria-hidden="true"></span></summary>
             <div class="faq-a">FedoraTube is distributed directly as an APK through GitHub Releases and this website. This keeps the project independent and lets updates ship as soon as they&rsquo;re ready, without app-store policies that restrict ad-free YouTube clients.</div>
           </details>
           <details class="faq-item">
-            <summary>Can I download videos for offline viewing?</summary>
+            <summary>Can I download videos for offline viewing?<span class="faq-icon" aria-hidden="true"></span></summary>
             <div class="faq-a">Yes. FedoraTube supports local downloads so you can watch videos without an internet connection. Downloads are stored on your device and are never uploaded anywhere.</div>
           </details>
           <details class="faq-item">
-            <summary>Does FedoraTube collect my data?</summary>
+            <summary>Does FedoraTube collect my data?<span class="faq-icon" aria-hidden="true"></span></summary>
             <div class="faq-a">No. There is no analytics, no tracking and no account system. Recommendations, subscriptions, watch history and downloads all stay on your device.</div>
           </details>
           <details class="faq-item">
-            <summary>Why was FedoraTube created?</summary>
+            <summary>Why was FedoraTube created?<span class="faq-icon" aria-hidden="true"></span></summary>
             <div class="faq-a">FedoraTube was forked from FlowTube to build a separate, independent app focused on a calmer YouTube experience: no Shorts, no ads, no tracking and local-first recommendations.</div>
           </details>
         </div>
       </div>
     </section>
   </main>
+
+  <!-- ============ SCREENSHOT LIGHTBOX ============ -->
+  <dialog class="lightbox" id="lightbox" aria-labelledby="lightboxTitle">
+    <div class="lightbox-inner">
+      <button class="lightbox-btn lightbox-prev" id="lightboxPrev" type="button" aria-label="Previous screenshot">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <figure class="lightbox-figure">
+        <img id="lightboxImage" alt="" width="460" height="972" />
+        <figcaption class="lightbox-cap">
+          <span class="lb-num" id="lightboxNum">01</span>
+          <strong id="lightboxTitle">Home</strong>
+          <span class="lb-desc" id="lightboxDesc"></span>
+        </figcaption>
+      </figure>
+      <button class="lightbox-btn lightbox-next" id="lightboxNext" type="button" aria-label="Next screenshot">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+      <button class="lightbox-btn lightbox-close" id="lightboxClose" type="button" aria-label="Close screenshot viewer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+      </button>
+    </div>
+  </dialog>
 
   <script src="app.js" defer></script>
 </body>
