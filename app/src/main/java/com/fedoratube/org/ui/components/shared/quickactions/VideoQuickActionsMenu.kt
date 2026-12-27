@@ -203,33 +203,6 @@ fun VideoQuickActionsMenu(
                 onDismissRequest()
             },
         )
-        DropdownMenuItem(
-            text = {
-                Text(
-                    text = stringResource(R.string.dont_show_channel),
-                    fontWeight = FontWeight.Medium,
-                    color = errorColor,
-                )
-            },
-            leadingIcon = {
-                Icon(
-                    imageVector = IosIcons.NoSign,
-                    contentDescription = null,
-                    tint = errorColor,
-                    modifier = Modifier.size(MenuIconSize),
-                )
-            },
-            colors =
-                MenuDefaults.itemColors(
-                    textColor = errorColor,
-                    leadingIconColor = errorColor,
-                ),
-            onClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.Reject)
-                viewModel.blockChannel(video)
-                onDismissRequest()
-            },
-        )
     }
 
     if (showSave) {
