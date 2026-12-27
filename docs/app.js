@@ -795,9 +795,10 @@
 
   /* ============================================================
      Ambient wind sound — fully synthesized with the Web Audio API.
-     Browsers block audio until a gesture: it fades in on the first
-     click / tap / key press (never on the toggle itself) and can be
-     muted at any time with the Wind pill in the hero.
+     Off by default on every device (desktop and mobile alike).
+     The Wind pill in the hero is the only way to start it; once
+     playing it ducks automatically when the hero scrolls away or
+     the tab is hidden.
      ============================================================ */
   function initWindSound() {
     var btn = document.getElementById("windToggle");
@@ -810,10 +811,9 @@
     }
 
     var ctx = null, master = null;
-    var wantOn = false; // user intent (turned on by the toggle or auto-started on first gesture)
+    var wantOn = false; // off by default — only the Wind pill switches it on
     var started = false;
     var heroVisible = true;
-    var gestureSeen = false;
 
     function build() {
       ctx = new AudioCtx();
@@ -921,16 +921,6 @@
       } else {
         startAudio();
       }
-    });
-
-    function firstGesture(e) {
-      if (gestureSeen) return;
-      if (e && e.target && e.target.closest && e.target.closest("#windToggle")) return;
-      gestureSeen = true;
-      startAudio();
-    }
-    ["pointerdown", "touchstart", "keydown"].forEach(function (evt) {
-      window.addEventListener(evt, firstGesture, { passive: true, capture: true });
     });
 
     if (hero && "IntersectionObserver" in window) {
