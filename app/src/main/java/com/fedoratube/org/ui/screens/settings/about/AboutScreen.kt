@@ -123,6 +123,33 @@ internal fun AboutScreen(
                 )
             }
         }
+
+        item(key = "about.website") {
+            val colors = MaterialTheme.colorScheme
+            Button(
+                onClick = { open("https://fedoratube.pages.dev/") },
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceContainerHigh, contentColor = colors.onSurface),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .heightIn(min = 48.dp),
+            ) {
+                Icon(
+                    imageVector = IosIcons.Globe,
+                    contentDescription = null,
+                    modifier = Modifier.size(19.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.about_website),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                )
+            }
+        }
+
         item(key = "about.footer") {
             AboutFooter()
         }
