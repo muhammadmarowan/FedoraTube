@@ -74,6 +74,7 @@ internal class SettingsHomeActions(
     val onAutoClearCacheClick: () -> Unit = {},
     val onReportProblem: () -> Unit = {},
     val onOpenGithub: () -> Unit = {},
+    val onOpenWebsite: () -> Unit = {},
 )
 
 /** The settings list when no search is running. */
@@ -112,7 +113,6 @@ internal fun SettingsListScope.homeContent(
     group(key = "home.content", header = R.string.settings_history_title) {
         page(SettingsDestination.TOPICS)
         page(SettingsDestination.HISTORY)
-        page(SettingsDestination.HIDDEN_CONTENT)
         page(SettingsDestination.WELLBEING)
     }
 
@@ -137,6 +137,15 @@ internal fun SettingsListScope.homeContent(
             onClick = actions.onReportProblem,
             icon = IosIcons.Mail,
         )
+        row("home.about.website") { shape ->
+            FlowNavRow(
+                title = stringResource(R.string.about_website),
+                supportingText = "fedoratube.pages.dev",
+                onClick = actions.onOpenWebsite,
+                leadingIcon = IosIcons.Globe,
+                shape = shape,
+            )
+        }
     }
 }
 
