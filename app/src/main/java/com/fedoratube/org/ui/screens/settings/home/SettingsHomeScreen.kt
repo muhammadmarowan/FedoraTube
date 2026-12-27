@@ -93,6 +93,7 @@ internal fun SettingsHomeScreen(
                     onAutoClearCacheClick = { showAutoClearDialog = true },
                     onReportProblem = { openReport(context) },
                     onOpenGithub = { runCatching { uriHandler.openUri(REPO_URL) } },
+                    onOpenWebsite = { runCatching { uriHandler.openUri("https://fedoratube.pages.dev/") } },
                 ),
         )
     }
