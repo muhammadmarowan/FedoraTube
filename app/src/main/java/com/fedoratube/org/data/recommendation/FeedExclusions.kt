@@ -26,21 +26,38 @@ class FeedExclusions(
     fun hides(video: Video): Boolean = video.id in suppressedVideoIds || hidesChannel(video.channelId, video.channelName)
 
     fun hidesChannel(channelId: String, channelName: String = ""): Boolean {
-        if (channelId.isNotBlank()) {
-            if (channelId in blockedChannelIds || blockedChannelIds.any { it.equals(channelId, ignoreCase = true) }) {
+        val cleanId = channelId.trim().removePrefix("@")
+        if (cleanId.isNotBlank()) {
+            if (cleanId in blockedChannelIds || blockedChannelIds.any { it.trim().removePrefix("@").equals(cleanId, ignoreCase = true) }) {
                 return true
             }
         }
-        val cleanName = channelName.trim().removePrefix("@")
+        val cleanName = normalizeChannelKey(channelName)
         if (cleanName.isNotBlank()) {
-            if (blockedChannelNames.any {
-                it.trim().removePrefix("@").equals(cleanName, ignoreCase = true)
+            if (blockedChannelNames.any { blocked ->
+                val b = normalizeChannelKey(blocked)
+                b.isNotBlank() && b == cleanName
             }) {
                 return true
             }
         }
         return false
     }
+
+    fun hidesPlaylistDescription(description: String): Boolean {
+        val cleanDesc = normalizeChannelKey(description)
+        if (cleanDesc.isBlank()) return false
+        return blockedChannelNames.any { blocked ->
+            val b = normalizeChannelKey(blocked)
+            b.length >= 2 && (cleanDesc == b || cleanDesc.startsWith("$b ") || cleanDesc.startsWith("$b ·") || cleanDesc.startsWith("$b •"))
+        }
+    }
+
+    private fun normalizeChannelKey(raw: String): String =
+        raw.trim()
+            .removePrefix("@")
+            .lowercase()
+            .replace(Regex("""\s+"""), " ")
 
     fun hidesFromRecommendations(video: Video): Boolean =
         hides(video) ||
