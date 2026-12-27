@@ -66,9 +66,6 @@ internal fun SettingsListScope.tasteContent(
         traits(state.profile, state.now)
     }
     interests(state.groups, actions)
-    group(key = "taste.more") {
-        nav(TasteIndex.hidden, onClick = actions.onOpenHidden, value = hiddenLabel, icon = Icons.Outlined.VisibilityOff)
-    }
 }
 
 /** Deep Flow has learning paused; only shown, since it is switched in Settings and from the Home logo. */
