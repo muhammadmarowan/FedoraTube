@@ -206,16 +206,6 @@ private fun feedRows(
                 shape = shape,
             )
         },
-        actionRow(
-            key = "block",
-            icon = Icons.Outlined.Block,
-            title = stringResource(R.string.dont_show_channel),
-            supporting = stringResource(R.string.dont_show_channel_desc),
-            destructive = true,
-        ) {
-            viewModel.blockChannel(video)
-            onDismiss()
-        },
     )
 }
 
