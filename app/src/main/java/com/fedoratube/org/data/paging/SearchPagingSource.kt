@@ -147,11 +147,22 @@ internal fun List<SearchResultItem>.withoutHidden(exclusions: FeedExclusions): L
             }
 
             is SearchResultItem.ChannelResult -> {
-                item.takeUnless { exclusions.hidesChannel(it.channel.id, it.channel.name) }
+                val handle = item.channel.url.substringAfterLast("/", "").removePrefix("@")
+                if (exclusions.hidesChannel(item.channel.id, item.channel.name) ||
+                    (handle.isNotBlank() && exclusions.hidesChannel(handle, handle))
+                ) {
+                    null
+                } else {
+                    val filteredLatest = item.latestVideos.filterNot { exclusions.hides(it) }
+                    if (filteredLatest.size == item.latestVideos.size) item else item.copy(latestVideos = filteredLatest)
+                }
             }
 
             is SearchResultItem.PlaylistResult -> {
-                item
+                val p = item.playlist
+                val hiddenByDesc = exclusions.hidesPlaylistDescription(p.description)
+                val hiddenByVideo = p.videos.isNotEmpty() && p.videos.any { exclusions.hides(it) }
+                item.takeUnless { hiddenByDesc || hiddenByVideo }
             }
 
             is SearchResultItem.ShelfResult -> {
