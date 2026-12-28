@@ -17,12 +17,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -34,15 +30,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -92,6 +84,7 @@ import com.fedoratube.org.ui.screens.crash.CrashReportScreen
 import com.fedoratube.org.ui.screens.update.UPDATE_ROUTE
 import com.fedoratube.org.ui.startup.FlowTheme
 import com.fedoratube.org.ui.startup.SplashController
+import com.fedoratube.org.ui.startup.SplashOverlay
 import com.fedoratube.org.ui.startup.ThemeSettings
 import com.fedoratube.org.ui.startup.splashTone
 import com.fedoratube.org.ui.startup.themeSettings
@@ -369,59 +362,8 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
 
-                                // YouTube-style Minimal Centered Emblem Splash Overlay
-                                var isSplashVisible by remember { mutableStateOf(true) }
-                                val splashAlpha = remember { Animatable(1f) }
-                                val splashScale = remember { Animatable(0.92f) }
-
-                                LaunchedEffect(Unit) {
-                                    splashScale.animateTo(
-                                        1f,
-                                        animationSpec = tween(260, easing = FastOutSlowInEasing),
-                                    )
-                                    delay(260)
-                                    splashAlpha.animateTo(
-                                        0f,
-                                        animationSpec = tween(240, easing = FastOutLinearInEasing),
-                                    )
-                                    isSplashVisible = false
-                                }
-
-                                if (isSplashVisible) {
-                                    Box(
-                                        modifier =
-                                            Modifier
-                                                .fillMaxSize()
-                                                .graphicsLayer { alpha = splashAlpha.value }
-                                                .background(Color(0xFF0F0F0F)),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        // Official YouTube-style centered Fedora emblem (emblem only, matching YouTube splash)
-                                        Box(
-                                            modifier =
-                                                Modifier
-                                                    .graphicsLayer {
-                                                        scaleX = splashScale.value
-                                                        scaleY = splashScale.value
-                                                    }
-                                                    .size(width = 72.dp, height = 50.dp)
-                                                    .clip(RoundedCornerShape(14.dp))
-                                                    .background(Color(0xFF0072EF)),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            androidx.compose.foundation.Canvas(modifier = Modifier.size(20.dp)) {
-                                                val playPath =
-                                                    androidx.compose.ui.graphics.Path().apply {
-                                                        moveTo(size.width * 0.28f, size.height * 0.16f)
-                                                        lineTo(size.width * 0.82f, size.height * 0.50f)
-                                                        lineTo(size.width * 0.28f, size.height * 0.84f)
-                                                        close()
-                                                    }
-                                                drawPath(playPath, color = Color.White)
-                                            }
-                                        }
-                                    }
-                                }
+                                // YouTube-style launch splash: emblem shrinking into a play mark + loading line.
+                                SplashOverlay(isContentReady = { splashController.contentReady })
                             }
                         }
                     }
