@@ -1,224 +1,170 @@
-# Privacy and Permissions
+# Privacy Policy
 
-Fedora Tube has no account system, no analytics or telemetry SDK, no crash reporting service, and no
-advertising identifier. Nothing is uploaded to a server operated by the project. Watch history,
-subscriptions, playlists, downloads, and recommendation data are stored in a local Room database
-and in local DataStore preferences on the device. They leave the device only if the user explicitly
-starts a backup export or a device-to-device sync over their own local network.
+This policy describes what the FedoraTube Android app (`com.fedoratube.org`) does with your
+information. It applies to the current release, **v3.0.0.0 (versionCode 85)**, distributed through
+[GitHub Releases](https://github.com/muhammadmarowan/FedoraTube/releases) and
+[fedoratube.pages.dev](https://fedoratube.pages.dev). Older or third-party builds may behave
+differently.
 
-This document lists every permission that appears in the built APK, why it is declared, when it is
-requested, and whether the app still works without it.
+FedoraTube is an independent, open-source YouTube client. It has no account system, no
+project-operated server, and no analytics, telemetry, crash-reporting or advertising SDK. The
+project does not collect, sell or receive your personal data.
 
 ## Summary
 
-| Permission | Type | Feature | Required? |
+- Your library — watch history, search history, subscriptions, playlists, likes, downloads,
+  playback progress, settings and recommendation data — is stored locally on your device inside
+  FedoraTube's app-private storage.
+- The app talks directly to YouTube/Google to fetch videos, music, metadata, thumbnails and search
+  suggestions. There is no FedoraTube proxy or relay in between.
+- A few optional integrations contact third-party services when you use them. **Return YouTube
+  Dislike is on by default**; SponsorBlock, DeArrow, animated artwork and Discord Rich Presence are
+  off by default and can be changed in Settings.
+- FedoraTube does not export user data or backups to public folders. Any automatic restore reads
+  only from app-internal storage.
+- FedoraTube does not request camera, microphone, location, contacts, SMS, call-log, broad storage
+  or installed-app permissions. The current APK declares no media-library permissions either.
+
+## Data stored on your device
+
+FedoraTube keeps its data in a local Room database and local DataStore preference files:
+
+- subscriptions, subscription groups and channel preferences
+- watch history, search history, liked/disliked videos, playlists and saved progress
+- local recommendation profiles and viewing/listening statistics
+- app settings, appearance, playback, download and notification preferences
+- downloaded videos, audio, subtitles and cached metadata
+- if you enable Discord Rich Presence and link an account: an encrypted Discord token stored in
+  app-private no-backup storage (see [Discord Rich Presence](#discord-rich-presence-github-flavor))
+
+This data stays inside app-private storage unless you start Device Sync, share a video link, or
+enable one of the network features described below. Uninstalling FedoraTube removes all
+app-private data.
+
+## Network requests and third-party services
+
+All internet requests go directly from the app to the service being used, over HTTPS or WSS. The
+manifest sets `android:usesCleartextTraffic="false"`, so cleartext HTTP to the public internet is
+disabled. If you configure the optional proxy in Settings, requests go through the proxy address
+you provide.
+
+### YouTube and Google
+
+To show videos, music, channels, comments, search results and thumbnails, FedoraTube contacts
+YouTube and Google services directly. This includes `www.youtube.com`, `m.youtube.com`,
+`music.youtube.com`, `youtu.be`, `i.ytimg.com`, `s.youtube.com`,
+`suggestqueries-clients6.youtube.com`, `*.googlevideo.com` (media streams), and other YouTube
+endpoints used by the bundled NewPipe Extractor and InnerTube clients. Those requests necessarily
+include your IP address, standard HTTP request information, the video or channel identifiers you
+open, and search terms you type. YouTube and Google handle that data under their own privacy
+policies; FedoraTube does not receive a copy.
+
+### Stream signature fallback
+
+`api.pipepipe.dev` is a remote signature-decoding helper. FedoraTube tries to decode player
+signatures on device first and only asks this service when the local decoders cannot resolve a
+stream.
+
+### Optional integrations
+
+These features are controlled in Settings. Except for Return YouTube Dislike, each is off until you
+turn it on.
+
+| Service | Default | When FedoraTube contacts it | What is sent |
 | --- | --- | --- | --- |
-| `INTERNET` | install-time | All network access | Yes |
-| `ACCESS_NETWORK_STATE` | install-time | Offline detection, retry policy, download constraints | Yes |
-| `ACCESS_WIFI_STATE` | install-time | Local IP for DLNA casting and device sync | No |
-| `CHANGE_WIFI_MULTICAST_STATE` | install-time | SSDP discovery for DLNA casting | No |
-| `WAKE_LOCK` | install-time | Background playback and downloads | Yes |
-| `FOREGROUND_SERVICE` | install-time | Playback and download services | Yes |
-| `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | install-time | Media3 playback service (API 34+) | Yes |
-| `FOREGROUND_SERVICE_DATA_SYNC` | install-time | Download and device-sync services (API 34+) | No |
-| `POST_NOTIFICATIONS` | runtime | Media notification, download progress, new-video alerts | No |
-| `CAMERA` | runtime | QR code scan for device-to-device sync | No |
-| `RECORD_AUDIO` | runtime | Microphone song recognition | No |
-| `READ_MEDIA_VIDEO` | runtime, API 33+ | Local video browser, recovering existing downloads | No |
-| `READ_MEDIA_AUDIO` | runtime, API 33+ | Local music browser, recovering existing downloads | No |
-| `READ_EXTERNAL_STORAGE` | runtime, API 32 and below | Same as the two above on older Android | No |
-| `WRITE_EXTERNAL_STORAGE` | runtime, API 28 and below | Writing downloads on older Android | No |
-| `MANAGE_EXTERNAL_STORAGE` | special access | Saving downloads to a user-chosen public folder | No |
-| `SYSTEM_ALERT_WINDOW` | special access | Fallback popup player where the ROM has no working PiP | No |
-| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | special access | Keeping background alerts and playback alive on aggressive OEMs | No |
-| `DOWNLOAD_WITHOUT_NOTIFICATION` | install-time | Legacy, no longer used, scheduled for removal | No |
-| `RECEIVE_BOOT_COMPLETED` | install-time, from library | Added by `androidx.work`, reschedules background jobs after reboot | Library |
-| `REQUEST_INSTALL_PACKAGES` | install-time, from library | `github` flavor only, in-app updater | Library |
-| `<package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | signature | Added by `androidx.core`, the app's own signature-level permission | Library |
+| [Return YouTube Dislike](https://returnyoutubedislikeapi.com) | **On** | While loading a video's metadata or player counts, including feed/live metadata | The YouTube video ID. Turn it off in Settings > Integrations (or the player settings) to stop these requests. |
+| [SponsorBlock](https://sponsor.ajay.app) | Off | While loading segments for a video when SponsorBlock is enabled, or when you submit a segment | The video ID, and, if you submit a segment, the segment times, category and SponsorBlock user ID you chose |
+| [DeArrow](https://dearrow.ajay.app) | Off | When DeArrow is enabled, while showing video cards and the player | The video ID, to fetch community titles/branding from `sponsor.ajay.app` and thumbnails from `dearrow-thumb.ajay.app` |
+| Animated artwork | Off | When you enable animated artwork, while viewing the full music player (respecting the "Wi-Fi only" setting) | Track title, artist, album, duration and storefront country to `artwork.boidu.dev`; the returned artwork loop is then streamed |
+| Discord Rich Presence (`github` flavor only) | Off | Only after you turn it on and link a Discord account; connects during playback and pauses | Playback activity and Discord API/gateway traffic; see below |
 
-Everything marked "No" is optional. The app degrades to the feature being unavailable rather than
-refusing to start, and none of these are requested at launch.
+SponsorBlock and DeArrow are community projects that receive the requested video IDs and your IP
+address. Their own privacy policies apply.
 
-## The four sensitive permissions
+### Discord Rich Presence (`github` flavor)
 
-### `CAMERA`
+The `foss` flavor has no Discord integration. In the `github` flavor, Discord Rich Presence is off
+by default. If you enable it and sign in through Discord's login page, FedoraTube:
 
-Used by one screen: Settings > Device Sync. Fedora Tube can copy a library between two of the user's own
-devices over the local network. The session key is passed out of band by showing a QR code on one
-device and scanning it with the other, so the key never travels over the wire. The camera preview
-is bound only while that screen is open, frames are decoded locally by ZXing, and no image is
-stored or transmitted.
+- opens `discord.com` in a WebView so you can sign in; the page itself is operated by Discord
+- stores the resulting access and refresh tokens encrypted with an Android Keystore AES-GCM key in
+  app-private no-backup storage
+- connects to `wss://gateway.discord.gg` and `discord.com` while the feature is enabled, and shares
+  the title, creator name, artwork URL and playback progress of what you play
+- clears the stored token when you unlink the account
 
-Requested at: `app/src/main/java/com/fedoratube/org/ui/screens/sync/SyncSetupContent.kt`
+The token is only sent to Discord. FedoraTube does not log it. This unofficial login method is not
+endorsed by Discord and can put your Discord account at risk; FedoraTube shows a warning before you
+connect.
 
-Users who never open Device Sync are never asked for it.
+### App updates and website links (`github` flavor)
 
-### `RECORD_AUDIO`
+The `github` flavor's in-app updater checks `api.github.com` and `github.com` (with
+`github.com/.../releases.atom` as a fallback) for new FedoraTube releases. It sends a
+`FedoraTube/<version>` User-Agent and downloads update APKs from GitHub. The `foss` flavor has no
+in-app updater.
 
-Used by one feature: song recognition, reachable from the recognition screen and its home-screen
-widget. While the user holds the button, the app records a short microphone sample, computes an
-audio fingerprint on device, and sends only that fingerprint to Shazam's public endpoint
-(`amp.shazam.com`) to get the track title back. The raw recording is not written to disk and is not
-uploaded. Recording stops as soon as the query is made or the screen is left. There is no
-background or passive listening.
+The website link in Settings / About opens `https://fedoratube.pages.dev/` in your browser only
+when you tap it. The app does not load the website automatically.
 
-Requested at: `app/src/main/java/com/fedoratube/org/ui/screens/recognition/RecognitionScreen.kt`
+### Local network features
 
-Gated at: `app/src/main/java/com/fedoratube/org/data/recognition/MusicRecognitionRepository.kt`
+Two optional features communicate only with devices on your local network:
 
-### `READ_MEDIA_AUDIO`
+- **DLNA casting**: when you open the cast picker, FedoraTube sends SSDP discovery messages to the
+  local multicast group and runs a small on-device HTTP proxy so your TV can fetch the stream from
+  your phone. The proxy exists only while casting and is reachable only on the local network.
+- **Device Sync**: when you start a sync, one device runs a temporary WebSocket server on the local
+  network and the other connects to it. Sync frames are encrypted with AES-256-GCM using directional
+  keys derived with HKDF-SHA256, and both devices show a 6-digit confirmation code derived with
+  HMAC-SHA256. No cloud relay is used.
 
-Two uses, both local:
+## Permissions declared by the current APK
 
-1. The local media browser (Library > Local media) plays music files already on the device, so the
-   app works as an offline player with no network.
-2. Recovering downloads. Fedora Tube can save downloads to a public folder that survives an uninstall. On
-   reinstall, the download library is rebuilt by reading those files back. Audio-only downloads are
-   audio files, so recovering them needs `READ_MEDIA_AUDIO` alongside `READ_MEDIA_VIDEO`.
+The following permissions are present in the built APK (both `github` and `foss` flavors unless
+noted):
 
-Nothing is scanned in the background. The `MediaStore` query runs when the user opens the local
-browser or triggers a download rescan, and the results stay on the device.
+| Permission | Type | Why it is declared | Required? |
+| --- | --- | --- | --- |
+| `INTERNET` | Install-time | Fetch YouTube content, metadata, thumbnails and optional integrations | Yes |
+| `ACCESS_NETWORK_STATE` | Install-time | Detect connectivity for offline handling, retries and "Wi-Fi only" download rules | Yes |
+| `ACCESS_WIFI_STATE` | Install-time | Read the device's own local IP address for DLNA casting and Device Sync; does not scan nearby networks | No |
+| `CHANGE_WIFI_MULTICAST_STATE` | Install-time | Hold a multicast lock for SSDP discovery while the DLNA cast picker is searching | No |
+| `WAKE_LOCK` | Install-time | Keep the CPU awake and the screen on during playback and downloads | Yes |
+| `FOREGROUND_SERVICE` | Install-time | Run playback, download and Device Sync foreground services | Yes |
+| `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Install-time | Media3 playback services on Android 14+ | Yes |
+| `FOREGROUND_SERVICE_DATA_SYNC` | Install-time | Download queue and Device Sync transfer services | No |
+| `POST_NOTIFICATIONS` | Runtime | Playback notification, download progress, reminders and optional new-video alerts | No |
+| `SYSTEM_ALERT_WINDOW` | Special access | Fallback floating popup player on ROMs where native picture-in-picture is unavailable or broken; never used for anything else | No |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Special access | Ask Android not to let Doze/aggressive OEM battery managers cut off background playback or alerts | No |
+| `DOWNLOAD_WITHOUT_NOTIFICATION` | Install-time | Legacy permission retained in the manifest | No |
+| `RECEIVE_BOOT_COMPLETED` | Install-time, merged from `androidx.work` | Lets WorkManager restore scheduled jobs after a reboot | Library |
+| `REQUEST_INSTALL_PACKAGES` | Install-time, `github` flavor only | Lets the in-app updater hand a verified update APK to Android's package installer | No |
+| `com.fedoratube.org.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Signature, merged from `androidx.core` | Protects dynamically registered broadcast receivers; grants nothing to other apps | Library |
 
-Requested at: `LocalMediaScreen.kt`, `DownloadsScreen.kt`, `DownloadSettingsScreen.kt`
+### Permissions FedoraTube does not request
 
-### `SYSTEM_ALERT_WINDOW`
+FedoraTube declares **no** `CAMERA`, `RECORD_AUDIO`, `READ_MEDIA_VIDEO`, `READ_MEDIA_AUDIO`,
+`READ_MEDIA_IMAGES`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE`,
+location, contacts, SMS, call-log, `AD_ID` or installed-app-list permission.
 
-Used for the fallback popup player. Android's native picture-in-picture is the default path and
-needs no permission. On ROMs where PiP is missing, disabled by the vendor, or broken, Fedora Tube can draw
-the small floating video window itself with a `TYPE_APPLICATION_OVERLAY` window instead. The
-permission is checked before that path is taken, and if it has not been granted the app stays with
-native PiP or with no popup at all. It is never used to draw over other apps for any other purpose,
-and no overlay exists outside an active playback session.
+## Downloads and app-private storage
 
-Checked at: `app/src/main/java/com/fedoratube/org/player/PictureInPictureHelper.kt`,
-`app/src/main/java/com/fedoratube/org/service/VideoPlayerService.kt`
+Downloads are saved inside FedoraTube's app-specific storage by default, so no broad storage
+permission is requested. Android cloud backup only covers app preferences (excluding proxy
+passwords and SponsorBlock user IDs), and uninstalling FedoraTube removes all app-private data.
 
-Window created at: `app/src/main/java/com/fedoratube/org/player/PopupPlayerWindow.kt`
+## Your controls
 
-## The remaining permissions
+- Turn off **Return YouTube Dislike**, **SponsorBlock**, **DeArrow**, **animated artwork**, or
+  **Discord Rich Presence** in Settings at any time.
+- Clear watch/search history, remove downloads, or unlink Discord from the app.
+- Disable Android backup for FedoraTube in Android system settings.
+- Uninstall FedoraTube to remove all app-private data.
 
-### Network
+## Changes and contact
 
-`INTERNET` is needed to fetch video and music streams, metadata, thumbnails, and search results.
-
-`ACCESS_NETWORK_STATE` backs the offline banner, the retry and backoff logic in the extractor, and
-the "download on Wi-Fi only" constraint.
-
-`ACCESS_WIFI_STATE` reads the device's own address on the local network. Two features need it:
-DLNA casting, where the app runs a small local HTTP proxy and has to tell the TV which address to
-pull the stream from, and Device Sync, which puts the host's LAN address into the QR code. It does
-not scan for or list nearby networks, which on modern Android would require the location permission
-that Fedora Tube does not declare.
-
-`CHANGE_WIFI_MULTICAST_STATE` holds a multicast lock while searching for DLNA and UPnP renderers.
-SSDP discovery is multicast, and Android drops multicast packets without this lock. The lock is
-acquired when a cast search starts and released when it ends.
-
-### Playback and services
-
-`WAKE_LOCK` keeps the CPU alive while audio plays with the screen off and while a download runs.
-Media3 also uses it internally through `setWakeMode`. The app switches between a local and a
-network wake mode depending on whether playback is in the foreground, and releases the lock when
-playback stops.
-
-`FOREGROUND_SERVICE` plus `FOREGROUND_SERVICE_MEDIA_PLAYBACK` are what Android requires from API 34
-onward to run the Media3 playback service that owns the media session and the media notification.
-
-`FOREGROUND_SERVICE_DATA_SYNC` covers the two non-playback services: the download service, so long
-downloads are not killed when the app is backgrounded, and the Device Sync transfer service, so a
-LAN transfer survives the screen going off. Both run only while that work is actually in progress.
-
-`POST_NOTIFICATIONS` covers the media notification with playback controls, download progress and
-completion, and optional new-video alerts for subscribed channels. Declining it leaves playback and
-downloads working, without their notifications.
-
-### Storage
-
-`READ_MEDIA_VIDEO` mirrors `READ_MEDIA_AUDIO` above for video files: the local video browser, and
-recovering video downloads after a reinstall.
-
-`READ_EXTERNAL_STORAGE` (capped at API 32) and `WRITE_EXTERNAL_STORAGE` (capped at API 28) are the
-pre-Android-13 equivalents. The `maxSdkVersion` caps in the manifest mean they are not requested on
-newer releases.
-
-`MANAGE_EXTERNAL_STORAGE` is optional and off by default. Downloads go to app-private storage
-unless the user opts into a custom location in Download settings, at which point Fedora Tube can write to
-the public `Movies` and `Music` folders so the files survive an uninstall and are visible to other
-apps. The app checks `Environment.isExternalStorageManager()` and sends the user to the system
-settings page rather than assuming the grant. Users who keep the default never see the prompt.
-
-### Battery
-
-`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` only lets the app show the system dialog asking the user to
-exempt it from Doze. It is presented in context, when the user enables new-video notifications,
-because several OEM battery managers put the app in a restricted App Standby bucket and cut its
-background network access, which silently starves the periodic subscription check. Declining leaves
-everything working while the app is open.
-
-Used at: `app/src/main/java/com/fedoratube/org/notification/BackgroundWorkPolicy.kt`
-
-### Legacy
-
-`DOWNLOAD_WITHOUT_NOTIFICATION` is a leftover. Fedora Tube downloads through its own service and does not
-enqueue anything into Android's system `DownloadManager`, so this permission has no effect. It will
-be removed from the manifest.
-
-## Permissions added by libraries
-
-These are not declared in Fedora Tube's own manifest. They are merged in from dependencies.
-
-`RECEIVE_BOOT_COMPLETED` comes from `androidx.work:work-runtime`. WorkManager uses it to restore
-scheduled jobs after a reboot. Fedora Tube's jobs are the subscription check, the upcoming-video reminder,
-the optional auto-backup, and, on the `github` flavor, the update check. Fedora Tube registers no boot
-receiver of its own.
-
-`<package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` comes from `androidx.core`. It is a
-signature-level permission that the library defines under the app's own package name so
-`ContextCompat.registerReceiver` can keep dynamically registered receivers non-exported. It grants
-nothing to other apps and takes no capability from the system.
-
-`REQUEST_INSTALL_PACKAGES` comes from `com.github.supersu-man:apkupdater-library` and is present in
-the `github` flavor only, for the in-app updater that offers to install a new release APK. The
-`foss` flavor does not include the updater library and does not carry this permission.
-
-## Build flavors
-
-Fedora Tube ships two flavors. The permission difference between them is the one above.
-
-- `foss`: no in-app updater, no `REQUEST_INSTALL_PACKAGES`. This is the build intended for F-Droid
-  style distribution.
-- `github`: adds the in-app updater and the optional Discord presence integration.
-
-## Network endpoints
-
-For completeness, these are the hosts the app can contact. All are contacted directly, with no
-project-operated proxy or relay in between.
-
-- YouTube and Google: `www.youtube.com`, `m.youtube.com`, `music.youtube.com`, `i.ytimg.com`,
-  `img.youtube.com`, `*.googlevideo.com`, `s.youtube.com`, `suggestqueries.google.com`,
-  `suggestqueries-clients6.youtube.com`. Content, metadata, thumbnails, search suggestions.
-- `api.pipepipe.dev`: remote signature helper, used only as a fallback when both local decoders
-  fail on a given video.
-- Lyrics providers, tried in order until one answers, and only when the user opens lyrics:
-  `lrclib.net`, `lyrics.kugou.com`, `mobileservice.kugou.com`, `api-lyrics.simpmusic.org`,
-  `lyrics-api.boidu.dev`, `lyrics.paxsenix.org`, the `lyricsplus` mirrors,
-  `lyrics-api.binimum.org`, `amp-api.music.apple.com`, `beta.music.apple.com`.
-- `amp.shazam.com`: song recognition, only on an explicit user request, and it receives an audio
-  fingerprint rather than the recording.
-- `sponsor.ajay.app` and `dearrow-thumb.ajay.app`: SponsorBlock and DeArrow, only if the user turns
-  them on.
-- `returnyoutubedislikeapi.com`: Return YouTube Dislike, only if the user turns it on.
-- `api.github.com` and `github.com`: release check and changelog, `github` flavor only.
-- `discord.com`: rich presence, `github` flavor only, and only after the user links an account.
-- Local network addresses: DLNA renderers on the LAN, and the peer device during Device Sync.
-
-## What Fedora Tube does not do
-
-- No account, login, or user identifier of any kind.
-- No analytics, telemetry, crash reporting, or advertising SDK.
-- No background microphone, camera, or location access. Fedora Tube declares no location permission.
-- No reading or uploading of contacts, call logs, SMS, or the installed app list.
-- No sending of watch history, search history, or recommendation data anywhere. The recommendation
-  engine runs entirely on device.
-- No sharing of the device's media library. `MediaStore` results are read for display and playback
-  and are not transmitted.
+This policy may be updated when FedoraTube's features or permissions change; the current version
+will always be in the repository at `privacy.md`. Questions about privacy or security can be opened
+at <https://github.com/muhammadmarowan/FedoraTube/issues> or reported via **Settings → Report a
+problem** in the app.
