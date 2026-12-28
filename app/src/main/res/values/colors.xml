@@ -23,9 +23,9 @@
     <color name="icon_bg_expressive_cookie">#000000</color>
     <color name="icon_bg_expressive_oval">#000000</color>
     <color name="icon_bg_expressive_pill">#000000</color>
-    <color name="splash_background">#000000</color>
-    <color name="splash_background_light">#000000</color>
-    <color name="splash_background_dark">#000000</color>
-    <color name="splash_background_black">#000000</color>
+    <color name="splash_background">#0F0F0F</color>
+    <color name="splash_background_light">#0F0F0F</color>
+    <color name="splash_background_dark">#0F0F0F</color>
+    <color name="splash_background_black">#0F0F0F</color>
 </resources>
 
