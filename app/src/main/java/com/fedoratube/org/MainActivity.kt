@@ -175,7 +175,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         splashController.install(installSplashScreen())
-        splashController.contentReady = true
 
         super.onCreate(savedInstanceState)
         DiscordPresenceRuntime.attachActivity(this)
@@ -319,7 +318,14 @@ class MainActivity : ComponentActivity() {
 
             FlowTheme(theme) {
                 val splashTone = splashTone(MaterialTheme.colorScheme.background)
-                LaunchedEffect(splashTone) { splashController.rememberTheme(splashTone, appIconController.activeSuffix()) }
+                var splashOverlayFinished by remember { mutableStateOf(false) }
+                // Apply the remembered splash theme only once the overlay has handed over, so the
+                // platform splash icon cannot swap while it is still on screen.
+                LaunchedEffect(splashTone, splashOverlayFinished) {
+                    if (splashOverlayFinished) {
+                        splashController.rememberTheme(splashTone, appIconController.activeSuffix())
+                    }
+                }
 
                 // Date preferences: five DataStore flows used to be opened per video card,
                 // metadata line, info section, description sheet and info dialog.
@@ -363,7 +369,11 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 // YouTube-style launch splash: emblem shrinking into a play mark + loading line.
-                                SplashOverlay(isContentReady = { splashController.contentReady })
+                                SplashOverlay(
+                                    isContentReady = { splashController.contentReady },
+                                    onOverlayDrawn = splashController::onOverlayDrawn,
+                                    onFinished = { splashOverlayFinished = true },
+                                )
                             }
                         }
                     }

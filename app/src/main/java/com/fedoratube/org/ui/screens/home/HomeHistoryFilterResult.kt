@@ -24,9 +24,9 @@ internal fun filterHomeHistory(
             .filter { watchedThreshold.isWatched(it.position, it.duration) }
             .mapTo(HashSet()) { it.videoId }
     }
-    // Watched-exactly dedup is unconditional now: a video the viewer has already watched never
-    // comes back into the Home feed, no setting required.
-    val watchedVideoIds = watchedIds
+    // Watched videos only leave the Home feed when the viewer turned on the hide-watched setting.
+    // Finishing playback in the feed must never make the card vanish on its own.
+    val watchedVideoIds = if (hideWatchedVideos) watchedIds else emptySet()
 
     val continueWatchingVideos =
         if (continueWatchingEnabled) {

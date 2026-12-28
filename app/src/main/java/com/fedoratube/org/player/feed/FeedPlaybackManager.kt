@@ -1,11 +1,13 @@
 package com.fedoratube.org.player.feed
 
 import android.content.Context
+import android.util.Log
 import android.util.LruCache
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
@@ -20,10 +22,15 @@ import com.fedoratube.org.player.GlobalPlayerState
 import com.fedoratube.org.player.MiniPlayerExpansionState
 import com.fedoratube.org.player.cache.SharedPlayerCacheProvider
 import com.fedoratube.org.player.datasource.YouTubeHttpDataSource
+import com.fedoratube.org.player.error.StreamDenialClassifier
+import com.fedoratube.org.player.error.StreamDenialKind
 import com.fedoratube.org.player.resolver.VideoPlaybackResolver
+import com.fedoratube.org.player.stream.ClientGateTracker
 import com.fedoratube.org.player.stream.InnerTubeStreamBridge
 import com.fedoratube.org.player.stream.InnerTubeVideoStreamExtractor
 import com.fedoratube.org.player.stream.VideoCodecUtils
+import com.fedoratube.org.utils.potoken.WebPoTokenSession
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -43,6 +50,13 @@ import java.util.concurrent.ConcurrentHashMap
  */
 @OptIn(UnstableApi::class)
 object FeedPlaybackManager {
+    private const val TAG = "FeedPlaybackManager"
+    // Three fresh loads cover: a token refusal's first strike, the demotion on its second, and one
+    // last attempt on the surviving client before the card is abandoned cleanly.
+    private const val MAX_RECOVERY_ATTEMPTS = 3
+    private const val EXTRACTION_CACHE_TTL_MS = 10L * 60L * 1000L
+    private const val EXTRACTION_CACHE_SIZE = 16
+
     private var exoPlayer: ExoPlayer? = null
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val prefetchScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -53,16 +67,21 @@ object FeedPlaybackManager {
     private var appContext: Context? = null
     private var pendingStartPosMs: Long = 0L
     private var lastPersistedPosMs: Long = -1L
+    private var lastKnownUrls: List<String> = emptyList()
+    private var recoveryAttempts: Int = 0
+    private var loadGeneration: Long = 0L
 
     private data class CachedExtraction(
         val result: InnerTubeVideoStreamExtractor.VideoExtractionResult,
         val cachedAtMs: Long,
     )
 
-    private const val EXTRACTION_CACHE_TTL_MS = 10L * 60L * 1000L
-    private const val EXTRACTION_CACHE_SIZE = 16
     private val extractionCache = LruCache<String, CachedExtraction>(EXTRACTION_CACHE_SIZE)
     private val inFlightPrefetches = ConcurrentHashMap<String, Job>()
+
+    /** Bumped whenever cached stream URLs are known to be stale; late prefetches must not store. */
+    @Volatile
+    private var cacheGeneration: Long = 0L
 
     private val _activeVideoId = MutableStateFlow<String?>(null)
     val activeVideoId: StateFlow<String?> = _activeVideoId.asStateFlow()
@@ -118,12 +137,14 @@ object FeedPlaybackManager {
                         override fun onIsPlayingChanged(playing: Boolean) {
                             _isPlaying.value = playing
                         }
+
                         override fun onRenderedFirstFrame() {
                             _isFirstFrameRendered.value = true
                             if (exoPlayer?.playbackState == Player.STATE_READY) {
                                 _isReadyToPlay.value = true
                             }
                         }
+
                         override fun onPlaybackStateChanged(playbackState: Int) {
                             if (playbackState == Player.STATE_READY) {
                                 if (!_isLive.value) {
@@ -146,18 +167,9 @@ object FeedPlaybackManager {
                                 }
                             }
                         }
-                        override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                            val p = exoPlayer ?: return
-                            if (_isLive.value || error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
-                                p.seekToDefaultPosition()
-                                p.prepare()
-                                p.play()
-                            } else {
-                                val resumePos = p.currentPosition.coerceAtLeast(0L)
-                                p.prepare()
-                                if (resumePos > 0L) p.seekTo(resumePos)
-                                p.play()
-                            }
+
+                        override fun onPlayerError(error: PlaybackException) {
+                            handlePlayerError(error)
                         }
                     })
                     exoPlayer = this
@@ -166,27 +178,176 @@ object FeedPlaybackManager {
     }
 
     /**
+     * Stream URLs handed out by the fast client can be refused by YouTube after about a minute,
+     * and so can cached URLs minted for a client that has since been gated. A refusal demotes the
+     * client (so the next extraction picks a surviving one), drops every cached extraction, and
+     * reloads this card with fresh URLs instead of retrying the dead ones forever.
+     */
+    private fun handlePlayerError(error: PlaybackException) {
+        val player = exoPlayer ?: return
+        val video = activeVideo ?: return
+        val code = error.errorCode
+
+        if (_isLive.value || code == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+            player.seekToDefaultPosition()
+            player.prepare()
+            player.play()
+            return
+        }
+
+        val httpCode = extractHttpStatusCode(error)
+        val isStreamRefusal =
+            (code == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS && httpCode in setOf(403, 404, 410)) ||
+                code == PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE ||
+                code == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
+
+        if (isStreamRefusal) {
+            reportStreamDenied(httpCode)
+        }
+
+        if (recoveryAttempts >= MAX_RECOVERY_ATTEMPTS) {
+            Log.w(
+                TAG,
+                "Giving up on feed video ${video.id} after $recoveryAttempts recoveries " +
+                    "(code=$code http=$httpCode): ${error.message}",
+            )
+            abandonPlayback()
+            return
+        }
+        recoveryAttempts++
+
+        val resumePos =
+            player.currentPosition.coerceAtLeast(0L).let { pos ->
+                if (pos > 0L) pos else _currentPositionMs.value
+            }
+        if (resumePos > 0L) _currentPositionMs.value = resumePos
+
+        Log.w(
+            TAG,
+            "Feed playback error for ${video.id} code=$code http=$httpCode at ${resumePos}ms — " +
+                "recovery $recoveryAttempts/$MAX_RECOVERY_ATTEMPTS",
+        )
+        runCatching { player.stop() }
+
+        val context = appContext
+        if (context == null) {
+            abandonPlayback()
+            return
+        }
+        launchLoad(
+            video = video,
+            context = context,
+            resumeFromMs = resumePos.takeIf { it > 0L },
+            forceFreshExtraction = isStreamRefusal || isDecoderOrFormatError(code),
+            generation = loadGeneration,
+        )
+    }
+
+    private fun isDecoderOrFormatError(errorCode: Int): Boolean =
+        when (errorCode) {
+            PlaybackException.ERROR_CODE_DECODING_FAILED,
+            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+            PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
+            PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED,
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED,
+            PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED,
+            -> true
+
+            else -> false
+        }
+
+    private fun reportStreamDenied(httpCode: Int) {
+        val urls = lastKnownUrls
+        for (url in urls) {
+            when (ClientGateTracker.reportDenied(url)) {
+                StreamDenialKind.ATTESTATION_GATED -> Unit
+                StreamDenialKind.TOKEN_REJECTED -> WebPoTokenSession.reportTokenRejected()
+                StreamDenialKind.URL_EXPIRED, StreamDenialKind.UNKNOWN -> Unit
+            }
+        }
+        invalidateExtractions()
+        Log.w(
+            TAG,
+            "Feed stream refused (HTTP $httpCode) — demoted clients=${ClientGateTracker.gatedClients().joinToString()} " +
+                "urls=${urls.size}",
+        )
+    }
+
+    private fun extractHttpStatusCode(error: PlaybackException): Int {
+        try {
+            var cause: Throwable? = error.cause
+            while (cause != null) {
+                val current = cause
+                val field =
+                    runCatching { current.javaClass.getField("responseCode") }.getOrNull()
+                        ?: runCatching { current.javaClass.getDeclaredField("responseCode") }.getOrNull()
+                if (field != null) {
+                    field.isAccessible = true
+                    return (field.get(current) as? Int) ?: 0
+                }
+                cause = current.cause
+            }
+        } catch (_: Exception) {
+            // Status code unavailable; the error code still drives recovery.
+        }
+        return 0
+    }
+
+    private fun invalidateExtractions() {
+        cacheGeneration++
+        synchronized(extractionCache) { extractionCache.evictAll() }
+    }
+
+    private fun cachedExtraction(videoId: String): InnerTubeVideoStreamExtractor.VideoExtractionResult? {
+        val cached = synchronized(extractionCache) { extractionCache.get(videoId) } ?: return null
+        if (System.currentTimeMillis() - cached.cachedAtMs >= EXTRACTION_CACHE_TTL_MS) return null
+        val client = firstStreamClient(cached.result)
+        if (client != null && ClientGateTracker.isGated(client)) return null
+        return cached.result
+    }
+
+    private fun putExtraction(
+        videoId: String,
+        result: InnerTubeVideoStreamExtractor.VideoExtractionResult,
+        generation: Long,
+    ) {
+        if (generation != cacheGeneration) return
+        val client = firstStreamClient(result)
+        if (client != null && ClientGateTracker.isGated(client)) return
+        synchronized(extractionCache) {
+            extractionCache.put(videoId, CachedExtraction(result, System.currentTimeMillis()))
+        }
+    }
+
+    private fun firstStreamClient(result: InnerTubeVideoStreamExtractor.VideoExtractionResult): String? {
+        val firstUrl = result.videoFormats.firstOrNull()?.url ?: result.audioFormats.firstOrNull()?.url
+        return StreamDenialClassifier.clientOf(firstUrl)
+    }
+
+    /**
      * Proactively extracts and caches stream URLs for upcoming visible feed cards so scrolling
      * into the next card starts inline playback almost instantaneously instead of waiting 2-3s.
      */
     fun prefetch(videos: List<Video>) {
         if (videos.isEmpty()) return
-        val now = System.currentTimeMillis()
         videos.take(3).forEach { video ->
             val id = video.id
             if (id.isBlank() || video.isUpcoming || video.isShort) return@forEach
-            val cached = synchronized(extractionCache) { extractionCache.get(id) }
-            if (cached != null && now - cached.cachedAtMs < EXTRACTION_CACHE_TTL_MS) return@forEach
+            if (cachedExtraction(id) != null) return@forEach
             if (inFlightPrefetches[id]?.isActive == true) return@forEach
 
+            val generation = cacheGeneration
             val job = prefetchScope.launch {
                 try {
                     val extracted = InnerTubeVideoStreamExtractor.extract(id)
-                    if (extracted != null) {
-                        synchronized(extractionCache) {
-                            extractionCache.put(id, CachedExtraction(extracted, System.currentTimeMillis()))
-                        }
-                    }
+                    if (extracted != null) putExtraction(id, extracted, generation)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (_: Exception) {
                     // Best-effort prefetch
                 } finally {
@@ -197,23 +358,24 @@ object FeedPlaybackManager {
         }
     }
 
-    private suspend fun extractOrCached(videoId: String): InnerTubeVideoStreamExtractor.VideoExtractionResult? {
-        val now = System.currentTimeMillis()
-        val cached = synchronized(extractionCache) { extractionCache.get(videoId) }
-        if (cached != null && now - cached.cachedAtMs < EXTRACTION_CACHE_TTL_MS) {
-            return cached.result
+    private suspend fun extractOrCached(
+        videoId: String,
+        forceFresh: Boolean = false,
+    ): InnerTubeVideoStreamExtractor.VideoExtractionResult? {
+        if (forceFresh) {
+            synchronized(extractionCache) { extractionCache.remove(videoId) }
+        } else {
+            cachedExtraction(videoId)?.let { return it }
+            inFlightPrefetches[videoId]?.let { job ->
+                runCatching { job.join() }
+            }
+            cachedExtraction(videoId)?.let { return it }
         }
-        inFlightPrefetches[videoId]?.join()
-        val afterJoin = synchronized(extractionCache) { extractionCache.get(videoId) }
-        if (afterJoin != null && System.currentTimeMillis() - afterJoin.cachedAtMs < EXTRACTION_CACHE_TTL_MS) {
-            return afterJoin.result
-        }
+        val generation = cacheGeneration
         return withContext(Dispatchers.IO) {
             InnerTubeVideoStreamExtractor.extract(videoId)
         }?.also { result ->
-            synchronized(extractionCache) {
-                extractionCache.put(videoId, CachedExtraction(result, System.currentTimeMillis()))
-            }
+            putExtraction(videoId, result, generation)
         }
     }
 
@@ -229,6 +391,9 @@ object FeedPlaybackManager {
         activeVideo = video
         lastPersistedPosMs = -1L
         pendingStartPosMs = 0L
+        lastKnownUrls = emptyList()
+        recoveryAttempts = 0
+        loadGeneration++
         _activeVideoId.value = video.id
         _isLive.value = video.isLive
         _isReadyToPlay.value = false
@@ -238,104 +403,199 @@ object FeedPlaybackManager {
 
         val player = getPlayer(context)
         player.volume = if (_isMuted.value) 0f else 1f
+        player.repeatMode = if (video.isLive) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ALL
 
+        launchLoad(
+            video = video,
+            context = context.applicationContext,
+            resumeFromMs = null,
+            forceFreshExtraction = false,
+            generation = loadGeneration,
+        )
+    }
+
+    private fun launchLoad(
+        video: Video,
+        context: Context,
+        resumeFromMs: Long?,
+        forceFreshExtraction: Boolean,
+        generation: Long,
+    ) {
+        loadJob?.cancel()
         loadJob = scope.launch {
             try {
-                val savedProgress = withContext(Dispatchers.IO) {
-                    try {
-                        ViewHistory.getInstance(context.applicationContext).getWatchProgress(video.id)
-                    } catch (_: Exception) {
-                        null
-                    }
-                }
-                val resolvedDurationMs =
-                    savedProgress?.duration?.takeIf { it > 0L }
-                        ?: (video.duration * 1000L).coerceAtLeast(0L)
                 val startPosMs =
-                    if (!video.isLive &&
-                        savedProgress != null &&
-                        savedProgress.position >= 1_000L &&
-                        (resolvedDurationMs <= 0L || savedProgress.position < (resolvedDurationMs * 0.95f))
-                    ) {
-                        savedProgress.position
+                    if (resumeFromMs != null) {
+                        resumeFromMs.coerceAtLeast(0L)
                     } else {
-                        0L
+                        val savedProgress =
+                            withContext(Dispatchers.IO) {
+                                runCatching {
+                                    ViewHistory.getInstance(context).getWatchProgress(video.id)
+                                }.getOrNull()
+                            }
+                        val resolvedDurationMs =
+                            savedProgress?.duration?.takeIf { it > 0L }
+                                ?: (video.duration * 1000L).coerceAtLeast(0L)
+                        if (!video.isLive &&
+                            savedProgress != null &&
+                            savedProgress.position >= 1_000L &&
+                            (resolvedDurationMs <= 0L || savedProgress.position < (resolvedDurationMs * 0.95f))
+                        ) {
+                            savedProgress.position
+                        } else {
+                            0L
+                        }
                     }
                 if (startPosMs > 0L) {
                     _currentPositionMs.value = startPosMs
-                    lastPersistedPosMs = startPosMs
+                    if (resumeFromMs == null) lastPersistedPosMs = startPosMs
                 }
 
-                val preferredQuality = try {
-                    PlayerPreferences(context.applicationContext).feedPlaybackQuality.first()
-                } catch (_: Exception) {
-                    VideoQuality.Q_480P
+                val preferredQuality =
+                    try {
+                        PlayerPreferences(context).feedPlaybackQuality.first()
+                    } catch (_: Exception) {
+                        VideoQuality.Q_480P
+                    }
+
+                val extraction = extractOrCached(video.id, forceFresh = forceFreshExtraction)
+                if (extraction == null) {
+                    if (_activeVideoId.value == video.id && generation == loadGeneration) {
+                        Log.w(TAG, "No playable extraction for feed video ${video.id}")
+                        abandonPlayback()
+                    }
+                    return@launch
                 }
 
-                val extraction = extractOrCached(video.id) ?: return@launch
+                if (_activeVideoId.value != video.id || generation != loadGeneration) return@launch
 
-                if (_activeVideoId.value != video.id) return@launch
-
-                val upstream = DefaultDataSource.Factory(
-                    context.applicationContext,
-                    YouTubeHttpDataSource.Factory(),
-                )
-                val cache = SharedPlayerCacheProvider.existing() ?: SharedPlayerCacheProvider.getOrCreate(context.applicationContext)
-                val dataSourceFactory = CacheDataSource.Factory()
-                    .setCache(cache)
-                    .setUpstreamDataSourceFactory(upstream)
-                    .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+                // Opening the shared cache index on first use scans the cache directory, so it must
+                // not happen on the main thread in the middle of a feed scroll.
+                val dataSources =
+                    withContext(Dispatchers.IO) {
+                        val upstream =
+                            DefaultDataSource.Factory(
+                                context.applicationContext,
+                                YouTubeHttpDataSource.Factory(),
+                            )
+                        val cache =
+                            SharedPlayerCacheProvider.existing()
+                                ?: SharedPlayerCacheProvider.getOrCreate(context.applicationContext)
+                        val cached =
+                            CacheDataSource.Factory()
+                                .setCache(cache)
+                                .setUpstreamDataSourceFactory(upstream)
+                                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+                        upstream to cached
+                    }
+                if (_activeVideoId.value != video.id || generation != loadGeneration) return@launch
+                val upstream = dataSources.first
+                val dataSourceFactory = dataSources.second
 
                 val convertedVideos = InnerTubeStreamBridge.convertVideoFormats(extraction.videoFormats)
                 val convertedAudios = InnerTubeStreamBridge.convertAudioFormats(extraction.audioFormats)
 
-                val filteredVideos = if (preferredQuality != VideoQuality.AUTO && convertedVideos.isNotEmpty()) {
-                    val candidate = convertedVideos.minByOrNull {
-                        kotlin.math.abs(VideoCodecUtils.qualityHeightFromStream(it) - preferredQuality.height)
+                val filteredVideos =
+                    if (convertedVideos.isNotEmpty()) {
+                        if (preferredQuality != VideoQuality.AUTO) {
+                            // Nearest height to the viewer's preference, but always the most
+                            // device-safe codec at that height (H.264 before VP9 before AV1). The
+                            // old first-match pick could land on AV1, which stalls on phones with
+                            // a slow/buggy software decoder.
+                            val targetHeight = preferredQuality.height
+                            val nearest =
+                                convertedVideos.minByOrNull {
+                                    kotlin.math.abs(VideoCodecUtils.qualityHeightFromStream(it) - targetHeight)
+                                }
+                            val chosenHeight = nearest?.let { VideoCodecUtils.qualityHeightFromStream(it) }
+                            val safestAtHeight =
+                                convertedVideos
+                                    .filter { VideoCodecUtils.qualityHeightFromStream(it) == chosenHeight }
+                                    .minByOrNull { VideoCodecUtils.playbackCodecRank(it) }
+                            if (safestAtHeight != null) listOf(safestAtHeight) else convertedVideos
+                        } else {
+                            // Auto: keep the adaptive ladder but leave AV1 out while any codec
+                            // with wider hardware support is offered at the same heights.
+                            val nonAv1 =
+                                convertedVideos.filter {
+                                    VideoCodecUtils.playbackCodecRank(it) < VideoCodecUtils.playbackCodecRank("av1")
+                                }
+                            nonAv1.ifEmpty { convertedVideos }
+                        }
+                    } else {
+                        convertedVideos
                     }
-                    if (candidate != null) listOf(candidate) else convertedVideos
-                } else {
-                    convertedVideos
-                }
 
-                val resolver = VideoPlaybackResolver(
-                    dashDataSourceFactory = dataSourceFactory,
-                    progressiveDataSourceFactory = dataSourceFactory,
-                    liveDashDataSourceFactory = upstream,
-                    liveHlsDataSourceFactory = upstream,
-                    mediaId = video.id,
-                )
+                val resolver =
+                    VideoPlaybackResolver(
+                        dashDataSourceFactory = dataSourceFactory,
+                        progressiveDataSourceFactory = dataSourceFactory,
+                        liveDashDataSourceFactory = upstream,
+                        liveHlsDataSourceFactory = upstream,
+                        mediaId = video.id,
+                    )
 
                 val isLiveStream = extraction.isLive || video.isLive
                 _isLive.value = isLiveStream
+                val player = exoPlayer ?: return@launch
                 player.repeatMode = if (isLiveStream) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ALL
 
-                val originalAudio = convertedAudios.firstOrNull {
-                    it.audioTrackType == org.schabi.newpipe.extractor.stream.AudioTrackType.ORIGINAL
-                } ?: convertedAudios.firstOrNull()
+                val originalAudio =
+                    convertedAudios.firstOrNull {
+                        it.audioTrackType == org.schabi.newpipe.extractor.stream.AudioTrackType.ORIGINAL
+                    } ?: convertedAudios.firstOrNull()
 
-                val mediaSource = resolver.resolve(
-                    videoStreams = filteredVideos,
-                    audioStream = originalAudio,
-                    dashManifestUrl = extraction.playerResponse.streamingData?.dashManifestUrl,
-                    hlsUrl = extraction.liveHlsUrl,
-                    durationSeconds = if (isLiveStream) 0L else video.duration.toLong(),
-                    isLiveStream = isLiveStream,
-                    asAdaptiveLadder = filteredVideos.size > 1,
-                ) ?: run {
-                    val muxedUrl = extraction.playerResponse.streamingData?.formats?.firstOrNull { !it.url.isNullOrEmpty() }?.url
-                    if (muxedUrl != null) {
-                        ProgressiveMediaSource.Factory(dataSourceFactory)
-                            .createMediaSource(MediaItem.fromUri(muxedUrl))
-                    } else null
-                } ?: return@launch
+                val mediaSource =
+                    resolver.resolve(
+                        videoStreams = filteredVideos,
+                        audioStream = originalAudio,
+                        dashManifestUrl = extraction.playerResponse.streamingData?.dashManifestUrl,
+                        hlsUrl = extraction.liveHlsUrl,
+                        durationSeconds = if (isLiveStream) 0L else video.duration.toLong(),
+                        isLiveStream = isLiveStream,
+                        asAdaptiveLadder = filteredVideos.size > 1,
+                    ) ?: run {
+                        val muxedUrl =
+                            extraction.playerResponse.streamingData?.formats
+                                ?.firstOrNull { !it.url.isNullOrEmpty() }
+                                ?.url
+                        if (muxedUrl != null) {
+                            ProgressiveMediaSource.Factory(dataSourceFactory)
+                                .createMediaSource(MediaItem.fromUri(muxedUrl))
+                        } else {
+                            null
+                        }
+                    } ?: run {
+                        if (_activeVideoId.value == video.id && generation == loadGeneration) {
+                            Log.w(TAG, "Resolver produced no media source for feed video ${video.id}")
+                            abandonPlayback()
+                        }
+                        return@launch
+                    }
 
-                if (!isLiveStream && startPosMs > 0L) {
-                    pendingStartPosMs = startPosMs
-                    player.setMediaSource(mediaSource, startPosMs)
-                    _currentPositionMs.value = startPosMs
+                lastKnownUrls =
+                    buildList {
+                        extraction.videoFormats.forEach { format ->
+                            format.url?.takeIf { it.isNotBlank() }?.let(::add)
+                        }
+                        extraction.audioFormats.forEach { format ->
+                            format.url?.takeIf { it.isNotBlank() }?.let(::add)
+                        }
+                    }
+
+                val startPos =
+                    if (!isLiveStream && startPosMs > 0L) {
+                        pendingStartPosMs = startPosMs
+                        _currentPositionMs.value = startPosMs
+                        startPosMs
+                    } else {
+                        pendingStartPosMs = 0L
+                        0L
+                    }
+                if (startPos > 0L) {
+                    player.setMediaSource(mediaSource, startPos)
                 } else {
-                    pendingStartPosMs = 0L
                     player.setMediaSource(mediaSource)
                 }
                 player.prepare()
@@ -361,8 +621,13 @@ object FeedPlaybackManager {
                 }
 
                 startProgressTracking()
-            } catch (_: Exception) {
-                // Fail gracefully, keep image thumbnail
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                Log.w(TAG, "Feed playback load failed for ${video.id}", e)
+                if (_activeVideoId.value == video.id && generation == loadGeneration) {
+                    abandonPlayback()
+                }
             }
         }
     }
@@ -463,9 +728,12 @@ object FeedPlaybackManager {
 
         loadJob?.cancel()
         progressJob?.cancel()
+        loadGeneration++
         activeVideo = null
         pendingStartPosMs = 0L
         lastPersistedPosMs = -1L
+        lastKnownUrls = emptyList()
+        recoveryAttempts = 0
         _activeVideoId.value = null
         _isLive.value = false
         _isReadyToPlay.value = false
@@ -473,15 +741,46 @@ object FeedPlaybackManager {
         _isPlaying.value = false
         _currentPositionMs.value = 0L
         exoPlayer?.let { p ->
-            p.clearVideoSurface()
-            p.stop()
-            p.clearMediaItems()
+            runCatching {
+                p.clearVideoSurface()
+                p.stop()
+                p.clearMediaItems()
+            }
         }
     }
 
-    fun release() {
-        stop()
-        exoPlayer?.release()
+    /**
+     * Stops playback after the recovery budget is spent and releases the player, so a codec or
+     * network condition that broke this card cannot leak into the next one. The next [play] starts
+     * from a fresh ExoPlayer instance.
+     */
+    private fun abandonPlayback() {
+        loadJob?.cancel()
+        progressJob?.cancel()
+        loadGeneration++
+        activeVideo = null
+        pendingStartPosMs = 0L
+        lastPersistedPosMs = -1L
+        lastKnownUrls = emptyList()
+        recoveryAttempts = 0
+        _activeVideoId.value = null
+        _isLive.value = false
+        _isReadyToPlay.value = false
+        _isFirstFrameRendered.value = false
+        _isPlaying.value = false
+        _currentPositionMs.value = 0L
+        exoPlayer?.let { p ->
+            runCatching {
+                p.clearVideoSurface()
+                p.stop()
+                p.clearMediaItems()
+            }
+            runCatching { p.release() }
+        }
         exoPlayer = null
+    }
+
+    fun release() {
+        abandonPlayback()
     }
 }

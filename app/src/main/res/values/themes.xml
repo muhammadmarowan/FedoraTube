@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Flow" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Same dark backdrop as the splash, so no light frame can flash between the platform
+             splash and the Compose splash overlay. -->
+        <item name="android:windowBackground">@color/splash_background</item>
         <!-- Enable edge-to-edge -->
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

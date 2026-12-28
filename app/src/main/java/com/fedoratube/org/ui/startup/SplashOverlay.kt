@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,9 +40,8 @@ private val SplashBrand = Color(0xFF0072EF)
 private val SplashLineTrack = Color(0xFFFFFFFF)
 
 // Choreography, modelled on the YouTube launch splash: the rounded emblem holds at full size, snaps
-// down to the platform-splash size, the badge dissolves, and the play mark slides left while a thin
+// down to a smaller badge, the badge dissolves, and the play mark slides left while a thin
 // progress line unfolds to the right and fills with brand colour before the app fades in.
-private const val SCALE_IN_END_MS = 120
 private const val BIG_HOLD_END_MS = 1020
 private const val SHRINK_END_MS = 1160
 private const val SMALL_HOLD_END_MS = 1280
@@ -56,18 +56,24 @@ private const val MAX_READY_WAIT_MS = 1_500L
 private const val READY_POLL_MS = 40L
 private const val LINE_FILL_PORTION = 0.33f
 
-// Emblem geometry in dp, proportional to the reference: a 152 x 106 badge with a 35 x 43 play mark
-// that shrinks to 102 x 71 with a 24 x 29 mark, then collapses to a 16 x 17 mark beside a 5 dp line.
-private val BigWidth = 152.dp
-private val BigHeight = 106.dp
-private val BigCorner = 30.dp
-private val BigPlayWidth = 35.dp
-private val BigPlayHeight = 43.dp
+// The platform splash draws `ic_splash_logo` (a 108dp viewport with a 56 x 36 badge, 10dp corner
+// radius, 12 x 14 play mark offset 2 units right of centre) inside a 288dp icon view, so the badge
+// arrives on screen at 288 / 108 = 2.667x those numbers. The opening badge below reproduces that
+// geometry exactly; that is what makes the handover from the system splash invisible.
+private const val PLATFORM_ICON_SCALE = 288f / 108f
+private val BigWidth = (56f * PLATFORM_ICON_SCALE).dp
+private val BigHeight = (36f * PLATFORM_ICON_SCALE).dp
+private val BigCorner = (10f * PLATFORM_ICON_SCALE).dp
+private val BigPlayWidth = (12f * PLATFORM_ICON_SCALE).dp
+private val BigPlayHeight = (14f * PLATFORM_ICON_SCALE).dp
+private const val BADGE_PLAY_OFFSET_RATIO = 2f / 56f
+
+// The shrink target keeps the same badge proportions (56 : 36) at 102dp wide.
 private val SmallWidth = 102.dp
-private val SmallHeight = 71.dp
-private val SmallCorner = 20.dp
-private val SmallPlayWidth = 24.dp
-private val SmallPlayHeight = 29.dp
+private val SmallHeight = 102.dp * (36f / 56f)
+private val SmallCorner = SmallWidth * (10f / 56f)
+private val SmallPlayWidth = SmallWidth * (12f / 56f)
+private val SmallPlayHeight = SmallWidth * (14f / 56f)
 private val LinePlayWidth = 16.dp
 private val LinePlayHeight = 17.dp
 private val LineThickness = 5.dp
@@ -81,13 +87,18 @@ private fun lerp(start: Dp, stop: Dp, fraction: Float): Dp = Dp(lerp(start.value
 private fun fraction(ms: Float, start: Float, end: Float): Float = ((ms - start) / (end - start)).coerceIn(0f, 1f)
 
 /**
- * Full-screen launch splash drawn over the app while it settles. [isContentReady] lets the finished
- * loader line wait for the first real screen before fading, capped so a stalled start never hides
- * the app for long.
+ * Full-screen launch splash drawn over the app while it settles. Its first frame mirrors the
+ * platform splash badge, and [onOverlayDrawn] releases the platform splash only after that frame is
+ * committed, so the two cross over without a flash or a second, differently sized logo.
+ * [isContentReady] lets the finished loader line wait for the first real screen before fading,
+ * capped so a stalled start never hides the app for long. [onFinished] fires once the overlay is
+ * gone and the app is on screen.
  */
 @Composable
 fun SplashOverlay(
     isContentReady: () -> Boolean,
+    onOverlayDrawn: () -> Unit = {},
+    onFinished: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val timeline = remember { Animatable(0f) }
@@ -95,6 +106,11 @@ fun SplashOverlay(
     var visible by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
+        // Hold frame 0 (the platform-matching badge) until it is actually on screen, then hand over.
+        // Two frames give the first draw a full traversal to commit before the system splash lifts.
+        withFrameNanos { }
+        withFrameNanos { }
+        onOverlayDrawn()
         timeline.animateTo(1f, tween(TOTAL_MS, easing = LinearEasing))
         var waited = 0L
         while (!isContentReady() && waited < MAX_READY_WAIT_MS) {
@@ -103,18 +119,13 @@ fun SplashOverlay(
         }
         exit.animateTo(0f, tween(FADE_OUT_MS, easing = FastOutSlowInEasing))
         visible = false
+        onFinished()
     }
 
     if (!visible) return
 
     val ms = timeline.value * TOTAL_MS
 
-    val introScale =
-        lerp(
-            0.94f,
-            1f,
-            FastOutSlowInEasing.transform(fraction(ms, 0f, SCALE_IN_END_MS.toFloat())),
-        )
     val shrink = FastOutSlowInEasing.transform(fraction(ms, BIG_HOLD_END_MS.toFloat(), SHRINK_END_MS.toFloat()))
     val badgeWidth = lerp(BigWidth, SmallWidth, shrink)
     val badgeHeight = lerp(BigHeight, SmallHeight, shrink)
@@ -178,11 +189,7 @@ fun SplashOverlay(
             Box(
                 modifier =
                     Modifier
-                        .graphicsLayer {
-                            alpha = badgeAlpha
-                            scaleX = introScale
-                            scaleY = introScale
-                        }
+                        .graphicsLayer { alpha = badgeAlpha }
                         .size(width = badgeWidth, height = badgeHeight)
                         .clip(RoundedCornerShape(badgeCorner))
                         .background(SplashBrand),
@@ -191,7 +198,7 @@ fun SplashOverlay(
                 PlayMark(
                     width = badgePlayWidth,
                     height = badgePlayHeight,
-                    modifier = Modifier.offset(x = badgeWidth * 0.022f),
+                    modifier = Modifier.offset(x = badgeWidth * BADGE_PLAY_OFFSET_RATIO),
                 )
             }
         }
