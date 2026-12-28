@@ -31,7 +31,7 @@ enum class UpdateAnnouncement { LAUNCH_PAGE, NOTIFICATION }
 
 /** How the automatic checks space themselves out and which releases they may show. */
 internal object UpdateSchedule {
-    val COOLDOWN_MS: Long = TimeUnit.HOURS.toMillis(12)
+    val COOLDOWN_MS: Long = TimeUnit.MINUTES.toMillis(1)
 
     fun isDue(
         lastCheckMs: Long,
