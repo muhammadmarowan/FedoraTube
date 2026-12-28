@@ -109,6 +109,7 @@ object FeedPlaybackManager {
                     /* handleAudioFocus = */ true,
                 )
                 .setLoadControl(loadControl)
+                .setWakeMode(C.WAKE_MODE_NETWORK)
                 .build().apply {
                     volume = if (_isMuted.value) 0f else 1f
                     repeatMode = Player.REPEAT_MODE_ALL
@@ -146,10 +147,16 @@ object FeedPlaybackManager {
                             }
                         }
                         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                            val p = exoPlayer ?: return
                             if (_isLive.value || error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
-                                exoPlayer?.seekToDefaultPosition()
-                                exoPlayer?.prepare()
-                                exoPlayer?.play()
+                                p.seekToDefaultPosition()
+                                p.prepare()
+                                p.play()
+                            } else {
+                                val resumePos = p.currentPosition.coerceAtLeast(0L)
+                                p.prepare()
+                                if (resumePos > 0L) p.seekTo(resumePos)
+                                p.play()
                             }
                         }
                     })
