@@ -261,7 +261,7 @@ private fun FlowSleepTimerBottomSheet(
         val betaEnabled = isBetaProgramEnabled()
         FlowCenteredPopupDialog(
             onDismissRequest = onDismiss,
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
             containerColor = if (betaEnabled) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = modifier,
         ) {
