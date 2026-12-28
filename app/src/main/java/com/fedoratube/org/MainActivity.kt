@@ -372,12 +372,17 @@ class MainActivity : ComponentActivity() {
                                 // YouTube-style Minimal Centered Emblem Splash Overlay
                                 var isSplashVisible by remember { mutableStateOf(true) }
                                 val splashAlpha = remember { Animatable(1f) }
+                                val splashScale = remember { Animatable(0.92f) }
 
                                 LaunchedEffect(Unit) {
-                                    delay(400)
+                                    splashScale.animateTo(
+                                        1f,
+                                        animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                    )
+                                    delay(260)
                                     splashAlpha.animateTo(
                                         0f,
-                                        animationSpec = tween(280, easing = FastOutLinearInEasing),
+                                        animationSpec = tween(240, easing = FastOutLinearInEasing),
                                     )
                                     isSplashVisible = false
                                 }
@@ -395,6 +400,10 @@ class MainActivity : ComponentActivity() {
                                         Box(
                                             modifier =
                                                 Modifier
+                                                    .graphicsLayer {
+                                                        scaleX = splashScale.value
+                                                        scaleY = splashScale.value
+                                                    }
                                                     .size(width = 72.dp, height = 50.dp)
                                                     .clip(RoundedCornerShape(14.dp))
                                                     .background(Color(0xFF0072EF)),
