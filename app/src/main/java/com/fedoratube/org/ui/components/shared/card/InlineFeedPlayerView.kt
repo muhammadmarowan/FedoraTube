@@ -147,6 +147,7 @@ internal fun InlineFeedPlayerView(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                     )
                     player = FeedPlaybackManager.getPlayer(ctx)
+                    keepScreenOn = true
                 }
             },
             update = { view ->
@@ -154,6 +155,7 @@ internal fun InlineFeedPlayerView(
                 if (view.player != player) {
                     view.player = player
                 }
+                view.keepScreenOn = isPlaying || isReadyToPlay
             },
             modifier = Modifier.fillMaxSize().clipToBounds().graphicsLayer { alpha = videoAlpha },
         )
